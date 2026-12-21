@@ -1,0 +1,291 @@
+import { Router } from 'express';
+import { z } from 'zod';
+import { prisma } from '../lib/prisma';
+import { formatTimeNow, todayIso } from '../lib/format';
+import { requireAuth, requireRole } from '../middleware/auth';
+import { HttpError, param } from '../middleware/error';
+
+export const individualRouter = Router();
+
+individualRouter.use(requireAuth, requireRole('INDIVIDUAL'));
+
+const updateProfileSchema = z.object({
+  name: z.string().trim().min(2, 'Name is required'),
+  mobile: z.string().trim().min(6, 'Mobile number is required'),
+  location: z.string().trim().optional().default(''),
+});
+
+const scanGateSchema = z.object({
+  gateId: z.string().trim().min(1),
+});
+
+const scanEventSchema = z.object({
+  eventId: z.string().trim().optional(),
+  eventCode: z.string().trim().optional(),
+});
+
+const eventRequestSchema = z.object({
+  data: z.record(z.string(), z.string()),
+});
+
+individualRouter.get('/profile', async (req, res) => {
+  const user = await prisma.individualUser.findUnique({ where: { id: req.auth!.sub } });
+  if (!user) throw new HttpError(404, 'User not found');
+  res.json({ user });
+});
+
+individualRouter.put('/profile', async (req, res) => {
+  const data = updateProfileSchema.parse(req.body);
+  const user = await prisma.individualUser.update({
+    where: { id: req.auth!.sub },
+    data: { name: data.name, mobile: data.mobile, location: data.location },
+  });
+  res.json({ user });
+});
+
+individualRouter.get('/activity', async (req, res) => {
+  const user = await prisma.individualUser.findUnique({ where: { id: req.auth!.sub } });
+  if (!user) throw new HttpError(404, 'User not found');
+  const scope = req.query.scope === 'today' ? 'today' : 'all';
+
+  const entries = await prisma.entry.findMany({
+    where: {
+      mobile: user.mobile,
+      ...(scope === 'today' ? { entryDate: todayIso() } : {}),
+    },
+    orderBy: { enteredAt: 'desc' },
+    take: 100,
+  });
+
+  res.json({ entries });
+});
+
+individualRouter.get('/available-gates', async (_req, res) => {
+  const gates = await prisma.gate.findMany({
+    select: {
+      id: true,
+      name: true,
+      exitEnabled: true,
+      organization: { select: { id: true, org: true } },
+    },
+    orderBy: { name: 'asc' },
+    take: 50,
+  });
+  res.json({ gates });
+});
+
+individualRouter.get('/available-events', async (_req, res) => {
+  const events = await prisma.event.findMany({
+    select: {
+      id: true,
+      name: true,
+      eventCode: true,
+      startDate: true,
+      endDate: true,
+      startTime: true,
+      endTime: true,
+      organization: { select: { org: true } },
+    },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  });
+  res.json({ events });
+});
+
+individualRouter.post('/scan-gate', async (req, res) => {
+  const { gateId } = scanGateSchema.parse(req.body);
+  const user = await prisma.individualUser.findUnique({ where: { id: req.auth!.sub } });
+  if (!user) throw new HttpError(404, 'User not found');
+
+  const gate = await prisma.gate.findUnique({ where: { id: gateId } });
+  if (!gate) throw new HttpError(404, 'Gate QR not recognized');
+
+  const today = todayIso();
+  const prior = await prisma.entry.findFirst({
+    where: {
+      mobile: user.mobile,
+      gateId: gate.id,
+      entryDate: today,
+      exitTime: null,
+    },
+    orderBy: { enteredAt: 'desc' },
+  });
+
+  if (prior && gate.exitEnabled) {
+    res.json({
+      action: 'EXIT_CONFIRMATION_REQUIRED',
+      entry: prior,
+      gate: { id: gate.id, name: gate.name, exitEnabled: gate.exitEnabled },
+    });
+    return;
+  }
+
+  const entry = await prisma.entry.create({
+    data: {
+      organizationId: gate.organizationId,
+      gateId: gate.id,
+      gateName: gate.name,
+      individualUserId: user.id,
+      name: user.name,
+      mobile: user.mobile,
+      entryDate: today,
+      entryTime: formatTimeNow(),
+      details: {},
+    },
+  });
+
+  res.status(201).json({
+    action: 'ENTRY_RECORDED',
+    entry,
+    gate: { id: gate.id, name: gate.name, exitEnabled: gate.exitEnabled },
+  });
+});
+
+individualRouter.post('/entries/:id/exit', async (req, res) => {
+  const id = param(req, 'id');
+  const user = await prisma.individualUser.findUnique({ where: { id: req.auth!.sub } });
+  if (!user) throw new HttpError(404, 'User not found');
+
+  const entry = await prisma.entry.findFirst({
+    where: { id, mobile: user.mobile },
+  });
+  if (!entry) throw new HttpError(404, 'Entry record not found');
+
+  const updated = await prisma.entry.update({
+    where: { id: entry.id },
+    data: { exitTime: formatTimeNow(), exitedAt: new Date() },
+  });
+
+  res.json({ entry: updated });
+});
+
+individualRouter.get('/events/:eventCode', async (req, res) => {
+  const code = param(req, 'eventCode').trim().toUpperCase();
+  const event = await prisma.event.findUnique({
+    where: { eventCode: code },
+    select: {
+      id: true,
+      name: true,
+      eventCode: true,
+      startDate: true,
+      endDate: true,
+      startTime: true,
+      endTime: true,
+      fields: true,
+      organization: { select: { org: true } },
+    },
+  });
+  if (!event) throw new HttpError(404, 'Event ID not found');
+  res.json({ event });
+});
+
+individualRouter.post('/events/:eventId/requests', async (req, res) => {
+  const eventId = param(req, 'eventId');
+  const { data } = eventRequestSchema.parse(req.body);
+  const user = await prisma.individualUser.findUnique({ where: { id: req.auth!.sub } });
+  if (!user) throw new HttpError(404, 'User not found');
+
+  const event = await prisma.event.findUnique({ where: { id: eventId } });
+  if (!event) throw new HttpError(404, 'Event not found');
+
+  for (const field of event.fields) {
+    if (!String(data[field] ?? '').trim()) {
+      throw new HttpError(400, `Please fill in "${field}"`);
+    }
+  }
+
+  const request = await prisma.eventRequest.create({
+    data: {
+      eventId: event.id,
+      individualUserId: user.id,
+      mobile: user.mobile,
+      data,
+      status: 'PENDING',
+    },
+  });
+
+  res.status(201).json({ request });
+});
+
+individualRouter.get('/passes', async (req, res) => {
+  const user = await prisma.individualUser.findUnique({ where: { id: req.auth!.sub } });
+  if (!user) throw new HttpError(404, 'User not found');
+
+  const [participants, requests] = await Promise.all([
+    prisma.eventParticipant.findMany({
+      where: { mobile: user.mobile },
+      include: { event: { select: { id: true, name: true, eventCode: true, startDate: true, endDate: true } } },
+      orderBy: { approvedAt: 'desc' },
+    }),
+    prisma.eventRequest.findMany({
+      where: { mobile: user.mobile, status: { not: 'APPROVED' } },
+      include: { event: { select: { id: true, name: true, eventCode: true, startDate: true, endDate: true } } },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
+
+  res.json({ approvedPasses: participants, requests });
+});
+
+individualRouter.post('/scan-event', async (req, res) => {
+  const body = scanEventSchema.parse(req.body);
+  if (!body.eventId && !body.eventCode) {
+    throw new HttpError(400, 'Provide eventId or eventCode');
+  }
+  const user = await prisma.individualUser.findUnique({ where: { id: req.auth!.sub } });
+  if (!user) throw new HttpError(404, 'User not found');
+
+  const event = await prisma.event.findFirst({
+    where: body.eventId
+      ? { id: body.eventId }
+      : { eventCode: body.eventCode!.trim().toUpperCase() },
+  });
+  if (!event) throw new HttpError(404, 'Event not found');
+
+  const participant = await prisma.eventParticipant.findUnique({
+    where: { eventId_mobile: { eventId: event.id, mobile: user.mobile } },
+  });
+
+  if (!participant) {
+    res.status(403).json({
+      verified: false,
+      message: 'No approved participant record found. Entry verification failed.',
+      event: { id: event.id, name: event.name, eventCode: event.eventCode },
+    });
+    return;
+  }
+
+  const scan = await prisma.eventScan.create({
+    data: {
+      eventId: event.id,
+      participantId: participant.id,
+      individualUserId: user.id,
+      mobile: user.mobile,
+      name: user.name,
+      scanDate: todayIso(),
+      scanTime: formatTimeNow(),
+    },
+  });
+
+  const pData = (participant.data && typeof participant.data === 'object' ? participant.data : {}) as Record<
+    string,
+    string
+  >;
+
+  res.json({
+    verified: true,
+    participantName: pData['Full Name'] || user.name,
+    event: { id: event.id, name: event.name, eventCode: event.eventCode },
+    scan,
+    message: 'Entry allowed. This ID remains valid for repeated entry during the event period.',
+  });
+});
+
+individualRouter.get('/notifications', async (req, res) => {
+  const notifications = await prisma.notification.findMany({
+    where: { individualUserId: req.auth!.sub },
+    orderBy: { createdAt: 'desc' },
+    take: 50,
+  });
+  res.json({ notifications });
+});

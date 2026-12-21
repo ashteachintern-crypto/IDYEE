@@ -1,0 +1,982 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useApp } from '../context/AppContext';
+import { cardShadow, colors } from '../theme';
+import type { EntryRecord, EventItem, Gate, IndividualPassSummary } from '../types';
+import { BrandLockup, Icon, type IconName } from '../components/Icon';
+import { Button, Card, EmptyState, Field, ModalSheet, NoticeBox, Pill } from '../components/UI';
+
+const MORE_ITEMS = [
+  'Chat with Support',
+  'FAQs',
+  'How IDYEE Works',
+  'Report an Issue',
+  'Email Support',
+  'Call Support',
+  'Privacy Policy',
+  'Terms and Conditions',
+  'IDYEE Version 1.0.0',
+];
+
+function parseQrTarget(raw: string): { kind: 'gate'; id: string } | { kind: 'event'; code: string } | null {
+  const s = raw.trim();
+  const gateDeep = s.match(/idyee:\/\/gate\/([^?]+)/i);
+  if (gateDeep) return { kind: 'gate', id: decodeURIComponent(gateDeep[1]) };
+  const gateWeb = s.match(/\/scan\/gate\/([^?]+)/i);
+  if (gateWeb) return { kind: 'gate', id: decodeURIComponent(gateWeb[1]) };
+  const eventDeep = s.match(/idyee:\/\/event\/([^?]+)/i);
+  if (eventDeep) return { kind: 'event', code: decodeURIComponent(eventDeep[1]) };
+  const eventWeb = s.match(/\/scan\/event\/([^?]+)/i);
+  if (eventWeb) return { kind: 'event', code: decodeURIComponent(eventWeb[1]) };
+  return null;
+}
+
+export function IndividualAppScreen() {
+  const {
+    individual,
+    mobileTab,
+    setMobileTab,
+    refreshIndividualActivity,
+    loadAvailableGatesForScanner,
+    loadAvailableEventsForScanner,
+    loadIndividualPasses,
+    scanGateQr,
+    confirmIndividualExit,
+    lookupEventByCode,
+    sendEventRequest,
+    scanEventQr,
+    updateIndividualProfile,
+    submitSupportIssue,
+    logout,
+    toast,
+  } = useApp();
+
+  const [activityScope, setActivityScope] = useState<'all' | 'today'>('all');
+  const [activity, setActivity] = useState<EntryRecord[]>([]);
+  const [passes, setPasses] = useState<IndividualPassSummary>({ approvedPasses: [], requests: [] });
+
+  const [scanModalOpen, setScanModalOpen] = useState(false);
+  const [useCamera, setUseCamera] = useState(false);
+  const [scannedLock, setScannedLock] = useState(false);
+  const [permission, requestPermission] = useCameraPermissions();
+  const [availableGates, setAvailableGates] = useState<Gate[]>([]);
+  const [availableEvents, setAvailableEvents] = useState<EventItem[]>([]);
+  const [selectedScanGateId, setSelectedScanGateId] = useState<string>('');
+  const [eventScanOpen, setEventScanOpen] = useState(false);
+  const [selectedScanEventId, setSelectedScanEventId] = useState<string>('');
+
+  const [exitConfirm, setExitConfirm] = useState<{ entry: EntryRecord; gateName: string } | null>(null);
+  const [eventScanResult, setEventScanResult] = useState<{ verified: boolean; participantName?: string; eventName?: string; message: string } | null>(null);
+
+  const [passModalOpen, setPassModalOpen] = useState(false);
+  const [passCode, setPassCode] = useState('');
+  const [loadedEvent, setLoadedEvent] = useState<EventItem | null>(null);
+  const [regForm, setRegForm] = useState<Record<string, string>>({});
+
+  const [editProfileOpen, setEditProfileOpen] = useState(false);
+  const [editName, setEditName] = useState('');
+  const [editMobile, setEditMobile] = useState('');
+  const [editLocation, setEditLocation] = useState('');
+
+  const [infoModal, setInfoModal] = useState<string | null>(null);
+  const [issueMsg, setIssueMsg] = useState('');
+  const [subModalOpen, setSubModalOpen] = useState(false);
+
+  const loadActivity = useCallback(
+    async (scope: 'all' | 'today' = activityScope) => {
+      try {
+        const list = await refreshIndividualActivity(scope);
+        setActivity(list);
+      } catch (e) {
+        toast(e instanceof Error ? e.message : 'Unable to load activity');
+      }
+    },
+    [activityScope, refreshIndividualActivity, toast],
+  );
+
+  useEffect(() => {
+    void loadActivity(activityScope);
+  }, [activityScope, loadActivity]);
+
+  const openScanner = async () => {
+    setScannedLock(false);
+    setUseCamera(false);
+    setScanModalOpen(true);
+    try {
+      const [gList, eList] = await Promise.all([loadAvailableGatesForScanner(), loadAvailableEventsForScanner()]);
+      setAvailableGates(gList);
+      setAvailableEvents(eList);
+      if (gList[0]) setSelectedScanGateId(gList[0].id);
+      if (eList[0]) setSelectedScanEventId(eList[0].id);
+    } catch {
+      // ignore loader error cleanly
+    }
+  };
+
+  const openPassesModal = async () => {
+    setLoadedEvent(null);
+    setPassCode('');
+    setRegForm({});
+    setPassModalOpen(true);
+    try {
+      const summary = await loadIndividualPasses();
+      setPasses(summary);
+    } catch {
+      // ignore
+    }
+  };
+
+  const handleGateScanById = async (gateId: string) => {
+    try {
+      const res = await scanGateQr(gateId);
+      setScanModalOpen(false);
+      if (res.action === 'EXIT_CONFIRMATION_REQUIRED') {
+        setExitConfirm({ entry: res.entry, gateName: res.gate.name });
+      } else {
+        toast(`Entry recorded at ${res.gate.name}`);
+        setMobileTab('Activity');
+        await loadActivity(activityScope);
+      }
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Scan failed');
+    }
+  };
+
+  const handleEventScan = async (params: { eventId?: string; eventCode?: string }) => {
+    try {
+      const res = await scanEventQr(params);
+      setEventScanOpen(false);
+      setScanModalOpen(false);
+      setEventScanResult(res);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Event scan failed');
+    }
+  };
+
+  const handleCameraBarcode = async (raw: string) => {
+    if (scannedLock) return;
+    const target = parseQrTarget(raw);
+    if (!target) {
+      toast('Unrecognized QR code');
+      return;
+    }
+    setScannedLock(true);
+    if (target.kind === 'gate') {
+      await handleGateScanById(target.id);
+    } else {
+      await handleEventScan({ eventCode: target.code });
+    }
+  };
+
+  const handleEnableCamera = async () => {
+    if (Platform.OS === 'web') {
+      toast('Use gate/event simulator below on web, or open on Android for live camera scanning.');
+      return;
+    }
+    const res = await requestPermission();
+    if (res.granted) {
+      setUseCamera(true);
+    } else {
+      toast('Camera permission required for QR scanning');
+    }
+  };
+
+  const initial = (individual?.name || 'U').slice(0, 1).toUpperCase();
+
+  return (
+    <View style={styles.outer}>
+      <View style={styles.phoneShell}>
+        {/* Mobile Gradient Header */}
+        <LinearGradient colors={['#2d1e70', colors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mobileTop}>
+          <BrandLockup inverted compact />
+          <Pressable onPress={() => toast('No new notifications')} style={styles.bellBtn}>
+            <Icon name="bell" size={18} color={colors.white} />
+          </Pressable>
+        </LinearGradient>
+
+        <ScrollView contentContainerStyle={styles.mobileBody}>
+          {mobileTab === 'Home' ? (
+            <>
+              <LinearGradient
+                colors={['#302070', colors.purple, '#8d7cf4']}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 1 }}
+                style={styles.studentHero}
+              >
+                <View style={styles.heroRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.heroEyebrow}>WELCOME BACK</Text>
+                    <Text style={styles.heroName}>{individual?.name ?? 'User'} 👋</Text>
+                    <Text style={styles.heroSub}>Verified IDYEE user</Text>
+                  </View>
+                  <View style={styles.heroAvatar}>
+                    <Text style={styles.heroAvatarText}>{initial}</Text>
+                  </View>
+                </View>
+
+                <View style={styles.passMini}>
+                  <View>
+                    <Text style={styles.passEyebrow}>YOUR ENTRY PASS</Text>
+                    <Text style={styles.passLabel}>Active access pass</Text>
+                  </View>
+                  <Icon name="qr" size={30} color={colors.purple} />
+                </View>
+              </LinearGradient>
+
+              <View style={styles.sectionTitleRow}>
+                <Text style={styles.sectionTitle}>Quick actions</Text>
+                <Text style={styles.sectionHint}>Everything you need</Text>
+              </View>
+
+              <View style={styles.quickGrid}>
+                <Pressable onPress={openScanner} style={styles.quickBtn}>
+                  <View style={[styles.quickIcon, { backgroundColor: colors.lavender }]}>
+                    <Icon name="scan" size={19} color={colors.purple} />
+                  </View>
+                  <Text style={styles.quickText}>Scan gate</Text>
+                </Pressable>
+                <Pressable onPress={openPassesModal} style={styles.quickBtn}>
+                  <View style={[styles.quickIcon, { backgroundColor: colors.emeraldSoft }]}>
+                    <Icon name="ticket" size={19} color={colors.emeraldInk} />
+                  </View>
+                  <Text style={styles.quickText}>Request pass</Text>
+                </Pressable>
+                <Pressable onPress={() => setMobileTab('Activity')} style={styles.quickBtn}>
+                  <View style={[styles.quickIcon, { backgroundColor: colors.amberSoft }]}>
+                    <Icon name="clock" size={19} color={colors.amberInk} />
+                  </View>
+                  <Text style={styles.quickText}>My entries</Text>
+                </Pressable>
+                <Pressable onPress={() => setSubModalOpen(true)} style={styles.quickBtn}>
+                  <View style={[styles.quickIcon, { backgroundColor: colors.roseSoft }]}>
+                    <Icon name="crown" size={19} color={colors.rose} />
+                  </View>
+                  <Text style={styles.quickText}>Subscription</Text>
+                </Pressable>
+              </View>
+
+              <View style={styles.sectionTitleRow}>
+                <Text style={styles.sectionTitle}>Recent activity</Text>
+                <Pressable onPress={() => setMobileTab('Activity')}>
+                  <Text style={[styles.sectionHint, { color: colors.purple, fontWeight: '700' }]}>View all →</Text>
+                </Pressable>
+              </View>
+
+              {activity.length ? (
+                activity.slice(0, 3).map((e) => (
+                  <View key={e.id} style={styles.activityCard}>
+                    <View style={styles.activityIcon}>
+                      <Icon name={e.exitTime ? 'logout' : 'login'} size={17} color={colors.emeraldInk} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.activityTitle}>{e.gateName}</Text>
+                      <Text style={styles.activitySub}>
+                        {e.entryDate} · {e.entryTime}
+                      </Text>
+                    </View>
+                    <Pill label={e.exitTime ? 'Exited' : 'Inside'} tone={e.exitTime ? 'gray' : 'green'} />
+                  </View>
+                ))
+              ) : (
+                <EmptyState text="Your gate activity will appear here." />
+              )}
+            </>
+          ) : null}
+
+          {mobileTab === 'Activity' ? (
+            <>
+              <View style={styles.sectionTitleRow}>
+                <Text style={styles.sectionTitle}>Your activity</Text>
+                <View style={styles.scopeRow}>
+                  <Pressable
+                    onPress={() => setActivityScope('all')}
+                    style={[styles.scopeChip, activityScope === 'all' ? styles.scopeChipActive : null]}
+                  >
+                    <Text style={[styles.scopeText, activityScope === 'all' ? styles.scopeTextActive : null]}>All Dates</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => setActivityScope('today')}
+                    style={[styles.scopeChip, activityScope === 'today' ? styles.scopeChipActive : null]}
+                  >
+                    <Text style={[styles.scopeText, activityScope === 'today' ? styles.scopeTextActive : null]}>Today</Text>
+                  </Pressable>
+                </View>
+              </View>
+
+              {activity.length ? (
+                activity.map((e) => (
+                  <View key={e.id} style={styles.activityCard}>
+                    <View style={styles.activityIcon}>
+                      <Icon name={e.exitTime ? 'logout' : 'login'} size={17} color={colors.emeraldInk} />
+                    </View>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.activityTitle}>{e.gateName}</Text>
+                      <Text style={styles.activitySub}>
+                        {e.entryDate} · Entry {e.entryTime}
+                        {e.exitTime ? ` · Exit ${e.exitTime}` : ''}
+                      </Text>
+                    </View>
+                    <Pill label={e.exitTime ? 'Exited' : 'Inside'} tone={e.exitTime ? 'gray' : 'green'} />
+                  </View>
+                ))
+              ) : (
+                <EmptyState text={activityScope === 'today' ? 'No gate entries recorded today.' : 'Your gate activity will appear here.'} />
+              )}
+            </>
+          ) : null}
+
+          {mobileTab === 'Profile' ? (
+            <>
+              <LinearGradient
+                colors={['#302070', colors.purple, '#8d7cf4']}
+                style={[styles.studentHero, { alignItems: 'center', marginBottom: 14 }]}
+              >
+                <View style={styles.profileAvatarLg}>
+                  <Text style={styles.profileAvatarLgText}>{initial}</Text>
+                </View>
+                <Text style={styles.heroName}>{individual?.name}</Text>
+                <Text style={styles.heroSub}>Verified IDYEE user</Text>
+              </LinearGradient>
+
+              <Card>
+                <Text style={styles.cardHeading}>Personal details</Text>
+                <Text style={styles.detailRow}>Name: <Text style={styles.bold}>{individual?.name}</Text></Text>
+                <Text style={styles.detailRow}>Mobile: <Text style={styles.bold}>{individual?.mobile}</Text></Text>
+                <Text style={styles.detailRow}>Location: <Text style={styles.bold}>{individual?.location || '—'}</Text></Text>
+                <Button
+                  title="Edit profile"
+                  variant="green"
+                  icon="edit"
+                  onPress={() => {
+                    setEditName(individual?.name ?? '');
+                    setEditMobile(individual?.mobile ?? '');
+                    setEditLocation(individual?.location ?? '');
+                    setEditProfileOpen(true);
+                  }}
+                  style={{ marginTop: 14 }}
+                />
+                <Button
+                  title="Switch View / Logout"
+                  variant="ghost"
+                  icon="logout"
+                  onPress={() => void logout('welcome')}
+                  style={{ marginTop: 8 }}
+                />
+              </Card>
+            </>
+          ) : null}
+
+          {mobileTab === 'More' ? (
+            <Card>
+              <Text style={styles.cardHeading}>More services</Text>
+              {MORE_ITEMS.map((item) => (
+                <View key={item} style={styles.moreRow}>
+                  <Text style={styles.moreLabel}>{item}</Text>
+                  <Button title="Open" variant="secondary" small onPress={() => setInfoModal(item)} />
+                </View>
+              ))}
+              <Button
+                title="Switch View / Logout"
+                variant="ghost"
+                icon="logout"
+                fullWidth
+                onPress={() => void logout('welcome')}
+                style={{ marginTop: 14 }}
+              />
+            </Card>
+          ) : null}
+        </ScrollView>
+
+        {/* Bottom Navigation Bar with floating center Scan button */}
+        <View style={styles.bottomNav}>
+          {(
+            [
+              { label: 'Home', icon: 'home' },
+              { label: 'Activity', icon: 'clock' },
+            ] as Array<{ label: 'Home' | 'Activity'; icon: IconName }>
+          ).map((t) => {
+            const active = mobileTab === t.label;
+            return (
+              <Pressable key={t.label} onPress={() => setMobileTab(t.label)} style={styles.navBtn}>
+                <Icon name={t.icon} size={20} color={active ? colors.purple : '#9892aa'} />
+                <Text style={[styles.navText, active ? { color: colors.purple } : null]}>{t.label}</Text>
+              </Pressable>
+            );
+          })}
+
+          <Pressable onPress={openScanner} style={styles.scanFab}>
+            <Icon name="scan" size={23} color={colors.white} />
+          </Pressable>
+
+          {(
+            [
+              { label: 'Profile', icon: 'user' },
+              { label: 'More', icon: 'menu' },
+            ] as Array<{ label: 'Profile' | 'More'; icon: IconName }>
+          ).map((t) => {
+            const active = mobileTab === t.label;
+            return (
+              <Pressable key={t.label} onPress={() => setMobileTab(t.label)} style={styles.navBtn}>
+                <Icon name={t.icon} size={20} color={active ? colors.purple : '#9892aa'} />
+                <Text style={[styles.navText, active ? { color: colors.purple } : null]}>{t.label}</Text>
+              </Pressable>
+            );
+          })}
+        </View>
+      </View>
+
+      {/* Scanner Modal (Live Camera + Simulator) */}
+      <ModalSheet visible={scanModalOpen} title="Scan Gate / Event QR" onClose={() => { setUseCamera(false); setScanModalOpen(false); }}>
+        {useCamera && permission?.granted ? (
+          <View style={styles.cameraWrap}>
+            <CameraView
+              style={{ flex: 1 }}
+              facing="back"
+              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+              onBarcodeScanned={({ data }) => void handleCameraBarcode(data)}
+            />
+          </View>
+        ) : (
+          <Button
+            title="Open Camera Scanner"
+            icon="camera"
+            fullWidth
+            onPress={handleEnableCamera}
+            style={{ marginBottom: 12 }}
+          />
+        )}
+
+        <NoticeBox text="Demo / simulator: choose a gate below to simulate scanning its QR code." />
+
+        <View style={styles.chipWrap}>
+          {availableGates.map((g) => (
+            <Pressable
+              key={g.id}
+              onPress={() => setSelectedScanGateId(g.id)}
+              style={[styles.scopeChip, selectedScanGateId === g.id ? styles.scopeChipActive : null]}
+            >
+              <Text style={[styles.scopeText, selectedScanGateId === g.id ? styles.scopeTextActive : null]}>
+                {g.name}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Button
+          title="Simulate Gate Scan"
+          variant="green"
+          fullWidth
+          disabled={!selectedScanGateId}
+          onPress={() => void handleGateScanById(selectedScanGateId)}
+          style={{ marginTop: 10 }}
+        />
+
+        <Button
+          title="Scan Event QR"
+          variant="secondary"
+          fullWidth
+          onPress={() => {
+            if (!availableEvents.length) {
+              toast('No events available');
+              return;
+            }
+            setEventScanOpen(true);
+          }}
+          style={{ marginTop: 8 }}
+        />
+      </ModalSheet>
+
+      <ModalSheet visible={eventScanOpen} title="Scan Event QR" onClose={() => setEventScanOpen(false)}>
+        <Text style={styles.detailRow}>Simulate scanning the common event QR at the entrance.</Text>
+        <View style={[styles.chipWrap, { marginVertical: 10 }]}>
+          {availableEvents.map((ev) => (
+            <Pressable
+              key={ev.id}
+              onPress={() => setSelectedScanEventId(ev.id)}
+              style={[styles.scopeChip, selectedScanEventId === ev.id ? styles.scopeChipActive : null]}
+            >
+              <Text style={[styles.scopeText, selectedScanEventId === ev.id ? styles.scopeTextActive : null]}>
+                {ev.name}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+        <Button
+          title="Scan QR"
+          variant="green"
+          fullWidth
+          onPress={() => void handleEventScan({ eventId: selectedScanEventId })}
+        />
+      </ModalSheet>
+
+      {/* Exit Confirmation */}
+      <ModalSheet visible={Boolean(exitConfirm)} title="Exit Confirmation" onClose={() => setExitConfirm(null)}>
+        {exitConfirm ? (
+          <>
+            <Text style={styles.detailRow}>
+              Existing entry found at <Text style={styles.bold}>{exitConfirm.gateName}</Text>.
+            </Text>
+            <Text style={styles.detailRow}>Entry time: {exitConfirm.entry.entryTime}</Text>
+            <Button
+              title="Confirm Exit"
+              variant="green"
+              fullWidth
+              onPress={async () => {
+                await confirmIndividualExit(exitConfirm.entry.id);
+                setExitConfirm(null);
+                toast('Exit time recorded');
+                setMobileTab('Activity');
+                await loadActivity(activityScope);
+              }}
+              style={{ marginTop: 14 }}
+            />
+          </>
+        ) : null}
+      </ModalSheet>
+
+      {/* Event Scan Verification Result */}
+      <ModalSheet
+        visible={Boolean(eventScanResult)}
+        title={eventScanResult?.verified ? 'Participant Verified' : 'Entry Not Verified'}
+        onClose={() => setEventScanResult(null)}
+      >
+        {eventScanResult ? (
+          <View style={{ gap: 8 }}>
+            <Pill label={eventScanResult.verified ? 'Approved' : 'Denied'} tone={eventScanResult.verified ? 'green' : 'rose'} />
+            {eventScanResult.participantName ? <Text style={styles.bold}>{eventScanResult.participantName}</Text> : null}
+            {eventScanResult.eventName ? <Text style={styles.detailRow}>{eventScanResult.eventName}</Text> : null}
+            <Text style={styles.detailRow}>{eventScanResult.message}</Text>
+            <Button title="OK" fullWidth onPress={() => setEventScanResult(null)} style={{ marginTop: 10 }} />
+          </View>
+        ) : null}
+      </ModalSheet>
+
+      {/* Event Registration / Passes Modal */}
+      <ModalSheet visible={passModalOpen} title={loadedEvent ? `${loadedEvent.name} Registration` : 'Event Passes & Registration'} onClose={() => setPassModalOpen(false)}>
+        {!loadedEvent ? (
+          <>
+            <Field label="Enter Event ID" value={passCode} onChangeText={setPassCode} placeholder="e.g. UBUNTU26" autoCapitalize="characters" />
+            <Button
+              title="Continue"
+              fullWidth
+              onPress={async () => {
+                try {
+                  const ev = await lookupEventByCode(passCode);
+                  setLoadedEvent(ev);
+                  const initialForm: Record<string, string> = {};
+                  ev.fields.forEach((f) => {
+                    initialForm[f] = f === 'Full Name' ? individual?.name ?? '' : '';
+                  });
+                  setRegForm(initialForm);
+                } catch (e) {
+                  toast(e instanceof Error ? e.message : 'Event ID not found');
+                }
+              }}
+              style={{ marginTop: 8, marginBottom: 14 }}
+            />
+
+            {passes.approvedPasses.length > 0 ? (
+              <>
+                <Text style={styles.cardHeading}>Approved Passes</Text>
+                {passes.approvedPasses.map((p) => (
+                  <View key={p.id} style={styles.activityCard}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.activityTitle}>{p.event.name}</Text>
+                      <Text style={styles.activitySub}>{p.event.eventCode} • {p.event.startDate}</Text>
+                    </View>
+                    <Pill label="Approved" tone="green" />
+                  </View>
+                ))}
+              </>
+            ) : null}
+
+            {passes.requests.length > 0 ? (
+              <>
+                <Text style={[styles.cardHeading, { marginTop: 10 }]}>Your Requests</Text>
+                {passes.requests.map((r) => (
+                  <View key={r.id} style={styles.activityCard}>
+                    <View style={{ flex: 1 }}>
+                      <Text style={styles.activityTitle}>{r.event.name}</Text>
+                      <Text style={styles.activitySub}>{r.event.eventCode}</Text>
+                    </View>
+                    <Pill label={r.status} tone={r.status === 'PENDING' ? 'amber' : 'rose'} />
+                  </View>
+                ))}
+              </>
+            ) : null}
+          </>
+        ) : (
+          <>
+            {loadedEvent.fields.map((f) => (
+              <Field
+                key={f}
+                label={f}
+                value={regForm[f] ?? ''}
+                onChangeText={(v) => setRegForm((prev) => ({ ...prev, [f]: v }))}
+                placeholder={`Enter ${f}`}
+              />
+            ))}
+            <Button
+              title="Send Request"
+              variant="green"
+              fullWidth
+              onPress={async () => {
+                try {
+                  await sendEventRequest(loadedEvent.id, regForm);
+                  setPassModalOpen(false);
+                  toast('Request sent to Admin');
+                } catch (e) {
+                  toast(e instanceof Error ? e.message : 'Unable to send request');
+                }
+              }}
+              style={{ marginTop: 10 }}
+            />
+          </>
+        )}
+      </ModalSheet>
+
+      {/* Edit Profile Modal */}
+      <ModalSheet visible={editProfileOpen} title="Edit Profile" onClose={() => setEditProfileOpen(false)}>
+        <Field label="Name" value={editName} onChangeText={setEditName} />
+        <Field label="Mobile Number" value={editMobile} onChangeText={setEditMobile} keyboardType="phone-pad" />
+        <Field label="Location" value={editLocation} onChangeText={setEditLocation} />
+        <NoticeBox text="Changing mobile requires OTP verification in production." />
+        <Button
+          title="Save Changes"
+          fullWidth
+          onPress={async () => {
+            await updateIndividualProfile(editName, editMobile, editLocation);
+            setEditProfileOpen(false);
+            toast('Profile updated');
+          }}
+        />
+      </ModalSheet>
+
+      {/* Subscription Modal */}
+      <ModalSheet visible={subModalOpen} title="My Subscription" onClose={() => setSubModalOpen(false)}>
+        <Text style={styles.detailRow}>Individual access passes are free during launch. Paid subscription options will appear here later.</Text>
+        <Button title="Close" fullWidth onPress={() => setSubModalOpen(false)} style={{ marginTop: 12 }} />
+      </ModalSheet>
+
+      {/* Info / Support Modal */}
+      <ModalSheet visible={Boolean(infoModal)} title={infoModal ?? ''} onClose={() => setInfoModal(null)}>
+        {infoModal === 'Report an Issue' || infoModal === 'Chat with Support' ? (
+          <>
+            <Field label="How can we help?" value={issueMsg} onChangeText={setIssueMsg} placeholder="Describe your issue..." multiline />
+            <Button
+              title="Submit"
+              fullWidth
+              onPress={async () => {
+                if (issueMsg.trim().length < 5) {
+                  toast('Enter a short message');
+                  return;
+                }
+                await submitSupportIssue(infoModal, issueMsg.trim(), individual?.mobile ?? '');
+                setIssueMsg('');
+                setInfoModal(null);
+                toast('Submitted to IDYEE support');
+              }}
+              style={{ marginTop: 10 }}
+            />
+          </>
+        ) : (
+          <>
+            <Text style={styles.detailRow}>{infoModal} information will appear here before Play Store release.</Text>
+            <Button title="Close" fullWidth onPress={() => setInfoModal(null)} style={{ marginTop: 12 }} />
+          </>
+        )}
+      </ModalSheet>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  outer: {
+    flex: 1,
+    backgroundColor: '#ebe8f7',
+    alignItems: 'center',
+  },
+  phoneShell: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 460,
+    backgroundColor: '#faf9ff',
+    overflow: 'hidden',
+  },
+  mobileTop: {
+    paddingHorizontal: 18,
+    paddingVertical: 15,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  bellBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.2)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  mobileBody: {
+    padding: 16,
+    paddingBottom: 96,
+  },
+  studentHero: {
+    borderRadius: 22,
+    padding: 20,
+    ...cardShadow,
+  },
+  heroRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  heroEyebrow: {
+    color: '#dcd5ff',
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 1.4,
+  },
+  heroName: {
+    color: colors.white,
+    fontSize: 21,
+    fontWeight: '800',
+    marginTop: 4,
+  },
+  heroSub: {
+    color: '#e3deff',
+    fontSize: 11.5,
+    marginTop: 2,
+  },
+  heroAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 99,
+    backgroundColor: 'rgba(255,255,255,0.22)',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  heroAvatarText: {
+    color: colors.white,
+    fontWeight: '800',
+    fontSize: 18,
+  },
+  profileAvatarLg: {
+    width: 72,
+    height: 72,
+    borderRadius: 99,
+    backgroundColor: 'rgba(255,255,255,0.24)',
+    borderWidth: 2,
+    borderColor: 'rgba(255,255,255,0.5)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  profileAvatarLgText: {
+    color: colors.white,
+    fontWeight: '800',
+    fontSize: 28,
+  },
+  passMini: {
+    marginTop: 18,
+    backgroundColor: colors.surface,
+    borderRadius: 15,
+    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  passEyebrow: {
+    fontSize: 9.5,
+    fontWeight: '700',
+    color: '#928aa9',
+    letterSpacing: 1,
+  },
+  passLabel: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: colors.navy,
+    marginTop: 2,
+  },
+  sectionTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 20,
+    marginBottom: 10,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  sectionHint: {
+    fontSize: 11.5,
+    color: colors.muted,
+  },
+  quickGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  quickBtn: {
+    width: '48%',
+    flexGrow: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: '#efedf6',
+    borderRadius: 15,
+    padding: 12,
+    ...cardShadow,
+  },
+  quickIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  quickText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: colors.navy,
+  },
+  activityCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: '#eeecf5',
+    borderRadius: 15,
+    padding: 12,
+    marginVertical: 4,
+  },
+  activityIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    backgroundColor: colors.emeraldSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  activityTitle: {
+    fontSize: 13.5,
+    fontWeight: '700',
+    color: colors.navy,
+  },
+  activitySub: {
+    fontSize: 11,
+    color: colors.muted,
+    marginTop: 2,
+  },
+  scopeRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  scopeChip: {
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 99,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    backgroundColor: colors.surface,
+  },
+  scopeChipActive: {
+    backgroundColor: colors.purple,
+    borderColor: colors.purple,
+  },
+  scopeText: {
+    fontSize: 11.5,
+    fontWeight: '600',
+    color: colors.muted,
+  },
+  scopeTextActive: {
+    color: colors.white,
+  },
+  cardHeading: {
+    fontSize: 15.5,
+    fontWeight: '800',
+    color: colors.navy,
+    marginBottom: 8,
+  },
+  detailRow: {
+    fontSize: 13.5,
+    color: colors.ink,
+    marginVertical: 3,
+  },
+  bold: {
+    fontWeight: '700',
+    color: colors.navy,
+  },
+  moreRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  moreLabel: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: colors.navy,
+  },
+  bottomNav: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 68,
+    backgroundColor: colors.surface,
+    borderTopWidth: 1,
+    borderTopColor: '#eeeaf7',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingBottom: 6,
+  },
+  navBtn: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    minWidth: 58,
+  },
+  navText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#9892aa',
+  },
+  scanFab: {
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    backgroundColor: colors.purple,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -28,
+    borderWidth: 4,
+    borderColor: '#faf9ff',
+    ...cardShadow,
+  },
+  cameraWrap: {
+    height: 240,
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginBottom: 12,
+    backgroundColor: '#111',
+  },
+});

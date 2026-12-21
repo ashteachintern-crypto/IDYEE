@@ -1,0 +1,454 @@
+import React, { useEffect, useState } from 'react';
+import { ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { useApp } from '../context/AppContext';
+import { colors } from '../theme';
+import { BrandLockup, Icon } from '../components/Icon';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  ModalSheet,
+  Pill,
+  QrCodeGraphic,
+  SectionHeader,
+} from '../components/UI';
+
+export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean }) {
+  const { width } = useWindowDimensions();
+  const isWide = width >= 880;
+  const {
+    selectedEventId,
+    selectedEventDetail,
+    loadEventDetail,
+    saveEventFields,
+    decideEventRequest,
+    getEventQrPayload,
+    qrType,
+    toggleQrType,
+    go,
+    logout,
+    toast,
+  } = useApp();
+
+  const [fieldsOpen, setFieldsOpen] = useState(false);
+  const [fieldDraft, setFieldDraft] = useState<string[]>([]);
+  const [newField, setNewField] = useState('');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [filterValues, setFilterValues] = useState<Record<string, string>>({});
+  const [filteredResultsOpen, setFilteredResultsOpen] = useState(false);
+
+  useEffect(() => {
+    if (selectedEventId) {
+      void loadEventDetail(selectedEventId).catch((e) =>
+        toast(e instanceof Error ? e.message : 'Unable to load event'),
+      );
+    }
+  }, [selectedEventId, loadEventDetail, toast]);
+
+  const ev = selectedEventDetail;
+  const pending = (ev?.requests ?? []).filter((r) => r.status === 'PENDING');
+  const participants = ev?.participants ?? [];
+  const scans = ev?.scans ?? [];
+
+  const filteredParticipants = participants.filter((p) => {
+    return Object.entries(filterValues).every(([k, v]) => {
+      const needle = v.trim().toLowerCase();
+      if (!needle) return true;
+      return String(p.data?.[k] ?? '').toLowerCase().includes(needle);
+    });
+  });
+
+  const handleOpenFields = () => {
+    setFieldDraft([...(ev?.fields ?? [])]);
+    setNewField('');
+    setFieldsOpen(true);
+  };
+
+  const handleAddField = () => {
+    const clean = newField.trim();
+    if (!clean) return;
+    if (!fieldDraft.includes(clean)) setFieldDraft((prev) => [...prev, clean]);
+    setNewField('');
+  };
+
+  const handleSaveFields = async () => {
+    if (!ev || !fieldDraft.length) {
+      toast('Add at least one field');
+      return;
+    }
+    try {
+      await saveEventFields(ev.id, fieldDraft);
+      setFieldsOpen(false);
+      toast('Event ID card fields saved');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Unable to save fields');
+    }
+  };
+
+  const shareEventQr = async () => {
+    if (!ev) return;
+    const payload = getEventQrPayload(ev.eventCode, qrType);
+    try {
+      await Share.share({
+        title: `IDYEE ${ev.name} Event QR`,
+        message: `IDYEE Event QR (${ev.name} — ${ev.eventCode}): ${payload}`,
+      });
+    } catch {
+      toast('Unable to share QR');
+    }
+  };
+
+  return (
+    <View style={styles.root}>
+      <View style={styles.topbar}>
+        <BrandLockup compact />
+        <Button
+          title={isSubAdmin ? 'Logout' : 'Back to Dashboard'}
+          icon={isSubAdmin ? 'logout' : 'back'}
+          variant="ghost"
+          small
+          onPress={() => (isSubAdmin ? void logout('adminChoices') : go('dashboard'))}
+        />
+      </View>
+
+      <ScrollView contentContainerStyle={styles.container}>
+        {!ev ? (
+          <Card>
+            <EmptyState text="No event selected." />
+          </Card>
+        ) : (
+          <>
+            <View style={styles.head}>
+              <View>
+                <Text style={styles.eyebrow}>EVENT MANAGEMENT</Text>
+                <Text style={styles.title}>{ev.name}</Text>
+                <Text style={styles.sub}>Event ID: {ev.eventCode}</Text>
+              </View>
+              <Pill label={`${participants.length} Approved`} tone="green" />
+            </View>
+
+            <View style={[styles.grid, isWide ? { flexDirection: 'row' } : null]}>
+              <Card style={isWide ? { flex: 1 } : null}>
+                <SectionHeader eyebrow="SCHEDULE" title="Event Details" />
+                <Text style={styles.line}>
+                  Start: <Text style={styles.bold}>{ev.startDate} • {ev.startTime}</Text>
+                </Text>
+                <Text style={styles.line}>
+                  End: <Text style={styles.bold}>{ev.endDate} • {ev.endTime}</Text>
+                </Text>
+                <Text style={styles.line}>
+                  Event ID Code: <Text style={[styles.bold, { color: colors.purple }]}>{ev.eventCode}</Text>
+                </Text>
+                <Text style={[styles.line, { marginTop: 8, marginBottom: 12 }]}>
+                  Required ID Card Fields: {ev.fields.join(', ') || 'None yet'}
+                </Text>
+                <Button title="Create / Edit Event ID Card" icon="edit" variant="secondary" onPress={handleOpenFields} />
+              </Card>
+
+              <Card style={isWide ? { flex: 1 } : null}>
+                <SectionHeader eyebrow="COMMON QR" title="Common Event QR" />
+                <View style={styles.qrRow}>
+                  <QrCodeGraphic value={getEventQrPayload(ev.eventCode, qrType)} size={130} />
+                  <View style={{ flex: 1, minWidth: 160 }}>
+                    <Text style={styles.sub}>
+                      One QR for all approved participants. Valid for repeated entry during the event period.
+                    </Text>
+                    <View style={styles.actions}>
+                      <Button title="Share QR" icon="share" small onPress={shareEventQr} />
+                      <Button title="Flip QR" icon="refresh" variant="secondary" small onPress={toggleQrType} />
+                    </View>
+                  </View>
+                </View>
+              </Card>
+            </View>
+
+            <View style={[styles.grid, isWide ? { flexDirection: 'row' } : null, { marginTop: 16 }]}>
+              <Card style={isWide ? { flex: 1 } : null}>
+                <SectionHeader
+                  eyebrow="APPROVALS"
+                  title="Pending Requests"
+                  right={<Pill label={String(pending.length)} tone="amber" />}
+                />
+                {pending.length ? (
+                  pending.map((r) => (
+                    <View key={r.id} style={styles.activityItem}>
+                      <Text style={styles.bold}>{r.data?.['Full Name'] || 'Participant'}</Text>
+                      <Text style={styles.sub}>
+                        {Object.entries(r.data || {})
+                          .map(([k, v]) => `${k}: ${v}`)
+                          .join(' • ')}
+                      </Text>
+                      <View style={styles.actions}>
+                        <Button
+                          title="Accept"
+                          variant="green"
+                          small
+                          icon="check"
+                          onPress={async () => {
+                            await decideEventRequest(ev.id, r.id, true);
+                            toast('Participant approved');
+                          }}
+                        />
+                        <Button
+                          title="Reject"
+                          variant="danger"
+                          small
+                          icon="close"
+                          onPress={async () => {
+                            await decideEventRequest(ev.id, r.id, false);
+                            toast('Request rejected');
+                          }}
+                        />
+                      </View>
+                    </View>
+                  ))
+                ) : (
+                  <EmptyState text="No pending requests" />
+                )}
+              </Card>
+
+              <Card style={isWide ? { flex: 1 } : null}>
+                <SectionHeader
+                  eyebrow="ROSTER"
+                  title="Total Participants"
+                  right={
+                    <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
+                      <Pill label={String(participants.length)} tone="green" />
+                      <Button
+                        title="Filter"
+                        icon="filter"
+                        variant="secondary"
+                        small
+                        onPress={() => {
+                          setFilterValues({});
+                          setFilterOpen(true);
+                        }}
+                      />
+                    </View>
+                  }
+                />
+                {participants.length ? (
+                  participants.map((p) => (
+                    <View key={p.id} style={styles.activityItem}>
+                      <Text style={styles.bold}>{p.data?.['Full Name'] || 'Participant'}</Text>
+                      <Text style={styles.sub}>
+                        {Object.entries(p.data || {})
+                          .map(([k, v]) => `${k}: ${v}`)
+                          .join(' • ')}
+                      </Text>
+                    </View>
+                  ))
+                ) : (
+                  <EmptyState text="No approved participants yet." />
+                )}
+              </Card>
+            </View>
+
+            <Card style={{ marginTop: 16 }}>
+              <SectionHeader
+                eyebrow="ATTENDANCE LOG"
+                title={`Event Entry Scans (${scans.length})`}
+              />
+              {scans.length ? (
+                scans.map((s) => (
+                  <View key={s.id} style={styles.scanRow}>
+                    <Icon name="check" size={16} color={colors.emeraldInk} />
+                    <Text style={[styles.bold, { flex: 1 }]}>{s.name}</Text>
+                    <Text style={styles.sub}>
+                      {s.scanDate} • {s.scanTime}
+                    </Text>
+                  </View>
+                ))
+              ) : (
+                <EmptyState text="Verified event QR scans will appear here." />
+              )}
+            </Card>
+          </>
+        )}
+      </ScrollView>
+
+      {/* Edit Event ID Card Modal */}
+      <ModalSheet visible={fieldsOpen} title="Create / Edit Event ID Card" onClose={() => setFieldsOpen(false)}>
+        <Text style={[styles.sub, { marginBottom: 10 }]}>Add all details required from participants.</Text>
+        <View style={styles.inlineRow}>
+          <TextInput
+            value={newField}
+            onChangeText={setNewField}
+            placeholder="e.g. Department, Roll No."
+            placeholderTextColor={colors.subtle}
+            style={styles.inlineInput}
+          />
+          <Button title="Add" small onPress={handleAddField} />
+        </View>
+        {fieldDraft.length ? (
+          fieldDraft.map((f, idx) => (
+            <View key={`${f}_${idx}`} style={styles.fieldChip}>
+              <Text style={[styles.bold, { flex: 1 }]}>{f}</Text>
+              <Button
+                title="Remove"
+                variant="danger"
+                small
+                onPress={() => setFieldDraft((prev) => prev.filter((_, i) => i !== idx))}
+              />
+            </View>
+          ))
+        ) : (
+          <EmptyState text="No fields added" />
+        )}
+        <Button title="Save Fields" fullWidth onPress={handleSaveFields} style={{ marginTop: 12 }} />
+      </ModalSheet>
+
+      {/* Filter Participants Modal */}
+      <ModalSheet visible={filterOpen} title="Filter Participants" onClose={() => setFilterOpen(false)}>
+        {(ev?.fields ?? []).map((f) => (
+          <Field
+            key={f}
+            label={f}
+            value={filterValues[f] ?? ''}
+            onChangeText={(v) => setFilterValues((prev) => ({ ...prev, [f]: v }))}
+            placeholder={`Search ${f}`}
+          />
+        ))}
+        <Button
+          title="Apply Filter"
+          fullWidth
+          onPress={() => {
+            setFilterOpen(false);
+            setFilteredResultsOpen(true);
+          }}
+          style={{ marginTop: 10 }}
+        />
+      </ModalSheet>
+
+      <ModalSheet visible={filteredResultsOpen} title="Filtered Participants" onClose={() => setFilteredResultsOpen(false)}>
+        <Text style={[styles.bold, { marginBottom: 10 }]}>{filteredParticipants.length} result(s)</Text>
+        {filteredParticipants.length ? (
+          filteredParticipants.map((p) => (
+            <View key={p.id} style={styles.activityItem}>
+              <Text style={styles.sub}>
+                {Object.entries(p.data || {})
+                  .map(([k, v]) => `${k}: ${v}`)
+                  .join(' • ')}
+              </Text>
+            </View>
+          ))
+        ) : (
+          <EmptyState text="No participants match those filters." />
+        )}
+      </ModalSheet>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.bg,
+  },
+  topbar: {
+    height: 62,
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+    paddingHorizontal: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  container: {
+    padding: 18,
+    paddingBottom: 40,
+    maxWidth: 1200,
+    width: '100%',
+    alignSelf: 'center',
+  },
+  head: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 16,
+  },
+  eyebrow: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.3,
+    color: colors.subtle,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  sub: {
+    fontSize: 12.5,
+    color: colors.muted,
+    marginTop: 2,
+  },
+  grid: {
+    gap: 16,
+  },
+  line: {
+    fontSize: 13.5,
+    color: colors.ink,
+    marginVertical: 3,
+  },
+  bold: {
+    fontWeight: '700',
+    color: colors.navy,
+  },
+  qrRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+    alignItems: 'center',
+  },
+  actions: {
+    flexDirection: 'row',
+    gap: 8,
+    flexWrap: 'wrap',
+    marginTop: 10,
+  },
+  activityItem: {
+    borderWidth: 1,
+    borderColor: '#eeecf5',
+    borderRadius: 14,
+    padding: 12,
+    marginVertical: 5,
+    backgroundColor: '#fcfbff',
+  },
+  scanRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  inlineRow: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+    marginBottom: 10,
+  },
+  inlineInput: {
+    flex: 1,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    color: colors.ink,
+  },
+  fieldChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: colors.lavenderSoft,
+    borderWidth: 1,
+    borderColor: colors.lavenderBorder,
+    borderRadius: 11,
+    padding: 10,
+    marginVertical: 4,
+  },
+});

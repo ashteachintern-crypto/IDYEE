@@ -1,0 +1,242 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum SubAdminKind {
+  GATE
+  EVENT
+}
+
+enum EventRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Organization {
+  id           String         @id @default(cuid())
+  userId       String         @unique
+  org          String
+  type         String
+  address      String         @default("")
+  latitude     Float?
+  longitude    Float?
+  contact      String
+  mobile       String         @unique
+  email        String         @unique
+  passwordHash String
+  plan         String         @default("Coming Soon")
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  gates         Gate[]
+  entries       Entry[]
+  events        Event[]
+  subAdmins     SubAdmin[]
+  notifications Notification[]
+  supportIssues SupportIssue[]
+}
+
+model Gate {
+  id             String       @id @default(cuid())
+  organizationId String
+  name           String
+  exitEnabled    Boolean      @default(false)
+  fields         String[]     @default([])
+  customFields   String[]     @default([])
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  entries      Entry[]
+  subAdmin     SubAdmin?
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+}
+
+model SubAdmin {
+  id             String       @id @default(cuid())
+  organizationId String
+  kind           SubAdminKind
+  loginId        String       @unique
+  passwordHash   String
+  targetGateId   String?      @unique
+  targetEventId  String?      @unique
+  isActive       Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  gate         Gate?        @relation(fields: [targetGateId], references: [id], onDelete: Cascade)
+  event        Event?       @relation(fields: [targetEventId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, kind])
+}
+
+model IndividualUser {
+  id         String   @id @default(cuid())
+  name       String
+  mobile     String   @unique
+  location   String   @default("")
+  isVerified Boolean  @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  entries           Entry[]
+  eventRequests     EventRequest[]
+  eventParticipants EventParticipant[]
+  eventScans        EventScan[]
+  notifications     Notification[]
+  supportIssues     SupportIssue[]
+}
+
+model Entry {
+  id               String          @id @default(cuid())
+  organizationId   String
+  gateId           String
+  gateName         String
+  individualUserId String?
+  name             String
+  mobile           String
+  entryDate        String
+  entryTime        String
+  enteredAt        DateTime        @default(now())
+  exitTime         String?
+  exitedAt         DateTime?
+  details          Json            @default("{}")
+
+  organization   Organization    @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  gate           Gate            @relation(fields: [gateId], references: [id], onDelete: Cascade)
+  individualUser IndividualUser? @relation(fields: [individualUserId], references: [id], onDelete: SetNull)
+
+  @@index([organizationId, gateId, entryDate])
+  @@index([mobile, entryDate])
+  @@index([enteredAt])
+}
+
+model Event {
+  id             String   @id @default(cuid())
+  organizationId String
+  name           String
+  startDate      String
+  endDate        String
+  startTime      String
+  endTime        String
+  eventCode      String   @unique
+  fields         String[] @default([])
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  subAdmin     SubAdmin?
+  requests     EventRequest[]
+  participants EventParticipant[]
+  scans        EventScan[]
+
+  @@index([organizationId])
+}
+
+model EventRequest {
+  id               String             @id @default(cuid())
+  eventId          String
+  individualUserId String?
+  mobile           String
+  data             Json
+  status           EventRequestStatus @default(PENDING)
+  createdAt        DateTime           @default(now())
+  decidedAt        DateTime?
+
+  event          Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  individualUser IndividualUser?   @relation(fields: [individualUserId], references: [id], onDelete: SetNull)
+  participant    EventParticipant?
+
+  @@index([eventId, status])
+  @@index([mobile])
+}
+
+model EventParticipant {
+  id               String   @id @default(cuid())
+  eventId          String
+  requestId        String?  @unique
+  individualUserId String?
+  mobile           String
+  data             Json
+  approvedAt       DateTime @default(now())
+
+  event          Event           @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  request        EventRequest?   @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  individualUser IndividualUser? @relation(fields: [individualUserId], references: [id], onDelete: SetNull)
+  scans          EventScan[]
+
+  @@unique([eventId, mobile])
+  @@index([eventId])
+  @@index([mobile])
+}
+
+model EventScan {
+  id               String   @id @default(cuid())
+  eventId          String
+  participantId    String?
+  individualUserId String?
+  mobile           String
+  name             String
+  scanDate         String
+  scanTime         String
+  scannedAt        DateTime @default(now())
+
+  event          Event             @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  participant    EventParticipant? @relation(fields: [participantId], references: [id], onDelete: SetNull)
+  individualUser IndividualUser?   @relation(fields: [individualUserId], references: [id], onDelete: SetNull)
+
+  @@index([eventId, scanDate])
+}
+
+model Notification {
+  id               String   @id @default(cuid())
+  organizationId   String?
+  individualUserId String?
+  title            String
+  body             String
+  isRead           Boolean  @default(false)
+  createdAt        DateTime @default(now())
+
+  organization   Organization?   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  individualUser IndividualUser? @relation(fields: [individualUserId], references: [id], onDelete: Cascade)
+
+  @@index([organizationId, createdAt])
+  @@index([individualUserId, createdAt])
+}
+
+model SupportIssue {
+  id               String   @id @default(cuid())
+  organizationId   String?
+  individualUserId String?
+  role             String
+  category         String
+  message          String
+  contact          String   @default("")
+  status           String   @default("OPEN")
+  createdAt        DateTime @default(now())
+
+  organization   Organization?   @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  individualUser IndividualUser? @relation(fields: [individualUserId], references: [id], onDelete: SetNull)
+}
+
+model OtpChallenge {
+  id         String    @id @default(cuid())
+  target     String
+  channel    String
+  purpose    String
+  codeHash   String
+  expiresAt  DateTime
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([target, purpose])
+}

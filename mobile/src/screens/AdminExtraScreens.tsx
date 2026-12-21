@@ -1,0 +1,638 @@
+import React, { useEffect, useState } from 'react';
+import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
+import { useApp } from '../context/AppContext';
+import { colors, todayIso } from '../theme';
+import type { EntryRecord, SubAdminListItem } from '../types';
+import { Icon } from '../components/Icon';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  ModalSheet,
+  NoticeBox,
+  Pill,
+  SectionHeader,
+} from '../components/UI';
+import { AdminLayout } from './AdminLayout';
+import { FilterEntriesModal } from './AdminDashboardScreen';
+
+export function EntriesScreen() {
+  const { entries, filter, refreshEntries, recordEntryExit, toast } = useApp();
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [viewEntry, setViewEntry] = useState<EntryRecord | null>(null);
+
+  useEffect(() => {
+    void refreshEntries().catch((e) => toast(e instanceof Error ? e.message : 'Unable to load entries'));
+  }, [refreshEntries, toast]);
+
+  return (
+    <AdminLayout
+      title="All Entries"
+      subtitle="Search and review entry records across gates"
+      actions={<Button title="Filter" icon="filter" variant="secondary" small onPress={() => setFilterOpen(true)} />}
+    >
+      <Card>
+        <SectionHeader
+          eyebrow={filter.search ? `SEARCH: "${filter.search}"` : 'RECORDS'}
+          title={`Entry Records (${entries.length})`}
+        />
+        {entries.length ? (
+          entries.map((e) => (
+            <View key={e.id} style={styles.rowItem}>
+              <View style={styles.avatar}>
+                <Text style={styles.avatarText}>{e.name.slice(0, 1).toUpperCase()}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.title}>{e.name}</Text>
+                <Text style={styles.sub}>
+                  {e.mobile} • {e.gateName} • {e.entryDate}
+                </Text>
+                <Text style={styles.sub}>
+                  In: {e.entryTime} {e.exitTime ? `• Out: ${e.exitTime}` : ''}
+                </Text>
+              </View>
+              <View style={{ alignItems: 'flex-end', gap: 6 }}>
+                <Pill label={e.exitTime ? 'Exited' : 'Inside'} tone={e.exitTime ? 'gray' : 'green'} />
+                <Button title="View" variant="secondary" small onPress={() => setViewEntry(e)} />
+              </View>
+            </View>
+          ))
+        ) : (
+          <EmptyState text="No records found matching your filter." />
+        )}
+      </Card>
+
+      <FilterEntriesModal visible={filterOpen} onClose={() => setFilterOpen(false)} />
+
+      <ModalSheet visible={Boolean(viewEntry)} title="Entry Details" onClose={() => setViewEntry(null)}>
+        {viewEntry ? (
+          <View style={{ gap: 8 }}>
+            <Text style={styles.detailTitle}>{viewEntry.name}</Text>
+            <Text style={styles.detailLine}>Mobile: {viewEntry.mobile}</Text>
+            <Text style={styles.detailLine}>Gate: {viewEntry.gateName}</Text>
+            <Text style={styles.detailLine}>Date: {viewEntry.entryDate}</Text>
+            <Text style={styles.detailLine}>Entry: {viewEntry.entryTime}</Text>
+            <Text style={styles.detailLine}>Exit: {viewEntry.exitTime || 'Still inside'}</Text>
+            {Object.entries(viewEntry.details || {}).map(([k, v]) => (
+              <Text key={k} style={styles.detailLine}>
+                {k}: {v}
+              </Text>
+            ))}
+            <View style={styles.btnRow}>
+              {!viewEntry.exitTime ? (
+                <Button
+                  title="Mark Exit"
+                  variant="green"
+                  onPress={async () => {
+                    await recordEntryExit(viewEntry.id);
+                    toast('Exit time recorded');
+                    setViewEntry(null);
+                  }}
+                  style={{ flex: 1 }}
+                />
+              ) : null}
+              <Button title="Close" variant="secondary" onPress={() => setViewEntry(null)} style={{ flex: 1 }} />
+            </View>
+          </View>
+        ) : null}
+      </ModalSheet>
+    </AdminLayout>
+  );
+}
+
+export function SubAdminsScreen() {
+  const { subAdminItems, refreshSubAdmins, saveSubAdminLogin, toast } = useApp();
+  const [editing, setEditing] = useState<SubAdminListItem | null>(null);
+  const [loginId, setLoginId] = useState('');
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    void refreshSubAdmins().catch((e) => toast(e instanceof Error ? e.message : 'Unable to load sub-admins'));
+  }, [refreshSubAdmins, toast]);
+
+  const openEditor = (item: SubAdminListItem) => {
+    setEditing(item);
+    setLoginId(item.loginId ?? item.suggestedLoginId);
+    setPassword('');
+  };
+
+  const handleSave = async () => {
+    if (!editing || !loginId.trim() || password.length < 4) {
+      toast('Enter Login ID and password (min 4 chars)');
+      return;
+    }
+    setBusy(true);
+    try {
+      await saveSubAdminLogin(editing.kind, editing.targetId, loginId.trim(), password);
+      toast('Login credentials saved');
+      setEditing(null);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Unable to save login');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AdminLayout title="Sub-Admin" subtitle="Create login credentials for each gate and event">
+      <Card>
+        <SectionHeader eyebrow="ACCESS CONTROL" title="Gates & Events" />
+        {subAdminItems.length ? (
+          subAdminItems.map((item) => (
+            <View key={`${item.kind}_${item.targetId}`} style={styles.listCard}>
+              <View style={[styles.iconTile, { backgroundColor: item.kind === 'gate' ? colors.emeraldSoft : colors.amberSoft }]}>
+                <Icon
+                  name={item.kind === 'gate' ? 'shield' : 'calendar'}
+                  size={19}
+                  color={item.kind === 'gate' ? colors.emeraldInk : colors.amberInk}
+                />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.title}>{item.name}</Text>
+                <Text style={styles.sub}>
+                  {item.kind === 'gate' ? 'Gate Sub-Admin' : 'Event Admin'}
+                  {item.loginId ? ` • ID: ${item.loginId}` : ' • No login yet'}
+                </Text>
+              </View>
+              <Button
+                title={item.hasLogin ? 'Edit Login' : 'Create Login'}
+                variant="secondary"
+                small
+                onPress={() => openEditor(item)}
+              />
+            </View>
+          ))
+        ) : (
+          <EmptyState text="Create a gate or event first." />
+        )}
+      </Card>
+
+      <ModalSheet visible={Boolean(editing)} title={editing ? `Login • ${editing.name}` : 'Login'} onClose={() => setEditing(null)}>
+        <Field label="Login ID" value={loginId} onChangeText={setLoginId} autoCapitalize="none" />
+        <Field label="Password" value={password} onChangeText={setPassword} placeholder="Set password (min 4 chars)" secureTextEntry />
+        <Button title="Save Credentials" fullWidth loading={busy} onPress={handleSave} style={{ marginTop: 12 }} />
+      </ModalSheet>
+    </AdminLayout>
+  );
+}
+
+export function ReportScreen() {
+  const { gates, exportReportCsv, toast } = useApp();
+  const [from, setFrom] = useState(todayIso());
+  const [to, setTo] = useState(todayIso());
+  const [gateId, setGateId] = useState('ALL');
+  const [preview, setPreview] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const handleDownload = async () => {
+    setBusy(true);
+    try {
+      const csv = await exportReportCsv(from.trim(), to.trim(), gateId);
+      setPreview(csv);
+
+      if (Platform.OS === 'web' && typeof document !== 'undefined') {
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `IDYEE-Report-${from}-to-${to}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+        toast('Report downloaded as CSV');
+      } else {
+        await Share.share({
+          title: `IDYEE-Report-${from}-to-${to}.csv`,
+          message: csv,
+        });
+        toast('Report exported');
+      }
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Unable to export report');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AdminLayout title="Report" subtitle="Download CSV report for selected date range and gate">
+      <Card style={{ maxWidth: 720 }}>
+        <View style={styles.twoRow}>
+          <Field label="Date From" value={from} onChangeText={setFrom} placeholder="YYYY-MM-DD" style={{ flex: 1 }} />
+          <Field label="Date To" value={to} onChangeText={setTo} placeholder="YYYY-MM-DD" style={{ flex: 1 }} />
+        </View>
+
+        <Text style={styles.fieldCaption}>Select Gate</Text>
+        <View style={styles.chipWrap}>
+          <Pressable
+            onPress={() => setGateId('ALL')}
+            style={[styles.chip, gateId === 'ALL' ? styles.chipActive : null]}
+          >
+            <Text style={[styles.chipText, gateId === 'ALL' ? styles.chipTextActive : null]}>All Gates</Text>
+          </Pressable>
+          {gates.map((g) => (
+            <Pressable
+              key={g.id}
+              onPress={() => setGateId(g.id)}
+              style={[styles.chip, gateId === g.id ? styles.chipActive : null]}
+            >
+              <Text style={[styles.chipText, gateId === g.id ? styles.chipTextActive : null]}>{g.name}</Text>
+            </Pressable>
+          ))}
+        </View>
+
+        <Button title="Download Report (CSV)" icon="download" loading={busy} onPress={handleDownload} style={{ marginTop: 12 }} />
+
+        {preview ? (
+          <View style={styles.csvBox}>
+            <Text style={styles.csvTitle}>Exported CSV Preview</Text>
+            <Text style={styles.csvText}>{preview.slice(0, 600)}</Text>
+          </View>
+        ) : null}
+      </Card>
+    </AdminLayout>
+  );
+}
+
+export function ProfileScreen() {
+  const { admin, updateAdminProfile, toast } = useApp();
+  const [org, setOrg] = useState(admin?.org ?? '');
+  const [type, setType] = useState(admin?.type ?? '');
+  const [address, setAddress] = useState(admin?.address ?? '');
+  const [contact, setContact] = useState(admin?.contact ?? '');
+  const [mobile, setMobile] = useState(admin?.mobile ?? '');
+  const [email, setEmail] = useState(admin?.email ?? '');
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (admin) {
+      setOrg(admin.org);
+      setType(admin.type);
+      setAddress(admin.address);
+      setContact(admin.contact);
+      setMobile(admin.mobile);
+      setEmail(admin.email);
+    }
+  }, [admin]);
+
+  const handleSave = async () => {
+    setBusy(true);
+    try {
+      await updateAdminProfile({
+        org: org.trim(),
+        type: type.trim(),
+        address: address.trim(),
+        contact: contact.trim(),
+        mobile: mobile.trim(),
+        email: email.trim(),
+        latitude: admin?.latitude ?? null,
+        longitude: admin?.longitude ?? null,
+      });
+      toast('Profile updated');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Unable to update profile');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AdminLayout title="Profile" subtitle="Organization and registered contact details">
+      <Card style={{ maxWidth: 720 }}>
+        <SectionHeader eyebrow="ORGANIZATION" title="Organization Profile" />
+        <Field label="Organization Name" value={org} onChangeText={setOrg} />
+        <Field label="Organization Type" value={type} onChangeText={setType} />
+        <Field label="Full Address" value={address} onChangeText={setAddress} />
+        <Field label="Contact Person" value={contact} onChangeText={setContact} />
+        <Field label="Mobile Number" value={mobile} onChangeText={setMobile} keyboardType="phone-pad" />
+        <Field label="Email Address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
+        <Field label="Admin User ID" value={admin?.userId ?? ''} onChangeText={() => {}} editable={false} />
+        <NoticeBox text="Editing requires verification of the registered phone and email in production. Current build allows saving directly." />
+        <Button title="Save Changes" loading={busy} onPress={handleSave} />
+      </Card>
+    </AdminLayout>
+  );
+}
+
+export function SubscriptionScreen() {
+  const plans = [
+    {
+      name: 'Monthly Plan',
+      price: 'Coming Soon',
+      desc: 'Monthly subscription details will be available before Play Store billing launches.',
+      features: ['Unlimited gates & QR codes', 'Sub-admin guard logins', 'CSV entry reports', 'Event ID cards'],
+    },
+    {
+      name: 'Yearly Plan',
+      price: 'Coming Soon',
+      desc: 'Yearly subscription details will be available later with discounted billing.',
+      features: ['Everything in Monthly', 'Priority support', 'Multi-campus analytics', 'Custom branding'],
+    },
+  ];
+
+  return (
+    <AdminLayout title="Subscription" subtitle="Choose a plan for your organization">
+      <View style={styles.planGrid}>
+        {plans.map((p) => (
+          <Card key={p.name} style={{ flex: 1, minWidth: 260 }}>
+            <Pill label="PLAN PREVIEW" tone="purple" />
+            <Text style={styles.planTitle}>{p.name}</Text>
+            <Text style={styles.planPrice}>{p.price}</Text>
+            <Text style={styles.sub}>{p.desc}</Text>
+            <View style={{ marginTop: 14, gap: 8 }}>
+              {p.features.map((f) => (
+                <View key={f} style={styles.planFeature}>
+                  <Icon name="check" size={16} color={colors.emeraldInk} />
+                  <Text style={styles.detailLine}>{f}</Text>
+                </View>
+              ))}
+            </View>
+          </Card>
+        ))}
+      </View>
+    </AdminLayout>
+  );
+}
+
+const HELP_ITEMS = [
+  { title: 'Frequently Asked Questions', body: 'IDYEE streamlines QR-based gate and event entry for colleges, societies, offices, and libraries.' },
+  { title: 'How IDYEE Works', body: 'Create gates or events, print or display QR codes, and scan using the IDYEE mobile app to record verified entry & exit.' },
+  { title: 'Report an Issue', body: 'Describe any issue below and our team will review it.' },
+  { title: 'Email Support', body: 'Official support email will be added before Play Store release.' },
+  { title: 'Call Support', body: 'Official support phone number will be added before Play Store release.' },
+  { title: 'Privacy Policy', body: 'Camera permission is used only for scanning gate/event QR codes. Location is used only when pinning an organization address. Visitor logs are stored securely in PostgreSQL.' },
+  { title: 'Terms and Conditions', body: 'Organizations agree to manage visitor data responsibly and comply with applicable privacy laws.' },
+];
+
+export function HelpScreen() {
+  const { submitSupportIssue, toast } = useApp();
+  const [selected, setSelected] = useState<{ title: string; body: string } | null>(null);
+  const [issueText, setIssueText] = useState('');
+  const [contact, setContact] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const sendIssue = async () => {
+    if (issueText.trim().length < 5) {
+      toast('Please describe the issue');
+      return;
+    }
+    setBusy(true);
+    try {
+      await submitSupportIssue(selected?.title ?? 'Report an Issue', issueText.trim(), contact.trim());
+      setIssueText('');
+      setContact('');
+      setSelected(null);
+      toast('Support request submitted');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Unable to send request');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <AdminLayout title="Help & Support" subtitle="How can we help?">
+      <Card style={{ maxWidth: 740 }}>
+        <View style={{ alignItems: 'center', marginBottom: 18 }}>
+          <View style={[styles.iconTile, { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.lavender }]}>
+            <Icon name="help" size={26} color={colors.purple} />
+          </View>
+          <Text style={styles.planTitle}>How can we help?</Text>
+          <Text style={[styles.sub, { marginBottom: 12 }]}>Get answers or connect with IDYEE support.</Text>
+          <Button
+            title="Chat with Support"
+            variant="green"
+            icon="headset"
+            onPress={() => setSelected({ title: 'Chat with Support', body: 'Live support chat is coming soon. Leave a message below to log a support ticket.' })}
+          />
+        </View>
+
+        <SectionHeader eyebrow="RESOURCES" title="Quick Help" />
+        {HELP_ITEMS.map((item) => (
+          <View key={item.title} style={styles.listCard}>
+            <Text style={[styles.title, { flex: 1 }]}>{item.title}</Text>
+            <Button title="Open" variant="secondary" small onPress={() => setSelected(item)} />
+          </View>
+        ))}
+
+        <NoticeBox text="Official email and phone details will be added before Play Store publication." />
+      </Card>
+
+      <ModalSheet visible={Boolean(selected)} title={selected?.title ?? ''} onClose={() => setSelected(null)}>
+        <Text style={[styles.detailLine, { lineHeight: 20, marginBottom: 12 }]}>{selected?.body}</Text>
+        {(selected?.title === 'Report an Issue' || selected?.title === 'Chat with Support') ? (
+          <>
+            <Field label="Message" value={issueText} onChangeText={setIssueText} placeholder="Describe your issue or question" multiline />
+            <Field label="Reply Email / Mobile" value={contact} onChangeText={setContact} placeholder="Optional contact info" />
+            <Button title="Submit Ticket" fullWidth loading={busy} onPress={sendIssue} style={{ marginTop: 10 }} />
+          </>
+        ) : (
+          <Button title="Close" fullWidth onPress={() => setSelected(null)} />
+        )}
+      </ModalSheet>
+    </AdminLayout>
+  );
+}
+
+export function NotificationsScreen() {
+  const { notifications, refreshNotifications, sendNotification, toast } = useApp();
+  const [composeOpen, setComposeOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [body, setBody] = useState('');
+
+  useEffect(() => {
+    void refreshNotifications().catch(() => {});
+  }, [refreshNotifications]);
+
+  const handleSend = async () => {
+    if (!title.trim() || !body.trim()) {
+      toast('Enter a title and message');
+      return;
+    }
+    try {
+      await sendNotification(title.trim(), body.trim());
+      setTitle('');
+      setBody('');
+      setComposeOpen(false);
+      toast('Notification posted');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Unable to send notification');
+    }
+  };
+
+  return (
+    <AdminLayout
+      title="Notification"
+      subtitle="Notifications sent by IDYEE"
+      actions={<Button title="New Announcement" icon="plus" small onPress={() => setComposeOpen(true)} />}
+    >
+      <Card style={{ maxWidth: 740 }}>
+        {notifications.length ? (
+          notifications.map((n) => (
+            <View key={n.id} style={styles.listCard}>
+              <View style={[styles.iconTile, { backgroundColor: colors.lavender }]}>
+                <Icon name="bell" size={18} color={colors.purple} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.title}>{n.title}</Text>
+                <Text style={styles.sub}>{n.body}</Text>
+                <Text style={[styles.sub, { fontSize: 10, marginTop: 4 }]}>{n.createdAt.slice(0, 10)}</Text>
+              </View>
+            </View>
+          ))
+        ) : (
+          <EmptyState text="No notifications yet" />
+        )}
+      </Card>
+
+      <ModalSheet visible={composeOpen} title="Send Announcement" onClose={() => setComposeOpen(false)}>
+        <Field label="Title" value={title} onChangeText={setTitle} placeholder="e.g. Gate 2 Maintenance" />
+        <Field label="Message" value={body} onChangeText={setBody} placeholder="Announcement details..." multiline />
+        <Button title="Post Notification" fullWidth onPress={handleSend} style={{ marginTop: 10 }} />
+      </ModalSheet>
+    </AdminLayout>
+  );
+}
+
+const styles = StyleSheet.create({
+  rowItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  avatar: {
+    width: 36,
+    height: 36,
+    borderRadius: 99,
+    backgroundColor: colors.lavender,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  avatarText: {
+    color: colors.purpleMid,
+    fontWeight: '800',
+  },
+  title: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: colors.navy,
+  },
+  sub: {
+    fontSize: 12,
+    color: colors.muted,
+    marginTop: 2,
+  },
+  detailTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  detailLine: {
+    fontSize: 13.5,
+    color: colors.ink,
+  },
+  btnRow: {
+    flexDirection: 'row',
+    gap: 10,
+    marginTop: 14,
+  },
+  listCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1,
+    borderColor: '#eeecf5',
+    borderRadius: 14,
+    padding: 13,
+    marginVertical: 5,
+    backgroundColor: colors.surface,
+  },
+  iconTile: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  twoRow: {
+    flexDirection: 'row',
+    gap: 10,
+    flexWrap: 'wrap',
+  },
+  fieldCaption: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#615d79',
+    marginTop: 8,
+    marginBottom: 6,
+  },
+  chipWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  chip: {
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 99,
+    paddingHorizontal: 13,
+    paddingVertical: 7,
+  },
+  chipActive: {
+    backgroundColor: colors.purple,
+    borderColor: colors.purple,
+  },
+  chipText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.muted,
+  },
+  chipTextActive: {
+    color: colors.white,
+  },
+  csvBox: {
+    marginTop: 16,
+    backgroundColor: '#f7f6fc',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  csvTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.navy,
+    marginBottom: 6,
+  },
+  csvText: {
+    fontSize: 11.5,
+    color: colors.ink,
+    fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace',
+  },
+  planGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 16,
+  },
+  planTitle: {
+    fontSize: 20,
+    fontWeight: '800',
+    color: colors.navy,
+    marginTop: 10,
+  },
+  planPrice: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: colors.purple,
+    marginVertical: 4,
+  },
+  planFeature: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+});

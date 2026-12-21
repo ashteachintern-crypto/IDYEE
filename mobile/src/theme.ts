@@ -1,0 +1,82 @@
+export const colors = {
+  navy: '#24165f',
+  ink: '#17152d',
+  purple: '#6c5ce7',
+  purpleDark: '#352276',
+  purpleMid: '#5c3bd4',
+  purpleLight: '#8b7cf2',
+  lavender: '#eeeaff',
+  lavenderSoft: '#f7f5ff',
+  lavenderBorder: '#e2dcff',
+  emerald: '#10b981',
+  emeraldSoft: '#e5fbf2',
+  emeraldInk: '#07875d',
+  amber: '#f59e0b',
+  amberSoft: '#fff5df',
+  amberInk: '#b77400',
+  rose: '#db6688',
+  roseSoft: '#fff0f4',
+  bg: '#f4f3fa',
+  surface: '#ffffff',
+  white: '#ffffff',
+  muted: '#77758d',
+  subtle: '#9892b0',
+  line: '#e9e7f2',
+  inputBorder: '#e5e2ef',
+  dangerBg: '#fff1f1',
+  dangerText: '#c04444',
+  dangerBorder: '#f3dada',
+};
+
+export const PREDEFINED_GATE_FIELDS = [
+  'Camera Photo',
+  'Biometric',
+  'Aadhaar Card',
+  'Mobile No.',
+  'Address',
+  'Company Name',
+  'Vehicle Number',
+  'Parcel ID',
+] as const;
+
+export const ORG_TYPES = [
+  'Residential Society',
+  'Office',
+  'College',
+  'Library',
+  'Other',
+] as const;
+
+export const radius = {
+  sm: 10,
+  md: 12,
+  lg: 16,
+  xl: 20,
+  xxl: 24,
+  pill: 999,
+};
+
+export const cardShadow = {
+  shadowColor: '#2d1f6e',
+  shadowOffset: { width: 0, height: 8 },
+  shadowOpacity: 0.08,
+  shadowRadius: 18,
+  elevation: 3,
+} as const;
+
+export function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+export function timeNowLabel(): string {
+  return new Date().toLocaleTimeString('en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function csvCell(value: unknown): string {
+  let str = String(value ?? '');
+  if (/^[=+\-@\t\r]/.test(str)) str = `'${str}`;
+  return `"${str.replace(/"/g, '""')}"`;
+}

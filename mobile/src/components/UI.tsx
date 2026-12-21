@@ -1,0 +1,491 @@
+import React from 'react';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+  type KeyboardTypeOptions,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
+import { cardShadow, colors, radius } from '../theme';
+import { Icon, type IconName } from './Icon';
+
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'green' | 'danger';
+
+interface ButtonProps {
+  title: string;
+  onPress: () => void;
+  variant?: ButtonVariant;
+  small?: boolean;
+  icon?: IconName;
+  loading?: boolean;
+  disabled?: boolean;
+  fullWidth?: boolean;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Button({
+  title,
+  onPress,
+  variant = 'primary',
+  small = false,
+  icon,
+  loading = false,
+  disabled = false,
+  fullWidth = false,
+  style,
+}: ButtonProps) {
+  const palette = {
+    primary: { bg: colors.purple, border: 'transparent', text: colors.white },
+    secondary: { bg: colors.lavender, border: colors.lavenderBorder, text: colors.purpleMid },
+    ghost: { bg: colors.surface, border: colors.line, text: colors.purpleMid },
+    green: { bg: colors.emerald, border: 'transparent', text: colors.white },
+    danger: { bg: colors.dangerBg, border: colors.dangerBorder, text: colors.dangerText },
+  }[variant];
+
+  return (
+    <Pressable
+      onPress={onPress}
+      disabled={disabled || loading}
+      style={({ pressed }) => [
+        styles.button,
+        {
+          backgroundColor: palette.bg,
+          borderColor: palette.border,
+          borderWidth: palette.border === 'transparent' ? 0 : 1,
+          paddingVertical: small ? 8 : 12,
+          paddingHorizontal: small ? 12 : 16,
+          opacity: disabled || loading ? 0.55 : pressed ? 0.88 : 1,
+          alignSelf: fullWidth ? 'stretch' : 'auto',
+        },
+        style,
+      ]}
+    >
+      {loading ? (
+        <ActivityIndicator size="small" color={palette.text} />
+      ) : (
+        <View style={styles.btnInner}>
+          {icon ? <Icon name={icon} size={small ? 14 : 16} color={palette.text} /> : null}
+          <Text style={[styles.btnText, { color: palette.text, fontSize: small ? 12 : 14 }]}>{title}</Text>
+        </View>
+      )}
+    </Pressable>
+  );
+}
+
+export function Card({ children, style }: { children: React.ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[styles.card, style]}>{children}</View>;
+}
+
+export function Pill({
+  label,
+  tone = 'green',
+}: {
+  label: string;
+  tone?: 'green' | 'purple' | 'amber' | 'rose' | 'gray';
+}) {
+  const t = {
+    green: { bg: colors.emeraldSoft, text: colors.emeraldInk },
+    purple: { bg: colors.lavender, text: colors.purpleMid },
+    amber: { bg: colors.amberSoft, text: colors.amberInk },
+    rose: { bg: colors.roseSoft, text: colors.rose },
+    gray: { bg: '#f1f0f5', text: colors.muted },
+  }[tone];
+
+  return (
+    <View style={[styles.pill, { backgroundColor: t.bg }]}>
+      <Text style={[styles.pillText, { color: t.text }]}>{label}</Text>
+    </View>
+  );
+}
+
+interface FieldProps {
+  label: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  placeholder?: string;
+  secureTextEntry?: boolean;
+  keyboardType?: KeyboardTypeOptions;
+  autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  editable?: boolean;
+  multiline?: boolean;
+  style?: StyleProp<ViewStyle>;
+}
+
+export function Field({
+  label,
+  value,
+  onChangeText,
+  placeholder,
+  secureTextEntry,
+  keyboardType,
+  autoCapitalize,
+  editable = true,
+  multiline = false,
+  style,
+}: FieldProps) {
+  return (
+    <View style={[styles.field, style]}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <TextInput
+        value={value}
+        onChangeText={onChangeText}
+        placeholder={placeholder}
+        placeholderTextColor={colors.subtle}
+        secureTextEntry={secureTextEntry}
+        keyboardType={keyboardType}
+        autoCapitalize={autoCapitalize}
+        editable={editable}
+        multiline={multiline}
+        style={[
+          styles.input,
+          multiline ? { minHeight: 88, textAlignVertical: 'top' } : null,
+          !editable ? { backgroundColor: '#f5f4fa', color: colors.muted } : null,
+        ]}
+      />
+    </View>
+  );
+}
+
+export function ToggleSwitch({ value, onToggle }: { value: boolean; onToggle: () => void }) {
+  return (
+    <Pressable
+      onPress={onToggle}
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value }}
+      style={[
+        styles.toggleTrack,
+        { backgroundColor: value ? colors.emerald : '#cbd3e1' },
+      ]}
+    >
+      <View style={[styles.toggleThumb, { transform: [{ translateX: value ? 18 : 0 }] }]} />
+    </Pressable>
+  );
+}
+
+export function SectionHeader({
+  eyebrow,
+  title,
+  right,
+}: {
+  eyebrow?: string;
+  title: string;
+  right?: React.ReactNode;
+}) {
+  return (
+    <View style={styles.sectionHeader}>
+      <View style={{ flex: 1 }}>
+        {eyebrow ? <Text style={styles.eyebrow}>{eyebrow.toUpperCase()}</Text> : null}
+        <Text style={styles.sectionTitle}>{title}</Text>
+      </View>
+      {right}
+    </View>
+  );
+}
+
+export function StatCard({
+  icon,
+  tone,
+  label,
+  value,
+  hint,
+  style,
+}: {
+  icon: IconName;
+  tone: 'purple' | 'teal' | 'amber' | 'rose';
+  label: string;
+  value: string | number;
+  hint: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const t = {
+    purple: { bg: colors.lavender, color: colors.purple },
+    teal: { bg: colors.emeraldSoft, color: colors.emeraldInk },
+    amber: { bg: colors.amberSoft, color: colors.amber },
+    rose: { bg: colors.roseSoft, color: colors.rose },
+  }[tone];
+
+  return (
+    <View style={[styles.statCard, style]}>
+      <View style={[styles.statIconBox, { backgroundColor: t.bg }]}>
+        <Icon name={icon} size={19} color={t.color} />
+      </View>
+      <Text style={styles.statLabel}>{label}</Text>
+      <Text style={styles.statValue}>{value}</Text>
+      <Text style={styles.statHint}>{hint}</Text>
+    </View>
+  );
+}
+
+export function NoticeBox({ text }: { text: string }) {
+  return (
+    <View style={styles.notice}>
+      <Text style={styles.noticeText}>{text}</Text>
+    </View>
+  );
+}
+
+export function EmptyState({ text }: { text: string }) {
+  return (
+    <View style={styles.empty}>
+      <Text style={styles.emptyText}>{text}</Text>
+    </View>
+  );
+}
+
+interface ModalSheetProps {
+  visible: boolean;
+  title: string;
+  onClose: () => void;
+  children: React.ReactNode;
+}
+
+export function ModalSheet({ visible, title, onClose, children }: ModalSheetProps) {
+  return (
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <Pressable style={styles.modalBackdrop} onPress={onClose}>
+        <Pressable style={styles.modalCard} onPress={() => {}}>
+          <View style={styles.modalHead}>
+            <Text style={styles.modalTitle}>{title}</Text>
+            <Pressable onPress={onClose} style={styles.modalClose}>
+              <Icon name="close" size={18} color={colors.navy} />
+            </Pressable>
+          </View>
+          <ScrollView style={{ maxHeight: 520 }} showsVerticalScrollIndicator={false}>
+            {children}
+          </ScrollView>
+        </Pressable>
+      </Pressable>
+    </Modal>
+  );
+}
+
+export function QrCodeGraphic({ value, size = 152 }: { value: string; size?: number }) {
+  return (
+    <View style={styles.qrFrame}>
+      <QRCode value={value || 'idyee://empty'} size={size} color={colors.ink} backgroundColor={colors.surface} />
+    </View>
+  );
+}
+
+export function ToastBanner({ message }: { message: string | null }) {
+  if (!message) return null;
+  return (
+    <View pointerEvents="none" style={styles.toastWrap}>
+      <View style={styles.toast}>
+        <Text style={styles.toastText}>{message}</Text>
+      </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  button: {
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  btnInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  btnText: {
+    fontWeight: '700',
+  },
+  card: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    borderColor: '#eeecf5',
+    padding: 18,
+    ...cardShadow,
+  },
+  pill: {
+    borderRadius: radius.pill,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    alignSelf: 'flex-start',
+  },
+  pillText: {
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  field: {
+    marginVertical: 6,
+    gap: 5,
+  },
+  fieldLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#615d79',
+  },
+  input: {
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    fontSize: 14,
+    color: colors.ink,
+  },
+  toggleTrack: {
+    width: 42,
+    height: 24,
+    borderRadius: 99,
+    padding: 3,
+    justifyContent: 'center',
+  },
+  toggleThumb: {
+    width: 18,
+    height: 18,
+    borderRadius: 99,
+    backgroundColor: colors.surface,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 12,
+  },
+  eyebrow: {
+    fontSize: 9.5,
+    fontWeight: '800',
+    letterSpacing: 1.3,
+    color: colors.subtle,
+    marginBottom: 2,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.navy,
+  },
+  statCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    borderColor: '#eeecf5',
+    padding: 15,
+    ...cardShadow,
+  },
+  statIconBox: {
+    width: 36,
+    height: 36,
+    borderRadius: 11,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 8,
+  },
+  statLabel: {
+    fontSize: 11.5,
+    color: colors.muted,
+    fontWeight: '600',
+  },
+  statValue: {
+    fontSize: 24,
+    fontWeight: '800',
+    color: colors.purple,
+    marginVertical: 2,
+  },
+  statHint: {
+    fontSize: 10,
+    color: colors.subtle,
+  },
+  notice: {
+    backgroundColor: '#f2efff',
+    borderColor: '#e7e1ff',
+    borderWidth: 1,
+    borderRadius: radius.md,
+    padding: 12,
+    marginVertical: 10,
+  },
+  noticeText: {
+    color: '#5b4db1',
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  empty: {
+    paddingVertical: 26,
+    paddingHorizontal: 14,
+    alignItems: 'center',
+  },
+  emptyText: {
+    color: colors.muted,
+    fontSize: 13,
+    textAlign: 'center',
+  },
+  modalBackdrop: {
+    flex: 1,
+    backgroundColor: 'rgba(12, 8, 36, 0.56)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 16,
+  },
+  modalCard: {
+    width: '100%',
+    maxWidth: 520,
+    backgroundColor: colors.surface,
+    borderRadius: 22,
+    padding: 20,
+    borderWidth: 1,
+    borderColor: colors.line,
+  },
+  modalHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 12,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.navy,
+    flex: 1,
+  },
+  modalClose: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    backgroundColor: '#f2f0fa',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  qrFrame: {
+    backgroundColor: colors.surface,
+    padding: 12,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: colors.line,
+    alignSelf: 'center',
+    ...cardShadow,
+  },
+  toastWrap: {
+    position: 'absolute',
+    bottom: 24,
+    left: 16,
+    right: 16,
+    alignItems: 'center',
+    zIndex: 999,
+  },
+  toast: {
+    backgroundColor: colors.navy,
+    borderRadius: 14,
+    paddingHorizontal: 18,
+    paddingVertical: 11,
+    ...cardShadow,
+  },
+  toastText: {
+    color: colors.white,
+    fontWeight: '600',
+    fontSize: 13,
+  },
+});

@@ -1,0 +1,245 @@
+import React, { useEffect, useState } from 'react';
+import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useApp } from '../context/AppContext';
+import { colors } from '../theme';
+import type { EntryRecord } from '../types';
+import { BrandLockup } from '../components/Icon';
+import {
+  Button,
+  Card,
+  EmptyState,
+  Field,
+  ModalSheet,
+  Pill,
+  QrCodeGraphic,
+  SectionHeader,
+} from '../components/UI';
+import { GateTableModal, ManualEntryModal } from './AdminDashboardScreen';
+
+export function SubGateDashboardScreen() {
+  const {
+    gates,
+    entries,
+    subAdmin,
+    selectedGateId,
+    qrType,
+    toggleQrType,
+    getGateQrPayload,
+    refreshEntries,
+    recordEntryExit,
+    logout,
+    toast,
+  } = useApp();
+
+  const [manualOpen, setManualOpen] = useState(false);
+  const [tableOpen, setTableOpen] = useState(false);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const [search, setSearch] = useState('');
+  const [viewEntry, setViewEntry] = useState<EntryRecord | null>(null);
+
+  const gateId = subAdmin?.targetId ?? selectedGateId;
+  const gate = gates.find((g) => g.id === gateId) ?? gates[0] ?? null;
+
+  useEffect(() => {
+    if (gate) {
+      void refreshEntries({ gateId: gate.id, search: '' }).catch(() => {});
+    }
+  }, [gate, refreshEntries]);
+
+  const rows = entries.filter(
+    (e) =>
+      (!gate || e.gateId === gate.id) &&
+      (!search.trim() ||
+        e.name.toLowerCase().includes(search.trim().toLowerCase()) ||
+        e.mobile.includes(search.trim())),
+  );
+
+  const qrPayload = gate ? getGateQrPayload(gate, qrType) : 'idyee://gate';
+
+  const shareQr = async () => {
+    if (!gate) return;
+    try {
+      await Share.share({
+        title: `IDYEE ${gate.name} QR`,
+        message: `IDYEE Gate QR (${gate.name}): ${qrPayload}`,
+      });
+    } catch {
+      toast('Unable to share QR');
+    }
+  };
+
+  return (
+    <View style={styles.root}>
+      <View style={styles.shell}>
+        <LinearGradient colors={['#2d1e70', colors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.top}>
+          <BrandLockup inverted compact />
+          <Button
+            title="Logout"
+            icon="logout"
+            small
+            variant="ghost"
+            onPress={() => void logout('adminChoices')}
+            style={{ backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.35)' }}
+          />
+        </LinearGradient>
+
+        <ScrollView contentContainerStyle={styles.body}>
+          <Text style={styles.eyebrow}>GATE SUB-ADMIN DASHBOARD</Text>
+          <Text style={styles.heading}>{gate?.name ?? 'Assigned Gate'}</Text>
+          <Text style={styles.sub}>Guard Login: {subAdmin?.loginId ?? '—'}</Text>
+
+          <Card style={styles.cardGap}>
+            <SectionHeader
+              eyebrow="GATE BARCODE"
+              title={qrType === 'app' ? 'IDYEE App QR' : 'Browser QR'}
+              right={<Pill label="Active" tone="green" />}
+            />
+            <View style={{ alignItems: 'center', marginVertical: 8 }}>
+              <QrCodeGraphic value={qrPayload} size={160} />
+            </View>
+            <View style={styles.btnRow}>
+              <Button title="Flip Barcode" icon="refresh" variant="secondary" small onPress={toggleQrType} style={{ flex: 1 }} />
+              <Button title="Share QR" icon="share" small onPress={shareQr} style={{ flex: 1 }} />
+            </View>
+          </Card>
+
+          <Card style={styles.cardGap}>
+            <SectionHeader eyebrow="OPERATIONS" title="Manage Gate" />
+            <View style={styles.btnRow}>
+              <Button title="Manual Entry" icon="plus" small onPress={() => setManualOpen(true)} style={{ flex: 1 }} />
+              <Button title="Edit Columns" icon="table" variant="secondary" small onPress={() => setTableOpen(true)} style={{ flex: 1 }} />
+              <Button title="Filter" icon="filter" variant="secondary" small onPress={() => setFilterOpen(true)} />
+            </View>
+          </Card>
+
+          <Card style={styles.cardGap}>
+            <SectionHeader eyebrow="LOGS" title={`Gate Entries (${rows.length})`} />
+            {rows.length ? (
+              rows.map((e) => (
+                <View key={e.id} style={styles.entryRow}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.entryName}>{e.name}</Text>
+                    <Text style={styles.sub}>
+                      {e.mobile} • In: {e.entryTime} {e.exitTime ? `• Out: ${e.exitTime}` : ''}
+                    </Text>
+                  </View>
+                  <View style={{ alignItems: 'flex-end', gap: 5 }}>
+                    <Pill label={e.exitTime ? 'Exited' : 'Inside'} tone={e.exitTime ? 'gray' : 'green'} />
+                    <Button title="View" variant="secondary" small onPress={() => setViewEntry(e)} />
+                  </View>
+                </View>
+              ))
+            ) : (
+              <EmptyState text="No entries for this gate yet." />
+            )}
+          </Card>
+        </ScrollView>
+      </View>
+
+      <ManualEntryModal visible={manualOpen} gate={gate} onClose={() => setManualOpen(false)} />
+      <GateTableModal visible={tableOpen} gate={gate} onClose={() => setTableOpen(false)} />
+
+      <ModalSheet visible={filterOpen} title="Filter Gate Entries" onClose={() => setFilterOpen(false)}>
+        <Field label="Search Name / Mobile" value={search} onChangeText={setSearch} placeholder="Enter name or mobile" />
+        <View style={styles.btnRow}>
+          <Button title="Clear" variant="secondary" onPress={() => { setSearch(''); setFilterOpen(false); }} style={{ flex: 1 }} />
+          <Button title="Apply" onPress={() => setFilterOpen(false)} style={{ flex: 1 }} />
+        </View>
+      </ModalSheet>
+
+      <ModalSheet visible={Boolean(viewEntry)} title="Entry Details" onClose={() => setViewEntry(null)}>
+        {viewEntry ? (
+          <View style={{ gap: 8 }}>
+            <Text style={styles.entryName}>{viewEntry.name}</Text>
+            <Text style={styles.line}>Mobile: {viewEntry.mobile}</Text>
+            <Text style={styles.line}>Entry Time: {viewEntry.entryTime}</Text>
+            <Text style={styles.line}>Exit Time: {viewEntry.exitTime || 'Still inside'}</Text>
+            <View style={styles.btnRow}>
+              {!viewEntry.exitTime ? (
+                <Button
+                  title="Mark Exit"
+                  variant="green"
+                  onPress={async () => {
+                    await recordEntryExit(viewEntry.id);
+                    toast('Exit time recorded');
+                    setViewEntry(null);
+                  }}
+                  style={{ flex: 1 }}
+                />
+              ) : null}
+              <Button title="Close" variant="secondary" onPress={() => setViewEntry(null)} style={{ flex: 1 }} />
+            </View>
+          </View>
+        ) : null}
+      </ModalSheet>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  root: {
+    flex: 1,
+    backgroundColor: colors.bg,
+    alignItems: 'center',
+  },
+  shell: {
+    flex: 1,
+    width: '100%',
+    maxWidth: 520,
+    backgroundColor: '#faf9ff',
+  },
+  top: {
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  body: {
+    padding: 16,
+    paddingBottom: 40,
+  },
+  eyebrow: {
+    fontSize: 10,
+    fontWeight: '800',
+    letterSpacing: 1.3,
+    color: colors.subtle,
+  },
+  heading: {
+    fontSize: 22,
+    fontWeight: '800',
+    color: colors.navy,
+    marginTop: 2,
+  },
+  sub: {
+    fontSize: 12,
+    color: colors.muted,
+  },
+  cardGap: {
+    marginTop: 14,
+  },
+  btnRow: {
+    flexDirection: 'row',
+    gap: 8,
+    flexWrap: 'wrap',
+    marginTop: 10,
+  },
+  entryRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingVertical: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  entryName: {
+    fontSize: 14.5,
+    fontWeight: '700',
+    color: colors.navy,
+  },
+  line: {
+    fontSize: 13.5,
+    color: colors.ink,
+  },
+});

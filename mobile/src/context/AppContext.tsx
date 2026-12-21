@@ -1,0 +1,1152 @@
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { apiRequest, getDefaultApiUrl } from '../api/client';
+import {
+  buildDemoCsv,
+  loadDemoDb,
+  makeEntryNow,
+  makeEventQr,
+  makeGateQr,
+  saveDemoDb,
+  type DemoDatabase,
+} from '../api/demoStore';
+import { getStoredItem, removeStoredItem, setStoredItem } from '../storage';
+import { timeNowLabel, todayIso } from '../theme';
+import type {
+  AdminOrg,
+  AppMode,
+  AppScreen,
+  DashboardStats,
+  EntryRecord,
+  EventItem,
+  Gate,
+  IndividualPassSummary,
+  IndividualUser,
+  MobileTab,
+  NotificationItem,
+  SubAdminListItem,
+  SubAdminSession,
+  UserRole,
+} from '../types';
+
+const TOKEN_KEY = 'idyee_jwt_token';
+const MODE_KEY = 'idyee_app_mode';
+const API_URL_KEY = 'idyee_api_url';
+
+export interface EntryFilter {
+  gateId: string;
+  search: string;
+}
+
+interface AppContextValue {
+  booting: boolean;
+  mode: AppMode;
+  setMode: (m: AppMode) => Promise<void>;
+  apiUrl: string;
+  setApiUrl: (u: string) => Promise<void>;
+  screen: AppScreen;
+  go: (s: AppScreen) => void;
+  mobileTab: MobileTab;
+  setMobileTab: (t: MobileTab) => void;
+  role: UserRole | null;
+  token: string | null;
+  admin: AdminOrg | null;
+  subAdmin: SubAdminSession | null;
+  individual: IndividualUser | null;
+  gates: Gate[];
+  entries: EntryRecord[];
+  events: EventItem[];
+  stats: DashboardStats;
+  notifications: NotificationItem[];
+  subAdminItems: SubAdminListItem[];
+  selectedGateId: string | null;
+  setSelectedGateId: (id: string | null) => void;
+  selectedEventId: string | null;
+  setSelectedEventId: (id: string | null) => void;
+  selectedEventDetail: EventItem | null;
+  qrType: 'app' | 'browser';
+  toggleQrType: () => void;
+  filter: EntryFilter;
+  setFilter: (f: EntryFilter) => void;
+  toast: (msg: string) => void;
+  toastMessage: string | null;
+  getGateQrPayload: (gate: Gate, type: 'app' | 'browser') => string;
+  getEventQrPayload: (eventCode: string, type: 'app' | 'browser') => string;
+
+  // Auth
+  adminRegister: (payload: {
+    org: string;
+    type: string;
+    address: string;
+    latitude?: number | null;
+    longitude?: number | null;
+    contact: string;
+    mobile: string;
+    email: string;
+    password: string;
+  }) => Promise<AdminOrg>;
+  adminLogin: (userId: string, password: string) => Promise<void>;
+  subAdminLogin: (loginId: string, password: string) => Promise<void>;
+  eventAdminLogin: (loginId: string, password: string) => Promise<void>;
+  individualLogin: (name: string, mobile: string, location: string) => Promise<void>;
+  requestRecoveryOtp: (userId: string) => Promise<{ maskedMobile?: string; maskedEmail?: string; devPhoneOtp?: string; devEmailOtp?: string }>;
+  resetPasswordWithOtp: (userId: string, phoneOtp: string, emailOtp: string, newPassword: string) => Promise<void>;
+  logout: (target?: AppScreen) => Promise<void>;
+
+  // Data loaders
+  refreshDashboard: () => Promise<void>;
+  refreshEntries: (f?: EntryFilter) => Promise<EntryRecord[]>;
+  loadEventDetail: (eventId: string) => Promise<EventItem | null>;
+  refreshSubAdmins: () => Promise<void>;
+  refreshNotifications: () => Promise<void>;
+  refreshIndividualActivity: (scope?: 'all' | 'today') => Promise<EntryRecord[]>;
+  loadAvailableGatesForScanner: () => Promise<Gate[]>;
+  loadAvailableEventsForScanner: () => Promise<EventItem[]>;
+  loadIndividualPasses: () => Promise<IndividualPassSummary>;
+
+  // Mutations
+  createGate: (name: string) => Promise<Gate>;
+  updateGateTable: (gateId: string, fields: string[], customFields: string[], exitEnabled: boolean) => Promise<Gate>;
+  recordManualEntry: (gateId: string, name: string, mobile: string, details: Record<string, string>) => Promise<EntryRecord>;
+  recordEntryExit: (entryId: string) => Promise<void>;
+  saveSubAdminLogin: (kind: 'gate' | 'event', targetId: string, loginId: string, password: string) => Promise<void>;
+  createEvent: (payload: { name: string; startDate: string; endDate: string; startTime: string; endTime: string }) => Promise<EventItem>;
+  saveEventFields: (eventId: string, fields: string[]) => Promise<void>;
+  decideEventRequest: (eventId: string, requestId: string, approve: boolean) => Promise<void>;
+  updateAdminProfile: (payload: Omit<AdminOrg, 'id' | 'userId' | 'plan'>) => Promise<void>;
+  sendNotification: (title: string, body: string) => Promise<void>;
+  exportReportCsv: (from: string, to: string, gateId: string) => Promise<string>;
+  updateIndividualProfile: (name: string, mobile: string, location: string) => Promise<void>;
+  scanGateQr: (gateId: string) => Promise<{ action: 'ENTRY_RECORDED' | 'EXIT_CONFIRMATION_REQUIRED'; entry: EntryRecord; gate: { id: string; name: string; exitEnabled: boolean } }>;
+  confirmIndividualExit: (entryId: string) => Promise<void>;
+  lookupEventByCode: (eventCode: string) => Promise<EventItem>;
+  sendEventRequest: (eventId: string, data: Record<string, string>) => Promise<void>;
+  scanEventQr: (params: { eventId?: string; eventCode?: string }) => Promise<{ verified: boolean; message: string; participantName?: string; eventName?: string }>;
+  submitSupportIssue: (category: string, message: string, contact: string) => Promise<void>;
+}
+
+const AppContext = createContext<AppContextValue | null>(null);
+
+export function AppProvider({ children }: { children: React.ReactNode }) {
+  const [booting, setBooting] = useState(true);
+  const [mode, setModeState] = useState<AppMode>('demo');
+  const [apiUrl, setApiUrlState] = useState(getDefaultApiUrl());
+  const [screen, setScreen] = useState<AppScreen>('welcome');
+  const [mobileTab, setMobileTab] = useState<MobileTab>('Home');
+  const [role, setRole] = useState<UserRole | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [admin, setAdmin] = useState<AdminOrg | null>(null);
+  const [subAdmin, setSubAdmin] = useState<SubAdminSession | null>(null);
+  const [individual, setIndividual] = useState<IndividualUser | null>(null);
+  const [gates, setGates] = useState<Gate[]>([]);
+  const [entries, setEntries] = useState<EntryRecord[]>([]);
+  const [events, setEvents] = useState<EventItem[]>([]);
+  const [stats, setStats] = useState<DashboardStats>({
+    totalEntries: 0,
+    todayEntries: 0,
+    activeVisits: 0,
+    eventsCount: 0,
+  });
+  const [notifications, setNotifications] = useState<NotificationItem[]>([]);
+  const [subAdminItems, setSubAdminItems] = useState<SubAdminListItem[]>([]);
+  const [selectedGateId, setSelectedGateId] = useState<string | null>(null);
+  const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
+  const [selectedEventDetail, setSelectedEventDetail] = useState<EventItem | null>(null);
+  const [qrType, setQrType] = useState<'app' | 'browser'>('app');
+  const [filter, setFilter] = useState<EntryFilter>({ gateId: 'ALL', search: '' });
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const demoRef = useRef<DemoDatabase | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const toast = useCallback((msg: string) => {
+    setToastMessage(msg);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToastMessage(null), 2600);
+  }, []);
+
+  const ensureDemo = useCallback(async (): Promise<DemoDatabase> => {
+    if (!demoRef.current) {
+      demoRef.current = await loadDemoDb();
+    }
+    return demoRef.current;
+  }, []);
+
+  const syncFromDemo = useCallback((db: DemoDatabase) => {
+    const today = todayIso();
+    setGates([...db.gates]);
+    setEntries([...db.entries].reverse());
+    setEvents(
+      db.events.map((e) => ({
+        ...e,
+        _count: {
+          requests: e.requests.filter((r) => r.status === 'PENDING').length,
+          participants: e.participants.length,
+          scans: e.scans.length,
+        },
+      })),
+    );
+    setStats({
+      totalEntries: db.entries.length,
+      todayEntries: db.entries.filter((e) => e.entryDate === today).length,
+      activeVisits: db.entries.filter((e) => !e.exitTime).length,
+      eventsCount: db.events.length,
+    });
+    setNotifications([...db.notifications]);
+    setSubAdminItems([
+      ...db.gates.map((g) => {
+        const sub = db.subAdmins.find((s) => s.kind === 'gate' && s.targetId === g.id);
+        return {
+          kind: 'gate' as const,
+          targetId: g.id,
+          name: g.name,
+          hasLogin: Boolean(sub),
+          loginId: sub?.loginId ?? null,
+          suggestedLoginId: sub?.loginId ?? `${g.name.replace(/[^a-z0-9]/gi, '').toLowerCase()}12`,
+        };
+      }),
+      ...db.events.map((e) => {
+        const sub = db.subAdmins.find((s) => s.kind === 'event' && s.targetId === e.id);
+        return {
+          kind: 'event' as const,
+          targetId: e.id,
+          name: e.name,
+          hasLogin: Boolean(sub),
+          loginId: sub?.loginId ?? null,
+          suggestedLoginId: sub?.loginId ?? `event${e.name.replace(/[^a-z0-9]/gi, '').toLowerCase().slice(0, 6)}12`,
+        };
+      }),
+    ]);
+    setSelectedGateId((prev) => prev ?? db.gates[0]?.id ?? null);
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      const savedMode = (await getStoredItem(MODE_KEY)) as AppMode | null;
+      const savedUrl = await getStoredItem(API_URL_KEY);
+      const savedToken = await getStoredItem(TOKEN_KEY);
+      const db = await ensureDemo();
+      setIndividual(db.individual);
+
+      if (savedUrl) setApiUrlState(savedUrl);
+      if (savedMode === 'live' || savedMode === 'demo') setModeState(savedMode);
+      if (savedToken) setToken(savedToken);
+
+      if (savedMode === 'demo' || !savedMode) {
+        syncFromDemo(db);
+      }
+      setBooting(false);
+    })();
+  }, [ensureDemo, syncFromDemo]);
+
+  const setMode = useCallback(
+    async (m: AppMode) => {
+      setModeState(m);
+      await setStoredItem(MODE_KEY, m);
+      if (m === 'demo') {
+        const db = await ensureDemo();
+        syncFromDemo(db);
+        setIndividual(db.individual);
+        toast('Switched to Offline Demo Mode');
+      } else {
+        toast(`Live API Mode (${apiUrl})`);
+      }
+    },
+    [apiUrl, ensureDemo, syncFromDemo, toast],
+  );
+
+  const setApiUrl = useCallback(async (u: string) => {
+    const clean = u.trim().replace(/\/+$/, '');
+    setApiUrlState(clean);
+    await setStoredItem(API_URL_KEY, clean);
+  }, []);
+
+  const go = useCallback((s: AppScreen) => {
+    setScreen(s);
+  }, []);
+
+  const toggleQrType = useCallback(() => {
+    setQrType((prev) => (prev === 'app' ? 'browser' : 'app'));
+  }, []);
+
+  const getGateQrPayload = useCallback(
+    (gate: Gate, type: 'app' | 'browser') => {
+      if (mode === 'demo') return makeGateQr(gate.id, type);
+      const orgId = gate.organizationId ?? admin?.id ?? 'org';
+      return type === 'browser'
+        ? `https://idyee.app/scan/gate/${encodeURIComponent(gate.id)}?org=${encodeURIComponent(orgId)}`
+        : `idyee://gate/${encodeURIComponent(gate.id)}?org=${encodeURIComponent(orgId)}`;
+    },
+    [admin?.id, mode],
+  );
+
+  const getEventQrPayload = useCallback((eventCode: string, type: 'app' | 'browser') => {
+    return makeEventQr(eventCode, type);
+  }, []);
+
+  const refreshDashboard = useCallback(async () => {
+    if (mode === 'demo') {
+      const db = await ensureDemo();
+      setAdmin({ ...db.admin });
+      syncFromDemo(db);
+      return;
+    }
+    const data = await apiRequest<{
+      admin: AdminOrg;
+      stats: DashboardStats;
+      gates: Gate[];
+      events: EventItem[];
+      recentEntries: EntryRecord[];
+    }>(apiUrl, '/admin/dashboard', { token });
+    setAdmin(data.admin);
+    setStats(data.stats);
+    setGates(data.gates);
+    setEvents(data.events);
+    setEntries(data.recentEntries);
+    setSelectedGateId((prev) => prev ?? data.gates[0]?.id ?? null);
+  }, [apiUrl, ensureDemo, mode, syncFromDemo, token]);
+
+  const refreshEntries = useCallback(
+    async (f?: EntryFilter) => {
+      const active = f ?? filter;
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const list = [...db.entries]
+          .reverse()
+          .filter((e) => (active.gateId === 'ALL' || e.gateId === active.gateId) &&
+            (!active.search.trim() ||
+              e.name.toLowerCase().includes(active.search.trim().toLowerCase()) ||
+              e.mobile.includes(active.search.trim())));
+        setEntries(list);
+        return list;
+      }
+      const q = new URLSearchParams();
+      if (active.gateId && active.gateId !== 'ALL') q.set('gateId', active.gateId);
+      if (active.search.trim()) q.set('search', active.search.trim());
+      const data = await apiRequest<{ entries: EntryRecord[] }>(apiUrl, `/entries?${q.toString()}`, { token });
+      setEntries(data.entries);
+      return data.entries;
+    },
+    [apiUrl, ensureDemo, filter, mode, token],
+  );
+
+  const loadEventDetail = useCallback(
+    async (eventId: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const ev = db.events.find((e) => e.id === eventId) ?? null;
+        if (ev) {
+          const clone = { ...ev, requests: [...ev.requests], participants: [...ev.participants], scans: [...ev.scans] };
+          setSelectedEventDetail(clone);
+          setSelectedEventId(ev.id);
+          return clone;
+        }
+        return null;
+      }
+      const data = await apiRequest<{ event: EventItem }>(apiUrl, `/events/${eventId}`, { token });
+      setSelectedEventDetail(data.event);
+      setSelectedEventId(data.event.id);
+      return data.event;
+    },
+    [apiUrl, ensureDemo, mode, token],
+  );
+
+  const refreshSubAdmins = useCallback(async () => {
+    if (mode === 'demo') {
+      const db = await ensureDemo();
+      syncFromDemo(db);
+      return;
+    }
+    const data = await apiRequest<{ items: SubAdminListItem[] }>(apiUrl, '/subadmins', { token });
+    setSubAdminItems(data.items);
+  }, [apiUrl, ensureDemo, mode, syncFromDemo, token]);
+
+  const refreshNotifications = useCallback(async () => {
+    if (mode === 'demo') {
+      const db = await ensureDemo();
+      setNotifications([...db.notifications]);
+      return;
+    }
+    const path = role === 'INDIVIDUAL' ? '/individual/notifications' : '/admin/notifications';
+    const data = await apiRequest<{ notifications: NotificationItem[] }>(apiUrl, path, { token });
+    setNotifications(data.notifications);
+  }, [apiUrl, ensureDemo, mode, role, token]);
+
+  const adminRegister = useCallback(
+    async (payload: {
+      org: string;
+      type: string;
+      address: string;
+      latitude?: number | null;
+      longitude?: number | null;
+      contact: string;
+      mobile: string;
+      email: string;
+      password: string;
+    }) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const userId = `IDY-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+        db.admin = { id: 'org_demo', userId, ...payload, plan: 'Coming Soon' };
+        db.notifications.unshift({
+          id: `n_${Date.now()}`,
+          title: 'Registration Successful',
+          body: `Your demo Admin User ID is ${userId}.`,
+          createdAt: new Date().toISOString(),
+        });
+        await saveDemoDb(db);
+        setAdmin({ ...db.admin });
+        setRole('ADMIN');
+        syncFromDemo(db);
+        return db.admin;
+      }
+      const data = await apiRequest<{ token: string; admin: AdminOrg }>(apiUrl, '/auth/admin/register', {
+        method: 'POST',
+        body: payload,
+      });
+      setToken(data.token);
+      await setStoredItem(TOKEN_KEY, data.token);
+      setAdmin(data.admin);
+      setRole('ADMIN');
+      return data.admin;
+    },
+    [apiUrl, ensureDemo, mode, syncFromDemo],
+  );
+
+  const adminLogin = useCallback(
+    async (userId: string, password: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        if (userId.trim().toUpperCase() !== db.admin.userId.toUpperCase() || password !== db.admin.password) {
+          throw new Error('Invalid Admin User ID or Password (Demo: IDY-DEMO01 / Demo@1234)');
+        }
+        setAdmin({ ...db.admin });
+        setRole('ADMIN');
+        syncFromDemo(db);
+        setScreen('dashboard');
+        return;
+      }
+      const data = await apiRequest<{ token: string; admin: AdminOrg }>(apiUrl, '/auth/admin/login', {
+        method: 'POST',
+        body: { userId, password },
+      });
+      setToken(data.token);
+      await setStoredItem(TOKEN_KEY, data.token);
+      setAdmin(data.admin);
+      setRole('ADMIN');
+      setScreen('dashboard');
+    },
+    [apiUrl, ensureDemo, mode, syncFromDemo],
+  );
+
+  const subAdminLogin = useCallback(
+    async (loginId: string, password: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const found = db.subAdmins.find(
+          (x) => x.kind === 'gate' && x.loginId.toLowerCase() === loginId.trim().toLowerCase() && x.password === password,
+        );
+        if (!found) throw new Error('Invalid Login ID or Password (Demo: gate1demo / Gate@1234)');
+        const gate = db.gates.find((g) => g.id === found.targetId);
+        setSubAdmin({ id: found.id, kind: 'gate', loginId: found.loginId, targetId: found.targetId, targetName: gate?.name ?? '' });
+        setRole('GATE_SUBADMIN');
+        setSelectedGateId(found.targetId);
+        syncFromDemo(db);
+        setScreen('subGateDashboard');
+        return;
+      }
+      const data = await apiRequest<{ token: string; subAdmin: SubAdminSession }>(apiUrl, '/auth/subadmin/login', {
+        method: 'POST',
+        body: { loginId, password },
+      });
+      setToken(data.token);
+      await setStoredItem(TOKEN_KEY, data.token);
+      setSubAdmin(data.subAdmin);
+      setRole('GATE_SUBADMIN');
+      setSelectedGateId(data.subAdmin.targetId);
+      const gatesRes = await apiRequest<{ gates: Gate[] }>(apiUrl, '/gates', { token: data.token });
+      setGates(gatesRes.gates);
+      const entriesRes = await apiRequest<{ entries: EntryRecord[] }>(apiUrl, `/entries?gateId=${data.subAdmin.targetId}`, {
+        token: data.token,
+      });
+      setEntries(entriesRes.entries);
+      setScreen('subGateDashboard');
+    },
+    [apiUrl, ensureDemo, mode, syncFromDemo],
+  );
+
+  const eventAdminLogin = useCallback(
+    async (loginId: string, password: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const found = db.subAdmins.find(
+          (x) => x.kind === 'event' && x.loginId.toLowerCase() === loginId.trim().toLowerCase() && x.password === password,
+        );
+        if (!found) throw new Error('Invalid Event Admin Login (Demo: eventubuntu / Event@1234)');
+        const ev = db.events.find((e) => e.id === found.targetId);
+        setSubAdmin({ id: found.id, kind: 'event', loginId: found.loginId, targetId: found.targetId, targetName: ev?.name ?? '' });
+        setRole('EVENT_SUBADMIN');
+        setSelectedEventId(found.targetId);
+        if (ev) setSelectedEventDetail({ ...ev });
+        setScreen('subEventDashboard');
+        return;
+      }
+      const data = await apiRequest<{ token: string; subAdmin: SubAdminSession }>(apiUrl, '/auth/event-admin/login', {
+        method: 'POST',
+        body: { loginId, password },
+      });
+      setToken(data.token);
+      await setStoredItem(TOKEN_KEY, data.token);
+      setSubAdmin(data.subAdmin);
+      setRole('EVENT_SUBADMIN');
+      setSelectedEventId(data.subAdmin.targetId);
+      const evRes = await apiRequest<{ event: EventItem }>(apiUrl, `/events/${data.subAdmin.targetId}`, {
+        token: data.token,
+      });
+      setSelectedEventDetail(evRes.event);
+      setScreen('subEventDashboard');
+    },
+    [apiUrl, ensureDemo, mode],
+  );
+
+  const individualLogin = useCallback(
+    async (name: string, mobile: string, location: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        db.individual = { id: 'ind_demo', name: name.trim(), mobile: mobile.trim(), location: location.trim(), isVerified: true };
+        await saveDemoDb(db);
+        setIndividual({ ...db.individual });
+        setRole('INDIVIDUAL');
+        syncFromDemo(db);
+        setMobileTab('Home');
+        setScreen('individualHome');
+        return;
+      }
+      const data = await apiRequest<{ token: string; user: IndividualUser }>(apiUrl, '/auth/individual/login', {
+        method: 'POST',
+        body: { name: name.trim(), mobile: mobile.trim(), location: location.trim() },
+      });
+      setToken(data.token);
+      await setStoredItem(TOKEN_KEY, data.token);
+      setIndividual(data.user);
+      setRole('INDIVIDUAL');
+      setMobileTab('Home');
+      setScreen('individualHome');
+    },
+    [apiUrl, ensureDemo, mode, syncFromDemo],
+  );
+
+  const requestRecoveryOtp = useCallback(
+    async (userId: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        if (userId.trim().toUpperCase() !== db.admin.userId.toUpperCase()) {
+          throw new Error('Admin User ID not found (Demo: IDY-DEMO01)');
+        }
+        return { maskedMobile: '+91****01', maskedEmail: 'de***@idyee.app', devPhoneOtp: '123456', devEmailOtp: '654321' };
+      }
+      return apiRequest<{ maskedMobile?: string; maskedEmail?: string; devPhoneOtp?: string; devEmailOtp?: string }>(
+        apiUrl,
+        '/auth/recovery/request',
+        { method: 'POST', body: { userId } },
+      );
+    },
+    [apiUrl, ensureDemo, mode],
+  );
+
+  const resetPasswordWithOtp = useCallback(
+    async (userId: string, phoneOtp: string, emailOtp: string, newPassword: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        db.admin.password = newPassword;
+        await saveDemoDb(db);
+        return;
+      }
+      await apiRequest(apiUrl, '/auth/recovery/reset', {
+        method: 'POST',
+        body: { userId, phoneOtp, emailOtp, newPassword },
+      });
+    },
+    [apiUrl, ensureDemo, mode],
+  );
+
+  const logout = useCallback(
+    async (target: AppScreen = 'welcome') => {
+      setToken(null);
+      await removeStoredItem(TOKEN_KEY);
+      setSubAdmin(null);
+      setRole(null);
+      setScreen(target);
+    },
+    [],
+  );
+
+  const createGate = useCallback(
+    async (name: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        if (db.gates.some((g) => g.name.toLowerCase() === name.trim().toLowerCase())) {
+          throw new Error('This gate name is already registered. Please choose a different name.');
+        }
+        const gate: Gate = { id: `g_${Date.now()}`, name: name.trim(), exitEnabled: false, fields: [], customFields: [] };
+        db.gates.push(gate);
+        await saveDemoDb(db);
+        syncFromDemo(db);
+        setSelectedGateId(gate.id);
+        return gate;
+      }
+      const data = await apiRequest<{ gate: Gate }>(apiUrl, '/gates', { method: 'POST', token, body: { name } });
+      await refreshDashboard();
+      setSelectedGateId(data.gate.id);
+      return data.gate;
+    },
+    [apiUrl, ensureDemo, mode, refreshDashboard, syncFromDemo, token],
+  );
+
+  const updateGateTable = useCallback(
+    async (gateId: string, fields: string[], customFields: string[], exitEnabled: boolean) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const g = db.gates.find((x) => x.id === gateId);
+        if (!g) throw new Error('Gate not found');
+        g.fields = Array.from(new Set(fields));
+        g.customFields = Array.from(new Set(customFields));
+        g.exitEnabled = exitEnabled;
+        await saveDemoDb(db);
+        syncFromDemo(db);
+        return { ...g };
+      }
+      const data = await apiRequest<{ gate: Gate }>(apiUrl, `/gates/${gateId}/table`, {
+        method: 'PUT',
+        token,
+        body: { fields, customFields, exitEnabled },
+      });
+      setGates((prev) => prev.map((g) => (g.id === gateId ? data.gate : g)));
+      return data.gate;
+    },
+    [apiUrl, ensureDemo, mode, syncFromDemo, token],
+  );
+
+  const recordManualEntry = useCallback(
+    async (gateId: string, name: string, mobile: string, details: Record<string, string>) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const gate = db.gates.find((g) => g.id === gateId);
+        if (!gate) throw new Error('Gate not found');
+        const entry = makeEntryNow(gate, name, mobile, details);
+        db.entries.push(entry);
+        await saveDemoDb(db);
+        syncFromDemo(db);
+        return entry;
+      }
+      const data = await apiRequest<{ entry: EntryRecord }>(apiUrl, '/entries', {
+        method: 'POST',
+        token,
+        body: { gateId, name, mobile, details },
+      });
+      await refreshEntries();
+      if (role === 'ADMIN') await refreshDashboard();
+      return data.entry;
+    },
+    [apiUrl, ensureDemo, mode, refreshDashboard, refreshEntries, role, syncFromDemo, token],
+  );
+
+  const recordEntryExit = useCallback(
+    async (entryId: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const e = db.entries.find((x) => x.id === entryId);
+        if (e && !e.exitTime) {
+          e.exitTime = timeNowLabel();
+          await saveDemoDb(db);
+          syncFromDemo(db);
+        }
+        return;
+      }
+      await apiRequest(apiUrl, `/entries/${entryId}/exit`, { method: 'POST', token });
+      await refreshEntries();
+      if (role === 'ADMIN') await refreshDashboard();
+    },
+    [apiUrl, ensureDemo, mode, refreshDashboard, refreshEntries, role, syncFromDemo, token],
+  );
+
+  const saveSubAdminLogin = useCallback(
+    async (kind: 'gate' | 'event', targetId: string, loginId: string, password: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const existing = db.subAdmins.find((s) => s.kind === kind && s.targetId === targetId);
+        if (existing) {
+          existing.loginId = loginId.trim();
+          existing.password = password;
+        } else {
+          db.subAdmins.push({ id: `sa_${Date.now()}`, kind, targetId, loginId: loginId.trim(), password });
+        }
+        await saveDemoDb(db);
+        syncFromDemo(db);
+        return;
+      }
+      await apiRequest(apiUrl, '/subadmins', {
+        method: 'PUT',
+        token,
+        body: { kind, targetId, loginId, password },
+      });
+      await refreshSubAdmins();
+    },
+    [apiUrl, ensureDemo, mode, refreshSubAdmins, syncFromDemo, token],
+  );
+
+  const createEvent = useCallback(
+    async (payload: { name: string; startDate: string; endDate: string; startTime: string; endTime: string }) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const code = `${payload.name.replace(/[^a-z0-9]/gi, '').slice(0, 7).toUpperCase() || 'EVENT'}${Math.floor(Math.random() * 90 + 10)}`;
+        const ev = {
+          id: `ev_${Date.now()}`,
+          ...payload,
+          eventCode: code,
+          fields: ['Full Name'],
+          requests: [] as EventItem['requests'] & [],
+          participants: [] as EventItem['participants'] & [],
+          scans: [] as EventItem['scans'] & [],
+        };
+        db.events.unshift({ ...ev, requests: [], participants: [], scans: [] });
+        await saveDemoDb(db);
+        syncFromDemo(db);
+        setSelectedEventId(ev.id);
+        setSelectedEventDetail({ ...ev, requests: [], participants: [], scans: [] });
+        return ev;
+      }
+      const data = await apiRequest<{ event: EventItem }>(apiUrl, '/events', {
+        method: 'POST',
+        token,
+        body: payload,
+      });
+      await refreshDashboard();
+      setSelectedEventId(data.event.id);
+      setSelectedEventDetail(data.event);
+      return data.event;
+    },
+    [apiUrl, ensureDemo, mode, refreshDashboard, syncFromDemo, token],
+  );
+
+  const saveEventFields = useCallback(
+    async (eventId: string, fields: string[]) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const ev = db.events.find((x) => x.id === eventId);
+        if (!ev) throw new Error('Event not found');
+        ev.fields = Array.from(new Set(fields));
+        await saveDemoDb(db);
+        syncFromDemo(db);
+        setSelectedEventDetail({ ...ev });
+        return;
+      }
+      await apiRequest(apiUrl, `/events/${eventId}/fields`, {
+        method: 'PUT',
+        token,
+        body: { fields },
+      });
+      await loadEventDetail(eventId);
+    },
+    [apiUrl, ensureDemo, loadEventDetail, mode, syncFromDemo, token],
+  );
+
+  const decideEventRequest = useCallback(
+    async (eventId: string, requestId: string, approve: boolean) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const ev = db.events.find((x) => x.id === eventId);
+        const req = ev?.requests.find((r) => r.id === requestId);
+        if (!ev || !req) return;
+        req.status = approve ? 'APPROVED' : 'REJECTED';
+        if (approve && !ev.participants.some((p) => p.mobile === req.mobile)) {
+          ev.participants.push({
+            id: `p_${Date.now()}`,
+            eventId: ev.id,
+            mobile: req.mobile,
+            data: req.data,
+            approvedAt: new Date().toISOString(),
+          });
+        }
+        await saveDemoDb(db);
+        syncFromDemo(db);
+        setSelectedEventDetail({ ...ev, requests: [...ev.requests], participants: [...ev.participants], scans: [...ev.scans] });
+        return;
+      }
+      await apiRequest(apiUrl, `/events/${eventId}/requests/${requestId}/decide`, {
+        method: 'POST',
+        token,
+        body: { approve },
+      });
+      await loadEventDetail(eventId);
+    },
+    [apiUrl, ensureDemo, loadEventDetail, mode, syncFromDemo, token],
+  );
+
+  const updateAdminProfile = useCallback(
+    async (payload: Omit<AdminOrg, 'id' | 'userId' | 'plan'>) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        db.admin = { ...db.admin, ...payload };
+        await saveDemoDb(db);
+        setAdmin({ ...db.admin });
+        return;
+      }
+      const data = await apiRequest<{ admin: AdminOrg }>(apiUrl, '/admin/profile', {
+        method: 'PUT',
+        token,
+        body: payload,
+      });
+      setAdmin(data.admin);
+    },
+    [apiUrl, ensureDemo, mode, token],
+  );
+
+  const sendNotification = useCallback(
+    async (title: string, body: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        db.notifications.unshift({ id: `n_${Date.now()}`, title, body, createdAt: new Date().toISOString() });
+        await saveDemoDb(db);
+        syncFromDemo(db);
+        return;
+      }
+      await apiRequest(apiUrl, '/admin/notifications', { method: 'POST', token, body: { title, body } });
+      await refreshNotifications();
+    },
+    [apiUrl, ensureDemo, mode, refreshNotifications, syncFromDemo, token],
+  );
+
+  const exportReportCsv = useCallback(
+    async (from: string, to: string, gateId: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const filtered = db.entries.filter(
+          (e) => e.entryDate >= from && e.entryDate <= to && (gateId === 'ALL' || e.gateId === gateId),
+        );
+        return buildDemoCsv(filtered);
+      }
+      const q = new URLSearchParams({ from, to, gateId });
+      return apiRequest<string>(apiUrl, `/admin/reports/export?${q.toString()}`, { token });
+    },
+    [apiUrl, ensureDemo, mode, token],
+  );
+
+  const refreshIndividualActivity = useCallback(
+    async (scope: 'all' | 'today' = 'all') => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const list = [...db.entries]
+          .reverse()
+          .filter((e) => e.mobile === db.individual.mobile && (scope === 'all' || e.entryDate === todayIso()));
+        return list;
+      }
+      const data = await apiRequest<{ entries: EntryRecord[] }>(apiUrl, `/individual/activity?scope=${scope}`, { token });
+      return data.entries;
+    },
+    [apiUrl, ensureDemo, mode, token],
+  );
+
+  const loadAvailableGatesForScanner = useCallback(async () => {
+    if (mode === 'demo') {
+      const db = await ensureDemo();
+      return [...db.gates];
+    }
+    const data = await apiRequest<{ gates: Gate[] }>(apiUrl, '/individual/available-gates', { token });
+    return data.gates;
+  }, [apiUrl, ensureDemo, mode, token]);
+
+  const loadAvailableEventsForScanner = useCallback(async () => {
+    if (mode === 'demo') {
+      const db = await ensureDemo();
+      return [...db.events];
+    }
+    const data = await apiRequest<{ events: EventItem[] }>(apiUrl, '/individual/available-events', { token });
+    return data.events;
+  }, [apiUrl, ensureDemo, mode, token]);
+
+  const loadIndividualPasses = useCallback(async (): Promise<IndividualPassSummary> => {
+    if (mode === 'demo') {
+      const db = await ensureDemo();
+      const approvedPasses = db.events.flatMap((ev) =>
+        ev.participants
+          .filter((p) => p.mobile === db.individual.mobile)
+          .map((p) => ({
+            id: p.id,
+            mobile: p.mobile,
+            data: p.data,
+            event: { id: ev.id, name: ev.name, eventCode: ev.eventCode, startDate: ev.startDate, endDate: ev.endDate },
+          })),
+      );
+      const requests = db.events.flatMap((ev) =>
+        ev.requests
+          .filter((r) => r.mobile === db.individual.mobile && r.status !== 'APPROVED')
+          .map((r) => ({
+            id: r.id,
+            status: r.status,
+            event: { id: ev.id, name: ev.name, eventCode: ev.eventCode, startDate: ev.startDate, endDate: ev.endDate },
+          })),
+      );
+      return { approvedPasses, requests };
+    }
+    return apiRequest<IndividualPassSummary>(apiUrl, '/individual/passes', { token });
+  }, [apiUrl, ensureDemo, mode, token]);
+
+  const updateIndividualProfile = useCallback(
+    async (name: string, mobile: string, location: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        db.individual = { ...db.individual, name: name.trim(), mobile: mobile.trim(), location: location.trim() };
+        await saveDemoDb(db);
+        setIndividual({ ...db.individual });
+        return;
+      }
+      const data = await apiRequest<{ user: IndividualUser }>(apiUrl, '/individual/profile', {
+        method: 'PUT',
+        token,
+        body: { name, mobile, location },
+      });
+      setIndividual(data.user);
+    },
+    [apiUrl, ensureDemo, mode, token],
+  );
+
+  const scanGateQr = useCallback(
+    async (gateId: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const gate = db.gates.find((g) => g.id === gateId);
+        if (!gate) throw new Error('Gate QR not recognized');
+        const today = todayIso();
+        const prior = [...db.entries]
+          .reverse()
+          .find((e) => e.mobile === db.individual.mobile && e.gateId === gate.id && e.entryDate === today && !e.exitTime);
+        if (prior && gate.exitEnabled) {
+          return { action: 'EXIT_CONFIRMATION_REQUIRED' as const, entry: prior, gate };
+        }
+        const entry = makeEntryNow(gate, db.individual.name, db.individual.mobile, {});
+        db.entries.push(entry);
+        await saveDemoDb(db);
+        syncFromDemo(db);
+        return { action: 'ENTRY_RECORDED' as const, entry, gate };
+      }
+      return apiRequest<{
+        action: 'ENTRY_RECORDED' | 'EXIT_CONFIRMATION_REQUIRED';
+        entry: EntryRecord;
+        gate: { id: string; name: string; exitEnabled: boolean };
+      }>(apiUrl, '/individual/scan-gate', { method: 'POST', token, body: { gateId } });
+    },
+    [apiUrl, ensureDemo, mode, syncFromDemo, token],
+  );
+
+  const confirmIndividualExit = useCallback(
+    async (entryId: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const e = db.entries.find((x) => x.id === entryId);
+        if (e) {
+          e.exitTime = timeNowLabel();
+          await saveDemoDb(db);
+          syncFromDemo(db);
+        }
+        return;
+      }
+      await apiRequest(apiUrl, `/individual/entries/${entryId}/exit`, { method: 'POST', token });
+    },
+    [apiUrl, ensureDemo, mode, syncFromDemo, token],
+  );
+
+  const lookupEventByCode = useCallback(
+    async (eventCode: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const ev = db.events.find((e) => e.eventCode.toUpperCase() === eventCode.trim().toUpperCase());
+        if (!ev) throw new Error('Event ID not found (Demo: UBUNTU26)');
+        return ev;
+      }
+      const data = await apiRequest<{ event: EventItem }>(
+        apiUrl,
+        `/individual/events/${encodeURIComponent(eventCode.trim().toUpperCase())}`,
+        { token },
+      );
+      return data.event;
+    },
+    [apiUrl, ensureDemo, mode, token],
+  );
+
+  const sendEventRequest = useCallback(
+    async (eventId: string, data: Record<string, string>) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const ev = db.events.find((e) => e.id === eventId);
+        if (!ev) throw new Error('Event not found');
+        if (ev.fields.some((f) => !String(data[f] ?? '').trim())) {
+          throw new Error('Complete all fields');
+        }
+        ev.requests.unshift({
+          id: `req_${Date.now()}`,
+          eventId: ev.id,
+          mobile: db.individual.mobile,
+          data,
+          status: 'PENDING',
+          createdAt: new Date().toISOString(),
+        });
+        await saveDemoDb(db);
+        syncFromDemo(db);
+        return;
+      }
+      await apiRequest(apiUrl, `/individual/events/${eventId}/requests`, {
+        method: 'POST',
+        token,
+        body: { data },
+      });
+    },
+    [apiUrl, ensureDemo, mode, syncFromDemo, token],
+  );
+
+  const scanEventQr = useCallback(
+    async (params: { eventId?: string; eventCode?: string }) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const ev = db.events.find((e) =>
+          params.eventId ? e.id === params.eventId : e.eventCode.toUpperCase() === (params.eventCode ?? '').toUpperCase(),
+        );
+        if (!ev) throw new Error('Event not found');
+        const p = ev.participants.find((x) => x.mobile === db.individual.mobile);
+        if (!p) {
+          return {
+            verified: false,
+            eventName: ev.name,
+            message: 'No approved participant record found. Entry verification failed.',
+          };
+        }
+        ev.scans.unshift({
+          id: `sc_${Date.now()}`,
+          eventId: ev.id,
+          mobile: db.individual.mobile,
+          name: db.individual.name,
+          scanDate: todayIso(),
+          scanTime: timeNowLabel(),
+        });
+        await saveDemoDb(db);
+        syncFromDemo(db);
+        return {
+          verified: true,
+          eventName: ev.name,
+          participantName: p.data['Full Name'] || db.individual.name,
+          message: 'Entry allowed. This ID remains valid for repeated entry during the event period.',
+        };
+      }
+      try {
+        const res = await apiRequest<{
+          verified: boolean;
+          participantName: string;
+          event: { name: string };
+          message: string;
+        }>(apiUrl, '/individual/scan-event', { method: 'POST', token, body: params });
+        return {
+          verified: res.verified,
+          participantName: res.participantName,
+          eventName: res.event.name,
+          message: res.message,
+        };
+      } catch (err) {
+        if (err instanceof Error && err.message.includes('No approved')) {
+          return { verified: false, message: err.message };
+        }
+        throw err;
+      }
+    },
+    [apiUrl, ensureDemo, mode, syncFromDemo, token],
+  );
+
+  const submitSupportIssue = useCallback(
+    async (category: string, message: string, contact: string) => {
+      if (mode === 'demo') return;
+      await apiRequest(apiUrl, '/support/issues', { method: 'POST', token, body: { category, message, contact } });
+    },
+    [apiUrl, mode, token],
+  );
+
+  return (
+    <AppContext.Provider
+      value={{
+        booting,
+        mode,
+        setMode,
+        apiUrl,
+        setApiUrl,
+        screen,
+        go,
+        mobileTab,
+        setMobileTab,
+        role,
+        token,
+        admin,
+        subAdmin,
+        individual,
+        gates,
+        entries,
+        events,
+        stats,
+        notifications,
+        subAdminItems,
+        selectedGateId,
+        setSelectedGateId,
+        selectedEventId,
+        setSelectedEventId,
+        selectedEventDetail,
+        qrType,
+        toggleQrType,
+        filter,
+        setFilter,
+        toast,
+        toastMessage,
+        getGateQrPayload,
+        getEventQrPayload,
+        adminRegister,
+        adminLogin,
+        subAdminLogin,
+        eventAdminLogin,
+        individualLogin,
+        requestRecoveryOtp,
+        resetPasswordWithOtp,
+        logout,
+        refreshDashboard,
+        refreshEntries,
+        loadEventDetail,
+        refreshSubAdmins,
+        refreshNotifications,
+        refreshIndividualActivity,
+        loadAvailableGatesForScanner,
+        loadAvailableEventsForScanner,
+        loadIndividualPasses,
+        createGate,
+        updateGateTable,
+        recordManualEntry,
+        recordEntryExit,
+        saveSubAdminLogin,
+        createEvent,
+        saveEventFields,
+        decideEventRequest,
+        updateAdminProfile,
+        sendNotification,
+        exportReportCsv,
+        updateIndividualProfile,
+        scanGateQr,
+        confirmIndividualExit,
+        lookupEventByCode,
+        sendEventRequest,
+        scanEventQr,
+        submitSupportIssue,
+      }}
+    >
+      {children}
+    </AppContext.Provider>
+  );
+}
+
+export function useApp(): AppContextValue {
+  const ctx = useContext(AppContext);
+  if (!ctx) throw new Error('useApp must be used inside AppProvider');
+  return ctx;
+}
