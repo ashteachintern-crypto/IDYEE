@@ -7,11 +7,11 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import * as Location from 'expo-location';
 import { useApp } from '../context/AppContext';
 import { cardShadow, colors, ORG_TYPES, radius } from '../theme';
 import { BrandLockup, Icon, type IconName } from '../components/Icon';
 import { Button, Card, Field, ModalSheet, NoticeBox, Pill } from '../components/UI';
+import { LocationMapPicker } from '../components/LocationMapPicker';
 
 const FEATURES: Array<{ icon: IconName; title: string; subtitle: string }> = [
   { icon: 'scan', title: 'QR based entry & exit', subtitle: 'Fast, secure verification at every gate' },
@@ -231,22 +231,6 @@ export function AdminRegisterScreen() {
   const [busy, setBusy] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
 
-  const pickLocationPin = async () => {
-    try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
-      if (status !== 'granted') {
-        toast('Location permission denied — address saved without GPS pin');
-        return;
-      }
-      const pos = await Location.getCurrentPositionAsync({});
-      setCoords({ latitude: pos.coords.latitude, longitude: pos.coords.longitude });
-      toast('Location pin captured');
-    } catch {
-      setCoords({ latitude: 19.1663, longitude: 72.8526 });
-      toast('Demo map pin selected');
-    }
-  };
-
   const handleSubmit = async () => {
     if (!org.trim() || !contact.trim() || !mobile.trim() || !email.trim() || password.length < 6) {
       toast('Please complete required fields (password min 6 chars)');
@@ -300,14 +284,13 @@ export function AdminRegisterScreen() {
 
         <Field label="Full Address" value={address} onChangeText={setAddress} placeholder="Enter full address" />
 
-        <Pressable onPress={pickLocationPin} style={styles.mapFake}>
-          <Icon name="pin" size={20} color={colors.purple} />
-          <Text style={styles.mapFakeText}>
-            {coords
-              ? `Pinned: ${coords.latitude.toFixed(4)}, ${coords.longitude.toFixed(4)}`
-              : 'Tap to capture GPS map pin'}
-          </Text>
-        </Pressable>
+        <LocationMapPicker
+          value={coords}
+          onChange={setCoords}
+          address={address}
+          onAddressDetected={setAddress}
+          onToast={toast}
+        />
 
         <Field label="Contact Person Name *" value={contact} onChangeText={setContact} placeholder="Full name" />
         <Field label="Mobile Number *" value={mobile} onChangeText={setMobile} placeholder="+91 mobile number" keyboardType="phone-pad" />

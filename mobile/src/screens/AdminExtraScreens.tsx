@@ -14,6 +14,7 @@ import {
   Pill,
   SectionHeader,
 } from '../components/UI';
+import { LocationMapPicker } from '../components/LocationMapPicker';
 import { AdminLayout } from './AdminLayout';
 import { FilterEntriesModal } from './AdminDashboardScreen';
 
@@ -260,6 +261,11 @@ export function ProfileScreen() {
   const [org, setOrg] = useState(admin?.org ?? '');
   const [type, setType] = useState(admin?.type ?? '');
   const [address, setAddress] = useState(admin?.address ?? '');
+  const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(
+    admin?.latitude != null && admin?.longitude != null
+      ? { latitude: admin.latitude, longitude: admin.longitude }
+      : null,
+  );
   const [contact, setContact] = useState(admin?.contact ?? '');
   const [mobile, setMobile] = useState(admin?.mobile ?? '');
   const [email, setEmail] = useState(admin?.email ?? '');
@@ -270,6 +276,11 @@ export function ProfileScreen() {
       setOrg(admin.org);
       setType(admin.type);
       setAddress(admin.address);
+      setCoords(
+        admin.latitude != null && admin.longitude != null
+          ? { latitude: admin.latitude, longitude: admin.longitude }
+          : null,
+      );
       setContact(admin.contact);
       setMobile(admin.mobile);
       setEmail(admin.email);
@@ -286,8 +297,8 @@ export function ProfileScreen() {
         contact: contact.trim(),
         mobile: mobile.trim(),
         email: email.trim(),
-        latitude: admin?.latitude ?? null,
-        longitude: admin?.longitude ?? null,
+        latitude: coords?.latitude ?? null,
+        longitude: coords?.longitude ?? null,
       });
       toast('Profile updated');
     } catch (e) {
@@ -304,6 +315,13 @@ export function ProfileScreen() {
         <Field label="Organization Name" value={org} onChangeText={setOrg} />
         <Field label="Organization Type" value={type} onChangeText={setType} />
         <Field label="Full Address" value={address} onChangeText={setAddress} />
+        <LocationMapPicker
+          value={coords}
+          onChange={setCoords}
+          address={address}
+          onAddressDetected={setAddress}
+          onToast={toast}
+        />
         <Field label="Contact Person" value={contact} onChangeText={setContact} />
         <Field label="Mobile Number" value={mobile} onChangeText={setMobile} keyboardType="phone-pad" />
         <Field label="Email Address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
