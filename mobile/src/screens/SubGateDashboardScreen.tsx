@@ -12,9 +12,9 @@ import {
   Field,
   ModalSheet,
   Pill,
-  QrCodeGraphic,
   SectionHeader,
 } from '../components/UI';
+import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
 import { ManualEntryModal, GateTableModal } from './AdminDashboardScreen';
 import { EntriesTable } from '../components/EntriesTable';
 import { EntryMediaBadges } from '../components/CaptureModals';
@@ -39,6 +39,7 @@ export function SubGateDashboardScreen() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [viewEntry, setViewEntry] = useState<EntryRecord | null>(null);
+  const qrRef = useQrDownloadRef();
 
   const gateId = subAdmin?.targetId ?? selectedGateId;
   const gate = gates.find((g) => g.id === gateId) ?? gates[0] ?? null;
@@ -64,10 +65,26 @@ export function SubGateDashboardScreen() {
     try {
       await Share.share({
         title: `IDYEE ${gate.name} QR`,
-        message: `IDYEE Gate QR (${gate.name}): ${qrPayload}`,
+        message: `IDYEE Gate QR (${gate.name} — ${qrType === 'app' ? 'FOR IDYEE APP' : 'FOR BROWSER'}): ${qrPayload}`,
       });
     } catch {
       toast('Unable to share QR');
+    }
+  };
+
+  const downloadQr = async () => {
+    if (!gate) return;
+    try {
+      await downloadQrPosterPng({
+        containerRef: qrRef,
+        value: qrPayload,
+        title: gate.name,
+        subtitle: 'Gate Entry QR',
+        qrType,
+      });
+      toast(`Downloaded ${gate.name} (${qrType === 'app' ? 'APP' : 'BROWSER'} QR)`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Unable to download QR');
     }
   };
 
@@ -98,11 +115,18 @@ export function SubGateDashboardScreen() {
               right={<Pill label="Active" tone="green" />}
             />
             <View style={{ alignItems: 'center', marginVertical: 8 }}>
-              <QrCodeGraphic value={qrPayload} size={160} />
+              <QrLabeledFrame
+                containerRef={qrRef}
+                value={qrPayload}
+                size={160}
+                qrType={qrType}
+                label={gate?.name}
+              />
             </View>
             <View style={styles.btnRow}>
+              <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} style={{ flex: 1 }} />
               <Button title="Flip Barcode" icon="refresh" variant="secondary" small onPress={toggleQrType} style={{ flex: 1 }} />
-              <Button title="Share QR" icon="share" small onPress={shareQr} style={{ flex: 1 }} />
+              <Button title="Share QR" icon="share" variant="ghost" small onPress={shareQr} />
             </View>
           </Card>
 

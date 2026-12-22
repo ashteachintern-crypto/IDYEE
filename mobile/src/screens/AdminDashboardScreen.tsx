@@ -34,6 +34,7 @@ import {
 } from '../components/UI';
 import { AdminLayout } from './AdminLayout';
 import { EntriesTable } from '../components/EntriesTable';
+import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
 
 export function GateTableModal({
   visible,
@@ -448,6 +449,7 @@ export function AdminDashboardScreen() {
   const [evStartTime, setEvStartTime] = useState('09:00');
   const [evEndTime, setEvEndTime] = useState('18:00');
   const [viewEntry, setViewEntry] = useState<EntryRecord | null>(null);
+  const qrRef = useQrDownloadRef();
 
   useEffect(() => {
     void refreshDashboard().catch((e) => toast(e instanceof Error ? e.message : 'Unable to refresh dashboard'));
@@ -504,10 +506,26 @@ export function AdminDashboardScreen() {
     try {
       await Share.share({
         title: `IDYEE ${activeGate.name} QR`,
-        message: `IDYEE Gate QR (${activeGate.name} — ${qrType === 'app' ? 'App QR' : 'Browser QR'}): ${qrPayload}`,
+        message: `IDYEE Gate QR (${activeGate.name} — ${qrType === 'app' ? 'FOR IDYEE APP' : 'FOR BROWSER'}): ${qrPayload}`,
       });
     } catch {
       toast('Unable to open share dialog');
+    }
+  };
+
+  const downloadQr = async () => {
+    if (!activeGate) return;
+    try {
+      await downloadQrPosterPng({
+        containerRef: qrRef,
+        value: qrPayload,
+        title: activeGate.name,
+        subtitle: admin?.org || 'Gate Entry QR',
+        qrType,
+      });
+      toast(`Downloaded ${activeGate.name} (${qrType === 'app' ? 'APP' : 'BROWSER'} QR)`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Unable to download QR');
     }
   };
 
@@ -589,18 +607,27 @@ export function AdminDashboardScreen() {
             right={<Pill label="● Active" tone="green" />}
           />
           <View style={styles.qrWrap}>
-            <QrCodeGraphic value={qrPayload} size={148} />
+            <QrLabeledFrame
+              containerRef={qrRef}
+              value={qrPayload}
+              size={148}
+              qrType={qrType}
+              label={activeGate?.name || 'No Gate'}
+            />
             <View style={{ flex: 1, minWidth: 180 }}>
               <Text style={styles.qrTitle}>{activeGate?.name || 'No Gate Selected'}</Text>
               <Text style={styles.qrModeLabel}>
                 {qrType === 'app' ? 'IDYEE App QR (Deep Link)' : 'Browser Registration QR (Web URL)'}
               </Text>
               <Text style={styles.qrSub}>
-                Visitors scan this code to record verified entry or exit instantly.
+                {qrType === 'app'
+                  ? 'Labelled "FOR IDYEE APP" on the downloaded QR image.'
+                  : 'Labelled "FOR BROWSER" on the downloaded QR image.'}
               </Text>
               <View style={styles.actionRow}>
-                <Button title="Share QR" icon="share" small onPress={shareQr} />
-                <Button title="Switch QR" icon="refresh" variant="secondary" small onPress={toggleQrType} />
+                <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} />
+                <Button title="Share QR" icon="share" variant="secondary" small onPress={shareQr} />
+                <Button title="Switch QR" icon="refresh" variant="ghost" small onPress={toggleQrType} />
               </View>
             </View>
           </View>

@@ -10,9 +10,9 @@ import {
   Field,
   ModalSheet,
   Pill,
-  QrCodeGraphic,
   SectionHeader,
 } from '../components/UI';
+import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
 
 export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean }) {
   const { width } = useWindowDimensions();
@@ -37,6 +37,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [filteredResultsOpen, setFilteredResultsOpen] = useState(false);
+  const eventQrRef = useQrDownloadRef();
 
   useEffect(() => {
     if (selectedEventId) {
@@ -92,10 +93,27 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
     try {
       await Share.share({
         title: `IDYEE ${ev.name} Event QR`,
-        message: `IDYEE Event QR (${ev.name} — ${ev.eventCode}): ${payload}`,
+        message: `IDYEE Event QR (${ev.name} — ${ev.eventCode} — ${qrType === 'app' ? 'FOR IDYEE APP' : 'FOR BROWSER'}): ${payload}`,
       });
     } catch {
       toast('Unable to share QR');
+    }
+  };
+
+  const downloadEventQr = async () => {
+    if (!ev) return;
+    const payload = getEventQrPayload(ev.eventCode, qrType);
+    try {
+      await downloadQrPosterPng({
+        containerRef: eventQrRef,
+        value: payload,
+        title: ev.name,
+        subtitle: `Event ID: ${ev.eventCode}`,
+        qrType,
+      });
+      toast(`Downloaded ${ev.name} (${qrType === 'app' ? 'APP' : 'BROWSER'} QR)`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Unable to download QR');
     }
   };
 
@@ -149,14 +167,23 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
               <Card style={isWide ? { flex: 1 } : null}>
                 <SectionHeader eyebrow="COMMON QR" title="Common Event QR" />
                 <View style={styles.qrRow}>
-                  <QrCodeGraphic value={getEventQrPayload(ev.eventCode, qrType)} size={130} />
+                  <QrLabeledFrame
+                    containerRef={eventQrRef}
+                    value={getEventQrPayload(ev.eventCode, qrType)}
+                    size={130}
+                    qrType={qrType}
+                    label={ev.eventCode}
+                  />
                   <View style={{ flex: 1, minWidth: 160 }}>
                     <Text style={styles.sub}>
-                      One QR for all approved participants. Valid for repeated entry during the event period.
+                      {qrType === 'app'
+                        ? 'Labelled "FOR IDYEE APP" on download. Valid for repeated entry during the event.'
+                        : 'Labelled "FOR BROWSER" on download. Valid for repeated entry during the event.'}
                     </Text>
                     <View style={styles.actions}>
-                      <Button title="Share QR" icon="share" small onPress={shareEventQr} />
-                      <Button title="Flip QR" icon="refresh" variant="secondary" small onPress={toggleQrType} />
+                      <Button title="Download QR" icon="download" small onPress={() => void downloadEventQr()} />
+                      <Button title="Share QR" icon="share" variant="secondary" small onPress={shareEventQr} />
+                      <Button title="Flip QR" icon="refresh" variant="ghost" small onPress={toggleQrType} />
                     </View>
                   </View>
                 </View>
