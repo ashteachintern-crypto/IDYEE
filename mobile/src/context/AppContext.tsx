@@ -90,6 +90,8 @@ interface AppContextValue {
   individualLogin: (name: string, mobile: string, location: string) => Promise<void>;
   requestRecoveryOtp: (userId: string) => Promise<{ maskedMobile?: string; maskedEmail?: string; devPhoneOtp?: string; devEmailOtp?: string }>;
   resetPasswordWithOtp: (userId: string, phoneOtp: string, emailOtp: string, newPassword: string) => Promise<void>;
+  sendPhoneOtp: (mobile: string, purpose: 'REGISTER' | 'INDIVIDUAL_LOGIN') => Promise<{ devOtp?: string; resendCooldownSeconds?: number }>;
+  verifyPhoneOtp: (mobile: string, purpose: 'REGISTER' | 'INDIVIDUAL_LOGIN', code: string) => Promise<boolean>;
   logout: (target?: AppScreen) => Promise<void>;
 
   // Data loaders
@@ -156,6 +158,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const demoRef = useRef<DemoDatabase | null>(null);
+  const demoOtpRef = useRef<Map<string, { code: string; expiresAt: number; sentAt: number }>>(new Map());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const toast = useCallback((msg: string) => {
@@ -567,6 +570,53 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       });
     },
     [apiUrl, ensureDemo, mode],
+  );
+
+  const sendPhoneOtp = useCallback(
+    async (mobile: string, purpose: 'REGISTER' | 'INDIVIDUAL_LOGIN') => {
+      const target = mobile.trim().replace(/[\s\-()]/g, '').toLowerCase();
+      if (mode === 'demo') {
+        const key = `${purpose}:${target}`;
+        const existing = demoOtpRef.current.get(key);
+        if (existing && Date.now() - existing.sentAt < 30 * 1000) {
+          const wait = Math.max(1, Math.ceil((existing.sentAt + 30 * 1000 - Date.now()) / 1000));
+          throw new Error(`Please wait ${wait}s before requesting another OTP`);
+        }
+        const code = String(Math.floor(100000 + Math.random() * 900000));
+        demoOtpRef.current.set(key, {
+          code,
+          sentAt: Date.now(),
+          expiresAt: Date.now() + 5 * 60 * 1000,
+        });
+        return { devOtp: code, resendCooldownSeconds: 30 };
+      }
+      return apiRequest<{ devOtp?: string; resendCooldownSeconds?: number }>(apiUrl, '/auth/otp/send', {
+        method: 'POST',
+        body: { target, channel: 'PHONE', purpose },
+      });
+    },
+    [apiUrl, mode],
+  );
+
+  const verifyPhoneOtp = useCallback(
+    async (mobile: string, purpose: 'REGISTER' | 'INDIVIDUAL_LOGIN', code: string) => {
+      const target = mobile.trim().replace(/[\s\-()]/g, '').toLowerCase();
+      if (mode === 'demo') {
+        const key = `${purpose}:${target}`;
+        const record = demoOtpRef.current.get(key);
+        if (!record || Date.now() > record.expiresAt || record.code !== code.trim()) {
+          return false;
+        }
+        demoOtpRef.current.delete(key);
+        return true;
+      }
+      const res = await apiRequest<{ verified: boolean }>(apiUrl, '/auth/otp/verify', {
+        method: 'POST',
+        body: { target, purpose, code: code.trim() },
+      });
+      return Boolean(res.verified);
+    },
+    [apiUrl, mode],
   );
 
   const logout = useCallback(
@@ -1116,6 +1166,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         individualLogin,
         requestRecoveryOtp,
         resetPasswordWithOtp,
+        sendPhoneOtp,
+        verifyPhoneOtp,
         logout,
         refreshDashboard,
         refreshEntries,

@@ -5,6 +5,7 @@ import { env } from '../config/env';
 import { prisma } from '../lib/prisma';
 import { hashSecret, signToken, verifySecret } from '../lib/auth';
 import { generateAdminUserId, generateOtpCode } from '../lib/format';
+import { dispatchOtp } from '../lib/otpProvider';
 import { requireAuth } from '../middleware/auth';
 import { HttpError } from '../middleware/error';
 
@@ -260,15 +261,36 @@ authRouter.post('/individual/login', async (req, res) => {
   res.json({ token, role: 'INDIVIDUAL', user });
 });
 
+function normalizeTarget(value: string, channel?: 'PHONE' | 'EMAIL'): string {
+  const trimmed = value.trim().toLowerCase();
+  return channel === 'PHONE' ? trimmed.replace(/[\s\-()]/g, '') : trimmed;
+}
+
 authRouter.post('/otp/send', async (req, res) => {
   const data = otpSendSchema.parse(req.body);
+  const target = normalizeTarget(data.target, data.channel);
+
+  // Enforce a 30-second resend cooldown per target + purpose
+  const recent = await prisma.otpChallenge.findFirst({
+    where: {
+      target,
+      purpose: data.purpose,
+      createdAt: { gt: new Date(Date.now() - 30 * 1000) },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+  if (recent) {
+    const waitSec = Math.max(1, Math.ceil((recent.createdAt.getTime() + 30 * 1000 - Date.now()) / 1000));
+    throw new HttpError(429, `Please wait ${waitSec}s before requesting another OTP`);
+  }
+
   const code = generateOtpCode();
   const codeHash = await hashSecret(code);
   const expiresAt = new Date(Date.now() + 5 * 60 * 1000);
 
   await prisma.otpChallenge.create({
     data: {
-      target: data.target.toLowerCase(),
+      target,
       channel: data.channel,
       purpose: data.purpose,
       codeHash,
@@ -276,19 +298,26 @@ authRouter.post('/otp/send', async (req, res) => {
     },
   });
 
+  const dispatch = await dispatchOtp(target, data.channel, code);
+
   res.json({
     sent: true,
     expiresInSeconds: 300,
+    resendCooldownSeconds: 30,
     channel: data.channel,
-    ...(env.OTP_DEV_MODE ? { devOtp: code } : {}),
+    delivery: dispatch.delivery,
+    ...(dispatch.devOtp ? { devOtp: dispatch.devOtp } : {}),
   });
 });
 
 authRouter.post('/otp/verify', async (req, res) => {
   const data = otpVerifySchema.parse(req.body);
+  const normalizedPhone = normalizeTarget(data.target, 'PHONE');
+  const normalizedEmail = normalizeTarget(data.target, 'EMAIL');
+
   const challenge = await prisma.otpChallenge.findFirst({
     where: {
-      target: data.target.toLowerCase(),
+      target: { in: [normalizedPhone, normalizedEmail] },
       purpose: data.purpose,
       consumedAt: null,
       expiresAt: { gt: new Date() },

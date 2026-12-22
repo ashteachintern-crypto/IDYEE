@@ -12,6 +12,7 @@ import { cardShadow, colors, ORG_TYPES, radius } from '../theme';
 import { BrandLockup, Icon, type IconName } from '../components/Icon';
 import { Button, Card, Field, ModalSheet, NoticeBox, Pill } from '../components/UI';
 import { LocationMapPicker } from '../components/LocationMapPicker';
+import { PhoneOtpVerification } from '../components/PhoneOtpVerification';
 
 const FEATURES: Array<{ icon: IconName; title: string; subtitle: string }> = [
   { icon: 'scan', title: 'QR based entry & exit', subtitle: 'Fast, secure verification at every gate' },
@@ -219,13 +220,14 @@ export function AdminChoicesScreen() {
 }
 
 export function AdminRegisterScreen() {
-  const { go, adminRegister, toast, mode } = useApp();
+  const { go, adminRegister, sendPhoneOtp, verifyPhoneOtp, toast } = useApp();
   const [org, setOrg] = useState('');
   const [type, setType] = useState<string>('College');
   const [address, setAddress] = useState('');
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const [contact, setContact] = useState('');
   const [mobile, setMobile] = useState('');
+  const [mobileVerified, setMobileVerified] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -234,6 +236,10 @@ export function AdminRegisterScreen() {
   const handleSubmit = async () => {
     if (!org.trim() || !contact.trim() || !mobile.trim() || !email.trim() || password.length < 6) {
       toast('Please complete required fields (password min 6 chars)');
+      return;
+    }
+    if (!mobileVerified) {
+      toast('Please verify your mobile number with OTP first');
       return;
     }
     setBusy(true);
@@ -294,18 +300,27 @@ export function AdminRegisterScreen() {
 
         <Field label="Contact Person Name *" value={contact} onChangeText={setContact} placeholder="Full name" />
         <Field label="Mobile Number *" value={mobile} onChangeText={setMobile} placeholder="+91 mobile number" keyboardType="phone-pad" />
+        <PhoneOtpVerification
+          mobile={mobile}
+          purpose="REGISTER"
+          verified={mobileVerified}
+          onVerifiedChange={setMobileVerified}
+          onSendOtp={sendPhoneOtp}
+          onVerifyOtp={verifyPhoneOtp}
+          onToast={toast}
+        />
         <Field label="Email Address *" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" />
         <Field label="Password *" value={password} onChangeText={setPassword} placeholder="Min 6 characters" secureTextEntry />
 
-        <NoticeBox
-          text={
-            mode === 'demo'
-              ? 'Demo mode: OTP verification is simulated locally. Your organization stays on this device.'
-              : 'Production OTP hook is ready (SMS/Email provider connected when OTP_DEV_MODE=false on backend).'
-          }
+        <Button
+          title="Register Organization"
+          icon="arrow"
+          fullWidth
+          loading={busy}
+          disabled={!mobileVerified}
+          onPress={handleSubmit}
+          style={{ marginTop: 10 }}
         />
-
-        <Button title="Register Organization" icon="arrow" fullWidth loading={busy} onPress={handleSubmit} />
       </Card>
 
       <ModalSheet
@@ -533,15 +548,20 @@ export function RecoveryScreen() {
 }
 
 export function IndividualLoginScreen() {
-  const { go, individual, individualLogin, toast, mode } = useApp();
+  const { go, individual, individualLogin, sendPhoneOtp, verifyPhoneOtp, toast } = useApp();
   const [name, setName] = useState(individual?.name ?? 'Rahul Sharma');
   const [mobile, setMobile] = useState(individual?.mobile ?? '9876543210');
+  const [mobileVerified, setMobileVerified] = useState(false);
   const [location, setLocation] = useState(individual?.location ?? 'Goregaon East');
   const [busy, setBusy] = useState(false);
 
   const handleSubmit = async () => {
     if (!name.trim() || mobile.trim().length < 6) {
       toast('Enter your full name and mobile number');
+      return;
+    }
+    if (!mobileVerified) {
+      toast('Please verify your mobile number with OTP first');
       return;
     }
     setBusy(true);
@@ -569,17 +589,27 @@ export function IndividualLoginScreen() {
 
         <Field label="Full Name" value={name} onChangeText={setName} placeholder="Your full name" />
         <Field label="Mobile Number" value={mobile} onChangeText={setMobile} placeholder="10-digit mobile number" keyboardType="phone-pad" />
+        <PhoneOtpVerification
+          mobile={mobile}
+          purpose="INDIVIDUAL_LOGIN"
+          verified={mobileVerified}
+          onVerifiedChange={setMobileVerified}
+          onSendOtp={sendPhoneOtp}
+          onVerifyOtp={verifyPhoneOtp}
+          onToast={toast}
+        />
         <Field label="Location" value={location} onChangeText={setLocation} placeholder="e.g. Goregaon East" />
 
-        <NoticeBox
-          text={
-            mode === 'demo'
-              ? 'Demo mode: OTP is simulated. Your details are saved locally for the next visit.'
-              : 'Your verified profile is stored securely in PostgreSQL for fast QR check-ins.'
-          }
+        <Button
+          title="Login / Continue"
+          variant="green"
+          icon="arrow"
+          fullWidth
+          loading={busy}
+          disabled={!mobileVerified}
+          onPress={handleSubmit}
+          style={{ marginTop: 10 }}
         />
-
-        <Button title="Login / Continue" variant="green" icon="arrow" fullWidth loading={busy} onPress={handleSubmit} />
       </Card>
     </ScrollView>
   );
