@@ -63,13 +63,6 @@ export function createSeedDemoDb(): DemoDatabase {
         fields: ['Vehicle Number'],
         customFields: [],
       },
-      {
-        id: 'g2',
-        name: 'Gate 2',
-        exitEnabled: false,
-        fields: [],
-        customFields: [],
-      },
     ],
     entries: [
       {
@@ -86,21 +79,6 @@ export function createSeedDemoDb(): DemoDatabase {
           'Reason to Enter': 'Delivery',
           'Room Number / House Number': 'A-204',
           'Vehicle Number': 'MH-02-AB-1234',
-        },
-      },
-      {
-        id: 'e2',
-        gateId: 'g2',
-        gateName: 'Gate 2',
-        name: 'Amit Kumar',
-        mobile: '8765432109',
-        entryDate: today,
-        entryTime: '09:45 AM',
-        exitTime: null,
-        details: {
-          Location: 'Malad West',
-          'Reason to Enter': 'Guest Visit',
-          'Room Number / House Number': 'B-102',
         },
       },
     ],
@@ -171,12 +149,15 @@ export async function loadDemoDb(): Promise<DemoDatabase> {
       return seed;
     }
     const parsed = JSON.parse(raw) as DemoDatabase;
-    // Strip legacy optional fields so only the 5 allowed toggles + Exit appear
-    parsed.gates = (parsed.gates || []).map((g) => ({
-      ...g,
-      fields: (g.fields || []).filter((f) => ALLOWED_OPTIONAL_FIELDS.has(f)),
-      customFields: [],
-    }));
+    // Keep only one default gate (remove legacy seeded g2) and strip legacy optional fields
+    parsed.gates = (parsed.gates || [])
+      .filter((g) => g.id !== 'g2')
+      .map((g) => ({
+        ...g,
+        fields: (g.fields || []).filter((f) => ALLOWED_OPTIONAL_FIELDS.has(f)),
+        customFields: [],
+      }));
+    parsed.entries = (parsed.entries || []).filter((e) => e.gateId !== 'g2');
     return parsed;
   } catch {
     return createSeedDemoDb();

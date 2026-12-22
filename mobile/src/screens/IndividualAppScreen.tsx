@@ -565,16 +565,16 @@ export function IndividualAppScreen() {
           />
         )}
 
-        <NoticeBox text="Demo / simulator: choose a gate below to simulate scanning its QR code." />
+        <NoticeBox text="Demo / simulator: tap below to simulate scanning Gate 1's QR code." />
 
         <View style={styles.chipWrap}>
-          {availableGates.map((g) => (
+          {availableGates.slice(0, 1).map((g) => (
             <Pressable
               key={g.id}
               onPress={() => setSelectedScanGateId(g.id)}
-              style={[styles.scopeChip, selectedScanGateId === g.id ? styles.scopeChipActive : null]}
+              style={[styles.scopeChip, styles.scopeChipActive]}
             >
-              <Text style={[styles.scopeText, selectedScanGateId === g.id ? styles.scopeTextActive : null]}>
+              <Text style={[styles.scopeText, styles.scopeTextActive]}>
                 {g.name}
               </Text>
             </Pressable>

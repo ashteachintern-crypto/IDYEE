@@ -43,18 +43,6 @@ async function main() {
     },
   });
 
-  const gate2 = await prisma.gate.upsert({
-    where: { organizationId_name: { organizationId: org.id, name: 'Gate 2' } },
-    update: {},
-    create: {
-      organizationId: org.id,
-      name: 'Gate 2',
-      exitEnabled: false,
-      fields: [],
-      customFields: [],
-    },
-  });
-
   const rahul = await prisma.individualUser.upsert({
     where: { mobile: '9876543210' },
     update: {},
@@ -90,29 +78,12 @@ async function main() {
           mobile: '9876543210',
           entryDate: todayIso(),
           entryTime: '10:30 AM',
-          exitTime: '11:20 AM',
-          exitedAt: new Date(),
+          exitTime: null,
           details: {
             Location: 'Goregaon East',
             'Reason to Enter': 'Delivery',
             'Room Number / House Number': 'A-204',
             'Vehicle Number': 'MH-02-AB-1234',
-          },
-        },
-        {
-          organizationId: org.id,
-          gateId: gate2.id,
-          gateName: gate2.name,
-          individualUserId: amit.id,
-          name: 'Amit Kumar',
-          mobile: '8765432109',
-          entryDate: todayIso(),
-          entryTime: '09:45 AM',
-          exitTime: null,
-          details: {
-            Location: 'Malad West',
-            'Reason to Enter': 'Guest Visit',
-            'Room Number / House Number': 'B-102',
           },
         },
       ],
