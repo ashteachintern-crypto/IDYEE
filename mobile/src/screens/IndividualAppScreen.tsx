@@ -333,7 +333,7 @@ export function IndividualAppScreen() {
                   <View style={[styles.quickIcon, { backgroundColor: colors.lavender }]}>
                     <Icon name="scan" size={19} color={colors.purple} />
                   </View>
-                  <Text style={styles.quickText}>Scan gate</Text>
+                  <Text style={styles.quickText}>Scan QR</Text>
                 </Pressable>
                 <Pressable onPress={openPassesModal} style={styles.quickBtn}>
                   <View style={[styles.quickIcon, { backgroundColor: colors.emeraldSoft }]}>
@@ -545,7 +545,7 @@ export function IndividualAppScreen() {
       </View>
 
       {/* Scanner Modal (Live Camera + Simulator) */}
-      <ModalSheet visible={scanModalOpen} title="Scan Gate / Event QR" onClose={() => { setUseCamera(false); setScanModalOpen(false); }}>
+      <ModalSheet visible={scanModalOpen} title="Scan QR Code" onClose={() => { setUseCamera(false); setScanModalOpen(false); }}>
         {useCamera && permission?.granted ? (
           <View style={styles.cameraWrap}>
             <CameraView
@@ -565,24 +565,10 @@ export function IndividualAppScreen() {
           />
         )}
 
-        <NoticeBox text="Demo / simulator: tap below to simulate scanning Gate 1's QR code." />
-
-        <View style={styles.chipWrap}>
-          {availableGates.slice(0, 1).map((g) => (
-            <Pressable
-              key={g.id}
-              onPress={() => setSelectedScanGateId(g.id)}
-              style={[styles.scopeChip, styles.scopeChipActive]}
-            >
-              <Text style={[styles.scopeText, styles.scopeTextActive]}>
-                {g.name}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
+        <NoticeBox text="Demo / simulator: tap below to simulate scanning a QR code." />
 
         <Button
-          title="Simulate Gate Scan"
+          title="Simulate QR Scan"
           variant="green"
           fullWidth
           disabled={!selectedScanGateId}
