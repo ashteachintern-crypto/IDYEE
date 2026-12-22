@@ -15,6 +15,7 @@ import {
   SectionHeader,
 } from '../components/UI';
 import { LocationMapPicker } from '../components/LocationMapPicker';
+import { EntriesTable } from '../components/EntriesTable';
 import { AdminLayout } from './AdminLayout';
 import { FilterEntriesModal } from './AdminDashboardScreen';
 
@@ -38,30 +39,12 @@ export function EntriesScreen() {
           eyebrow={filter.search ? `SEARCH: "${filter.search}"` : 'RECORDS'}
           title={`Entry Records (${entries.length})`}
         />
-        {entries.length ? (
-          entries.map((e) => (
-            <View key={e.id} style={styles.rowItem}>
-              <View style={styles.avatar}>
-                <Text style={styles.avatarText}>{e.name.slice(0, 1).toUpperCase()}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.title}>{e.name}</Text>
-                <Text style={styles.sub}>
-                  {e.mobile} • {e.gateName} • {e.entryDate}
-                </Text>
-                <Text style={styles.sub}>
-                  In: {e.entryTime} {e.exitTime ? `• Out: ${e.exitTime}` : ''}
-                </Text>
-              </View>
-              <View style={{ alignItems: 'flex-end', gap: 6 }}>
-                <Pill label={e.exitTime ? 'Exited' : 'Inside'} tone={e.exitTime ? 'gray' : 'green'} />
-                <Button title="View" variant="secondary" small onPress={() => setViewEntry(e)} />
-              </View>
-            </View>
-          ))
-        ) : (
-          <EmptyState text="No records found matching your filter." />
-        )}
+        <EntriesTable
+          entries={entries}
+          showDate
+          onView={setViewEntry}
+          emptyText="No records found matching your filter."
+        />
       </Card>
 
       <FilterEntriesModal visible={filterOpen} onClose={() => setFilterOpen(false)} />

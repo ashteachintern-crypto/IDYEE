@@ -15,7 +15,8 @@ import {
   QrCodeGraphic,
   SectionHeader,
 } from '../components/UI';
-import { GateTableModal, ManualEntryModal } from './AdminDashboardScreen';
+import { ManualEntryModal, GateTableModal } from './AdminDashboardScreen';
+import { EntriesTable } from '../components/EntriesTable';
 
 export function SubGateDashboardScreen() {
   const {
@@ -115,24 +116,12 @@ export function SubGateDashboardScreen() {
 
           <Card style={styles.cardGap}>
             <SectionHeader eyebrow="LOGS" title={`Gate Entries (${rows.length})`} />
-            {rows.length ? (
-              rows.map((e) => (
-                <View key={e.id} style={styles.entryRow}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.entryName}>{e.name}</Text>
-                    <Text style={styles.sub}>
-                      {e.mobile} • In: {e.entryTime} {e.exitTime ? `• Out: ${e.exitTime}` : ''}
-                    </Text>
-                  </View>
-                  <View style={{ alignItems: 'flex-end', gap: 5 }}>
-                    <Pill label={e.exitTime ? 'Exited' : 'Inside'} tone={e.exitTime ? 'gray' : 'green'} />
-                    <Button title="View" variant="secondary" small onPress={() => setViewEntry(e)} />
-                  </View>
-                </View>
-              ))
-            ) : (
-              <EmptyState text="No entries for this gate yet." />
-            )}
+            <EntriesTable
+              entries={rows}
+              extraColumns={gate?.fields ?? []}
+              onView={setViewEntry}
+              emptyText="No entries for this gate yet."
+            />
           </Card>
         </ScrollView>
       </View>

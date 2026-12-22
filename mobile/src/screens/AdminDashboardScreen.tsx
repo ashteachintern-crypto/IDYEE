@@ -26,6 +26,7 @@ import {
   ToggleSwitch,
 } from '../components/UI';
 import { AdminLayout } from './AdminLayout';
+import { EntriesTable } from '../components/EntriesTable';
 
 export function GateTableModal({
   visible,
@@ -534,27 +535,12 @@ export function AdminDashboardScreen() {
           </View>
         </View>
 
-        {gateEntries.length ? (
-          gateEntries.slice(0, 10).map((e) => (
-            <View key={e.id} style={styles.entryRow}>
-              <View style={styles.visitorAvatar}>
-                <Text style={styles.visitorAvatarText}>{e.name.slice(0, 1).toUpperCase()}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.rowTitle}>{e.name}</Text>
-                <Text style={styles.rowSub}>
-                  {e.mobile} • {e.gateName} • In: {e.entryTime}
-                </Text>
-              </View>
-              <View style={styles.entryRight}>
-                <Pill label={e.exitTime ? `Out ${e.exitTime}` : 'Inside'} tone={e.exitTime ? 'gray' : 'green'} />
-                <Button title="View" variant="secondary" small onPress={() => setViewEntry(e)} />
-              </View>
-            </View>
-          ))
-        ) : (
-          <EmptyState text="No entries for this gate yet." />
-        )}
+        <EntriesTable
+          entries={gateEntries.slice(0, 10)}
+          extraColumns={activeGate?.fields ?? []}
+          onView={setViewEntry}
+          emptyText="No entries for this gate yet."
+        />
 
         <View style={styles.tableFooter}>
           <Text style={styles.rowSub}>Showing latest records for selected gate</Text>
