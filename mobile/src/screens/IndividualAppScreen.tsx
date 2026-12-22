@@ -638,6 +638,18 @@ export function IndividualAppScreen() {
               />
             ) : null}
 
+            {(checkInGate.customFields || [])
+              .filter((f) => (checkInGate.fields || []).includes(f))
+              .map((field) => (
+                <Field
+                  key={field}
+                  label={field}
+                  value={checkInExtras[field] ?? ''}
+                  onChangeText={(v) => setCheckInExtras((prev) => ({ ...prev, [field]: v }))}
+                  placeholder={`Enter ${field}`}
+                />
+              ))}
+
             {(checkInGate.fields || []).includes('Biometric') ? (
               <CaptureActionField
                 label="Biometric"

@@ -13,7 +13,16 @@ interface EntriesTableProps {
   emptyText?: string;
 }
 
-const ALLOWED_SET = new Set<string>(OPTIONAL_GATE_FIELDS);
+const FIXED_SKIP_SET = new Set<string>([
+  'Name',
+  'Number',
+  'Location',
+  'Reason to Enter',
+  'Room Number / House Number',
+  'Date',
+  'Time',
+]);
+const OPTIONAL_SET = new Set<string>(OPTIONAL_GATE_FIELDS);
 
 export function EntriesTable({
   entries,
@@ -22,9 +31,13 @@ export function EntriesTable({
   onView,
   emptyText = 'No entries recorded yet.',
 }: EntriesTableProps) {
-  const optionalCols = OPTIONAL_GATE_FIELDS.filter(
-    (col) => ALLOWED_SET.has(col) && extraColumns.includes(col),
+  const optionalCols = OPTIONAL_GATE_FIELDS.filter((col) => extraColumns.includes(col));
+  const customCols = Array.from(
+    new Set(
+      extraColumns.filter((col) => !OPTIONAL_SET.has(col) && !FIXED_SKIP_SET.has(col)),
+    ),
   );
+  const dynamicCols = [...optionalCols, ...customCols];
 
   return (
     <ScrollView
@@ -43,7 +56,7 @@ export function EntriesTable({
           <Text style={[styles.th, styles.colRoom]}>Room / House No.</Text>
           <Text style={[styles.th, styles.colDate]}>Date</Text>
           <Text style={[styles.th, styles.colTime]}>Time</Text>
-          {optionalCols.map((col) => (
+          {dynamicCols.map((col) => (
             <Text key={col} style={[styles.th, styles.colOpt]} numberOfLines={1}>
               {col}
             </Text>
@@ -95,7 +108,7 @@ export function EntriesTable({
                 {entry.entryTime}
               </Text>
 
-              {optionalCols.map((col) => {
+              {dynamicCols.map((col) => {
                 const val = entry.details?.[col] ?? '';
                 if (col === 'Face Photo' || col === 'Vehicle Photo') {
                   return (

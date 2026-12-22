@@ -149,14 +149,18 @@ export async function loadDemoDb(): Promise<DemoDatabase> {
       return seed;
     }
     const parsed = JSON.parse(raw) as DemoDatabase;
-    // Keep only one default gate (remove legacy seeded g2) and strip legacy optional fields
+    // Keep only one default gate (remove legacy seeded g2), strip legacy defaults, and preserve user-added customFields
     parsed.gates = (parsed.gates || [])
       .filter((g) => g.id !== 'g2')
-      .map((g) => ({
-        ...g,
-        fields: (g.fields || []).filter((f) => ALLOWED_OPTIONAL_FIELDS.has(f)),
-        customFields: [],
-      }));
+      .map((g) => {
+        const savedCustom = Array.from(new Set((g.customFields || []).map((c) => c.trim()).filter(Boolean)));
+        const customSet = new Set<string>(savedCustom);
+        return {
+          ...g,
+          customFields: savedCustom,
+          fields: (g.fields || []).filter((f) => ALLOWED_OPTIONAL_FIELDS.has(f) || customSet.has(f)),
+        };
+      });
     parsed.entries = (parsed.entries || []).filter((e) => e.gateId !== 'g2');
     return parsed;
   } catch {
@@ -173,7 +177,12 @@ export async function saveDemoDb(db: DemoDatabase): Promise<void> {
 }
 
 export function buildDemoCsv(entries: EntryRecord[]): string {
+  const fixedDetailKeys = ['Location', 'Reason to Enter', 'Room Number / House Number'];
   const optionalKeys = ['Biometric', 'Face Photo', 'Signature', 'Vehicle Number', 'Vehicle Photo'];
+  const reserved = new Set([...fixedDetailKeys, ...optionalKeys]);
+  const customKeys = Array.from(
+    new Set(entries.flatMap((e) => Object.keys(e.details || {})).filter((k) => !reserved.has(k))),
+  );
   const headers = [
     '#',
     'Name',
@@ -186,6 +195,7 @@ export function buildDemoCsv(entries: EntryRecord[]): string {
     'Exit Time',
     'Gate',
     ...optionalKeys,
+    ...customKeys,
   ];
   const formatOpt = (d: Record<string, string>, k: string) => {
     const val = d?.[k] ?? '';
@@ -206,6 +216,7 @@ export function buildDemoCsv(entries: EntryRecord[]): string {
     e.exitTime ?? '',
     e.gateName,
     ...optionalKeys.map((k) => formatOpt(e.details || {}, k)),
+    ...customKeys.map((k) => e.details?.[k] ?? ''),
   ]);
   return [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\n');
 }

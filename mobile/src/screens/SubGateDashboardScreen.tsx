@@ -155,6 +155,17 @@ export function SubGateDashboardScreen() {
             {viewEntry.details?.['Vehicle Number'] ? (
               <Text style={styles.line}>Vehicle Number: {viewEntry.details['Vehicle Number']}</Text>
             ) : null}
+            {Object.entries(viewEntry.details || {})
+              .filter(
+                ([k, v]) =>
+                  v &&
+                  !['Location', 'Reason to Enter', 'Room Number / House Number', 'Vehicle Number', 'Biometric', 'Face Photo', 'Vehicle Photo', 'Signature'].includes(k),
+              )
+              .map(([k, v]) => (
+                <Text key={k} style={styles.line}>
+                  {k}: {v}
+                </Text>
+              ))}
             <EntryMediaBadges details={viewEntry.details} />
             <View style={styles.btnRow}>
               {!viewEntry.exitTime ? (

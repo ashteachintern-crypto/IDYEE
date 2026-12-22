@@ -21,9 +21,13 @@ import { AdminLayout } from './AdminLayout';
 import { FilterEntriesModal } from './AdminDashboardScreen';
 
 export function EntriesScreen() {
-  const { entries, filter, refreshEntries, recordEntryExit, toast } = useApp();
+  const { entries, gates, filter, refreshEntries, recordEntryExit, toast } = useApp();
   const [filterOpen, setFilterOpen] = useState(false);
   const [viewEntry, setViewEntry] = useState<EntryRecord | null>(null);
+
+  const customColumns = Array.from(
+    new Set(gates.flatMap((g) => (g.customFields || []).filter((f) => (g.fields || []).includes(f)))),
+  );
 
   useEffect(() => {
     void refreshEntries().catch((e) => toast(e instanceof Error ? e.message : 'Unable to load entries'));
@@ -42,7 +46,7 @@ export function EntriesScreen() {
         />
         <EntriesTable
           entries={entries}
-          extraColumns={['Biometric', 'Face Photo', 'Signature', 'Vehicle Number', 'Vehicle Photo']}
+          extraColumns={['Biometric', 'Face Photo', 'Signature', 'Vehicle Number', 'Vehicle Photo', ...customColumns]}
           showExit
           onView={setViewEntry}
           emptyText="No records found matching your filter."
@@ -68,6 +72,17 @@ export function EntriesScreen() {
             {viewEntry.details?.['Vehicle Number'] ? (
               <Text style={styles.detailLine}>Vehicle Number: {viewEntry.details['Vehicle Number']}</Text>
             ) : null}
+            {Object.entries(viewEntry.details || {})
+              .filter(
+                ([k, v]) =>
+                  v &&
+                  !['Location', 'Reason to Enter', 'Room Number / House Number', 'Vehicle Number', 'Biometric', 'Face Photo', 'Vehicle Photo', 'Signature'].includes(k),
+              )
+              .map(([k, v]) => (
+                <Text key={k} style={styles.detailLine}>
+                  {k}: {v}
+                </Text>
+              ))}
             <EntryMediaBadges details={viewEntry.details} />
             <View style={styles.btnRow}>
               {!viewEntry.exitTime ? (

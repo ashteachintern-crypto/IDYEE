@@ -46,12 +46,18 @@ export function GateTableModal({
 }) {
   const { updateGateTable, toast } = useApp();
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
+  const [customFields, setCustomFields] = useState<string[]>([]);
+  const [newCustom, setNewCustom] = useState('');
   const [exitEnabled, setExitEnabled] = useState(false);
 
   useEffect(() => {
     if (gate) {
       const allowed = new Set<string>(OPTIONAL_GATE_FIELDS);
-      setSelectedFields((gate.fields || []).filter((f) => allowed.has(f)));
+      const savedCustom = Array.from(new Set((gate.customFields || []).map((c) => c.trim()).filter(Boolean)));
+      const customSet = new Set<string>(savedCustom);
+      setCustomFields(savedCustom);
+      setSelectedFields((gate.fields || []).filter((f) => allowed.has(f) || customSet.has(f)));
+      setNewCustom('');
       setExitEnabled(Boolean(gate.exitEnabled));
     }
   }, [gate, visible]);
@@ -62,9 +68,39 @@ export function GateTableModal({
     setSelectedFields((prev) => (prev.includes(name) ? prev.filter((f) => f !== name) : [...prev, name]));
   };
 
+  const addCustomField = () => {
+    const clean = newCustom.trim();
+    if (!clean) {
+      toast('Enter a custom field name');
+      return;
+    }
+    const lower = clean.toLowerCase();
+    const reserved = [
+      ...FIXED_TABLE_COLUMNS,
+      ...OPTIONAL_GATE_FIELDS,
+      'Exit',
+      ...customFields,
+    ].map((x) => x.toLowerCase());
+    if (reserved.includes(lower)) {
+      toast(`"${clean}" already exists`);
+      return;
+    }
+    setCustomFields((prev) => [...prev, clean]);
+    setSelectedFields((prev) => [...prev, clean]);
+    setNewCustom('');
+  };
+
+  const removeCustomField = (name: string) => {
+    setCustomFields((prev) => prev.filter((f) => f !== name));
+    setSelectedFields((prev) => prev.filter((f) => f !== name));
+  };
+
   const handleSave = async () => {
     try {
-      await updateGateTable(gate.id, selectedFields, [], exitEnabled);
+      const cleanSelected = selectedFields.filter(
+        (f) => OPTIONAL_GATE_FIELDS.includes(f as (typeof OPTIONAL_GATE_FIELDS)[number]) || customFields.includes(f),
+      );
+      await updateGateTable(gate.id, cleanSelected, customFields, exitEnabled);
       toast('Gate table settings saved');
       onClose();
     } catch (e) {
@@ -92,7 +128,21 @@ export function GateTableModal({
         ))}
       </View>
 
-      <Text style={[styles.fieldCaption, { marginTop: 10 }]}>Optional Gate Features</Text>
+      <Text style={[styles.fieldCaption, { marginTop: 10 }]}>Add Custom Field</Text>
+      <View style={styles.inlineInputRow}>
+        <TextInput
+          value={newCustom}
+          onChangeText={setNewCustom}
+          placeholder="e.g. Company Name, Floor No., Blood Group"
+          placeholderTextColor={colors.subtle}
+          returnKeyType="done"
+          onSubmitEditing={addCustomField}
+          style={styles.inlineInput}
+        />
+        <Button title="Add" small onPress={addCustomField} />
+      </View>
+
+      <Text style={[styles.fieldCaption, { marginTop: 6 }]}>Optional Gate Features</Text>
 
       {OPTIONAL_GATE_FIELDS.map((field) => (
         <View key={field} style={styles.toggleRow}>
@@ -103,6 +153,26 @@ export function GateTableModal({
           <ToggleSwitch value={selectedFields.includes(field)} onToggle={() => toggleField(field)} />
         </View>
       ))}
+
+      {customFields.length ? (
+        <>
+          <Text style={[styles.fieldCaption, { marginTop: 12 }]}>Custom Fields</Text>
+          {customFields.map((field) => (
+            <View key={field} style={styles.toggleRow}>
+              <View style={{ flex: 1, paddingRight: 10 }}>
+                <Text style={styles.toggleLabel}>{field}</Text>
+                <Text style={styles.toggleSub}>Custom input (appears in Manual Entry & table)</Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Pressable onPress={() => removeCustomField(field)} style={styles.removeCustomBtn}>
+                  <Icon name="trash" size={14} color={colors.dangerText} />
+                </Pressable>
+                <ToggleSwitch value={selectedFields.includes(field)} onToggle={() => toggleField(field)} />
+              </View>
+            </View>
+          ))}
+        </>
+      ) : null}
 
       <View style={[styles.toggleRow, styles.exitHighlightRow]}>
         <View style={{ flex: 1, paddingRight: 10 }}>
@@ -155,6 +225,7 @@ export function ManualEntryModal({
   if (!gate) return null;
 
   const has = (f: string) => (gate.fields || []).includes(f);
+  const enabledCustomFields = (gate.customFields || []).filter((f) => has(f));
 
   const handleBiometric = async () => {
     const res = await verifyBiometricIdentity();
@@ -204,6 +275,16 @@ export function ManualEntryModal({
             autoCapitalize="characters"
           />
         ) : null}
+
+        {enabledCustomFields.map((field) => (
+          <Field
+            key={field}
+            label={field}
+            value={extras[field] ?? ''}
+            onChangeText={(v) => setExtras((prev) => ({ ...prev, [field]: v }))}
+            placeholder={`Enter ${field}`}
+          />
+        ))}
 
         {has('Biometric') ? (
           <CaptureActionField
@@ -671,6 +752,17 @@ export function AdminDashboardScreen() {
             {viewEntry.details?.['Vehicle Number'] ? (
               <Text style={styles.detailLine}>Vehicle Number: {viewEntry.details['Vehicle Number']}</Text>
             ) : null}
+            {Object.entries(viewEntry.details || {})
+              .filter(
+                ([k, v]) =>
+                  v &&
+                  !['Location', 'Reason to Enter', 'Room Number / House Number', 'Vehicle Number', 'Biometric', 'Face Photo', 'Vehicle Photo', 'Signature'].includes(k),
+              )
+              .map(([k, v]) => (
+                <Text key={k} style={styles.detailLine}>
+                  {k}: {v}
+                </Text>
+              ))}
             <EntryMediaBadges details={viewEntry.details} />
             <View style={styles.modalBtnRow}>
               {!viewEntry.exitTime ? (
@@ -945,6 +1037,16 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     fontWeight: '700',
     color: colors.emeraldInk,
+  },
+  removeCustomBtn: {
+    width: 30,
+    height: 30,
+    borderRadius: 8,
+    backgroundColor: colors.dangerBg,
+    borderWidth: 1,
+    borderColor: colors.dangerBorder,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   modalBtnRow: {
     flexDirection: 'row',

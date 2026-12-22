@@ -185,6 +185,17 @@ adminRouter.get('/reports/export', async (req, res) => {
 
   const fixedDetailKeys = ['Location', 'Reason to Enter', 'Room Number / House Number'];
   const optionalKeys = ['Biometric', 'Face Photo', 'Signature', 'Vehicle Number', 'Vehicle Photo'];
+  const reserved = new Set([...fixedDetailKeys, ...optionalKeys]);
+  const customKeys = Array.from(
+    new Set(
+      entries
+        .flatMap((entry) => {
+          const d = entry.details;
+          return d && typeof d === 'object' && !Array.isArray(d) ? Object.keys(d) : [];
+        })
+        .filter((k) => !reserved.has(k)),
+    ),
+  );
   const headers = [
     '#',
     'Name',
@@ -197,6 +208,7 @@ adminRouter.get('/reports/export', async (req, res) => {
     'Exit Time',
     'Gate',
     ...optionalKeys,
+    ...customKeys,
   ];
   const rows = entries.map((entry, idx) => {
     const details =
@@ -220,6 +232,7 @@ adminRouter.get('/reports/export', async (req, res) => {
       entry.exitTime ?? '',
       entry.gateName,
       ...optionalKeys.map(formatOpt),
+      ...customKeys.map((k) => String(details[k] ?? '')),
     ];
   });
 
