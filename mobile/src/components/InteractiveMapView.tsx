@@ -65,7 +65,7 @@ export function InteractiveMapView({ value, focusTarget, height, onChange }: Int
       <NativeWebView
         ref={webViewRef}
         originWhitelist={['*']}
-        source={{ html }}
+        source={{ html, baseUrl: 'https://idyee.vercel.app' }}
         onMessage={handleMessage}
         javaScriptEnabled
         domStorageEnabled

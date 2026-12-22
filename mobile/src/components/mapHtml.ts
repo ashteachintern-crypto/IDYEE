@@ -83,9 +83,9 @@ export function buildLeafletMapHtml(initialCenter: MapCoords, initialPin: MapCoo
     }
 
     var map = L.map('map', { zoomControl: true }).setView([${centerLat}, ${centerLng}], ${zoom});
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
-      attribution: '&copy; OpenStreetMap'
+      attribution: '&copy; OpenStreetMap contributors'
     }).addTo(map);
 
     var pinIcon = L.divIcon({
