@@ -60,14 +60,14 @@ export function createSeedDemoDb(): DemoDatabase {
         id: 'g1',
         name: 'Gate 1',
         exitEnabled: true,
-        fields: ['Mobile No.', 'Company Name'],
+        fields: ['Vehicle Number'],
         customFields: [],
       },
       {
         id: 'g2',
         name: 'Gate 2',
         exitEnabled: false,
-        fields: ['Mobile No.'],
+        fields: [],
         customFields: [],
       },
     ],
@@ -80,8 +80,13 @@ export function createSeedDemoDb(): DemoDatabase {
         mobile: '9876543210',
         entryDate: today,
         entryTime: '10:30 AM',
-        exitTime: '11:20 AM',
-        details: { 'Company Name': 'Sunrise' },
+        exitTime: null,
+        details: {
+          Location: 'Goregaon East',
+          'Reason to Enter': 'Delivery',
+          'Room Number / House Number': 'A-204',
+          'Vehicle Number': 'MH-02-AB-1234',
+        },
       },
       {
         id: 'e2',
@@ -92,7 +97,11 @@ export function createSeedDemoDb(): DemoDatabase {
         entryDate: today,
         entryTime: '09:45 AM',
         exitTime: null,
-        details: {},
+        details: {
+          Location: 'Malad West',
+          'Reason to Enter': 'Guest Visit',
+          'Room Number / House Number': 'B-102',
+        },
       },
     ],
     individual: {
@@ -145,6 +154,14 @@ export function createSeedDemoDb(): DemoDatabase {
   };
 }
 
+const ALLOWED_OPTIONAL_FIELDS = new Set([
+  'Biometric',
+  'Face Photo',
+  'Signature',
+  'Vehicle Number',
+  'Vehicle Photo',
+]);
+
 export async function loadDemoDb(): Promise<DemoDatabase> {
   try {
     const raw = await AsyncStorage.getItem(DEMO_KEY);
@@ -153,7 +170,14 @@ export async function loadDemoDb(): Promise<DemoDatabase> {
       await AsyncStorage.setItem(DEMO_KEY, JSON.stringify(seed));
       return seed;
     }
-    return JSON.parse(raw) as DemoDatabase;
+    const parsed = JSON.parse(raw) as DemoDatabase;
+    // Strip legacy optional fields so only the 5 allowed toggles + Exit appear
+    parsed.gates = (parsed.gates || []).map((g) => ({
+      ...g,
+      fields: (g.fields || []).filter((f) => ALLOWED_OPTIONAL_FIELDS.has(f)),
+      customFields: [],
+    }));
+    return parsed;
   } catch {
     return createSeedDemoDb();
   }
@@ -168,16 +192,39 @@ export async function saveDemoDb(db: DemoDatabase): Promise<void> {
 }
 
 export function buildDemoCsv(entries: EntryRecord[]): string {
-  const detailKeys = Array.from(new Set(entries.flatMap((e) => Object.keys(e.details || {}))));
-  const headers = ['Name', 'Mobile', 'Gate', 'Date', 'Entry Time', 'Exit Time', ...detailKeys];
-  const rows = entries.map((e) => [
+  const optionalKeys = ['Biometric', 'Face Photo', 'Signature', 'Vehicle Number', 'Vehicle Photo'];
+  const headers = [
+    '#',
+    'Name',
+    'Number',
+    'Location',
+    'Reason to Enter',
+    'Room Number / House Number',
+    'Date',
+    'Time',
+    'Exit Time',
+    'Gate',
+    ...optionalKeys,
+  ];
+  const formatOpt = (d: Record<string, string>, k: string) => {
+    const val = d?.[k] ?? '';
+    if (!val) return '';
+    if (k === 'Face Photo' || k === 'Vehicle Photo') return val.startsWith('data:') ? 'Captured' : val;
+    if (k === 'Signature') return val.startsWith('sig:') ? 'Signed' : val;
+    return val;
+  };
+  const rows = entries.map((e, idx) => [
+    idx + 1,
     e.name,
     e.mobile,
-    e.gateName,
+    e.details?.Location ?? '',
+    e.details?.['Reason to Enter'] ?? '',
+    e.details?.['Room Number / House Number'] ?? '',
     e.entryDate,
     e.entryTime,
     e.exitTime ?? '',
-    ...detailKeys.map((k) => e.details?.[k] ?? ''),
+    e.gateName,
+    ...optionalKeys.map((k) => formatOpt(e.details || {}, k)),
   ]);
   return [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\n');
 }

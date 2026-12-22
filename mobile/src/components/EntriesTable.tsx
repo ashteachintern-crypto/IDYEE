@@ -1,31 +1,29 @@
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { colors } from '../theme';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { colors, OPTIONAL_GATE_FIELDS } from '../theme';
 import type { EntryRecord } from '../types';
-import { Icon } from './Icon';
+import { SignaturePreview } from './CaptureModals';
 import { Button, EmptyState, Pill } from './UI';
 
 interface EntriesTableProps {
   entries: EntryRecord[];
   extraColumns?: string[];
-  showDate?: boolean;
+  showExit?: boolean;
   onView: (entry: EntryRecord) => void;
   emptyText?: string;
 }
 
+const ALLOWED_SET = new Set<string>(OPTIONAL_GATE_FIELDS);
+
 export function EntriesTable({
   entries,
   extraColumns = [],
-  showDate = false,
+  showExit = true,
   onView,
   emptyText = 'No entries recorded yet.',
 }: EntriesTableProps) {
-  const customCols = Array.from(
-    new Set(
-      extraColumns.filter(
-        (col) => col !== 'Camera Photo' && col !== 'Biometric' && col !== 'Mobile No.',
-      ),
-    ),
+  const optionalCols = OPTIONAL_GATE_FIELDS.filter(
+    (col) => ALLOWED_SET.has(col) && extraColumns.includes(col),
   );
 
   return (
@@ -35,24 +33,25 @@ export function EntriesTable({
       contentContainerStyle={styles.scrollContent}
     >
       <View style={styles.table}>
-        {/* Column Headings Row */}
+        {/* Fixed 7 Columns + Enabled Optional Columns */}
         <View style={styles.headerRow}>
           <Text style={[styles.th, styles.colIndex]}>#</Text>
           <Text style={[styles.th, styles.colName]}>Name</Text>
-          <Text style={[styles.th, styles.colMobile]}>Mobile No.</Text>
-          <Text style={[styles.th, styles.colGate]}>Gate</Text>
-          {showDate ? <Text style={[styles.th, styles.colDate]}>Date</Text> : null}
-          {customCols.map((col) => (
-            <Text key={col} style={[styles.th, styles.colCustom]} numberOfLines={1}>
+          <Text style={[styles.th, styles.colNumber]}>Number</Text>
+          <Text style={[styles.th, styles.colLocation]}>Location</Text>
+          <Text style={[styles.th, styles.colReason]}>Reason to Enter</Text>
+          <Text style={[styles.th, styles.colRoom]}>Room / House No.</Text>
+          <Text style={[styles.th, styles.colDate]}>Date</Text>
+          <Text style={[styles.th, styles.colTime]}>Time</Text>
+          {optionalCols.map((col) => (
+            <Text key={col} style={[styles.th, styles.colOpt]} numberOfLines={1}>
               {col}
             </Text>
           ))}
-          <Text style={[styles.th, styles.colTime]}>Entry Time</Text>
-          <Text style={[styles.th, styles.colExit]}>Exit Time</Text>
+          {showExit ? <Text style={[styles.th, styles.colExit]}>Exit</Text> : null}
           <Text style={[styles.th, styles.colAction]}>Action</Text>
         </View>
 
-        {/* Data Rows */}
         {entries.length ? (
           entries.map((entry, idx) => (
             <View
@@ -72,42 +71,75 @@ export function EntriesTable({
                 </Text>
               </View>
 
-              <Text style={[styles.td, styles.colMobile]} numberOfLines={1}>
+              <Text style={[styles.td, styles.colNumber]} numberOfLines={1}>
                 {entry.mobile}
               </Text>
 
-              <View style={[styles.colGate, styles.gateCell]}>
-                <Icon name="pin" size={13} color={colors.purple} />
-                <Text style={styles.gateText} numberOfLines={1}>
-                  {entry.gateName}
-                </Text>
-              </View>
+              <Text style={[styles.td, styles.colLocation]} numberOfLines={1}>
+                {entry.details?.Location || '—'}
+              </Text>
 
-              {showDate ? (
-                <Text style={[styles.td, styles.colDate]} numberOfLines={1}>
-                  {entry.entryDate}
-                </Text>
-              ) : null}
+              <Text style={[styles.td, styles.colReason]} numberOfLines={1}>
+                {entry.details?.['Reason to Enter'] || '—'}
+              </Text>
 
-              {customCols.map((col) => (
-                <Text key={col} style={[styles.td, styles.colCustom]} numberOfLines={1}>
-                  {entry.details?.[col] || '—'}
-                </Text>
-              ))}
+              <Text style={[styles.td, styles.colRoom]} numberOfLines={1}>
+                {entry.details?.['Room Number / House Number'] || '—'}
+              </Text>
+
+              <Text style={[styles.td, styles.colDate]} numberOfLines={1}>
+                {entry.entryDate}
+              </Text>
 
               <Text style={[styles.td, styles.colTime]} numberOfLines={1}>
                 {entry.entryTime}
               </Text>
 
-              <View style={styles.colExit}>
-                {entry.exitTime ? (
-                  <Text style={styles.td} numberOfLines={1}>
-                    {entry.exitTime}
+              {optionalCols.map((col) => {
+                const val = entry.details?.[col] ?? '';
+                if (col === 'Face Photo' || col === 'Vehicle Photo') {
+                  return (
+                    <View key={col} style={styles.colOpt}>
+                      {val.startsWith('data:') || val.startsWith('file:') ? (
+                        <Image source={{ uri: val }} style={styles.photoThumb} resizeMode="cover" />
+                      ) : (
+                        <Text style={styles.td}>—</Text>
+                      )}
+                    </View>
+                  );
+                }
+                if (col === 'Signature') {
+                  return (
+                    <View key={col} style={styles.colOpt}>
+                      {val ? <SignaturePreview value={val} width={88} height={32} /> : <Text style={styles.td}>—</Text>}
+                    </View>
+                  );
+                }
+                if (col === 'Biometric') {
+                  return (
+                    <View key={col} style={styles.colOpt}>
+                      {val ? <Pill label="Verified" tone="green" /> : <Text style={styles.td}>—</Text>}
+                    </View>
+                  );
+                }
+                return (
+                  <Text key={col} style={[styles.td, styles.colOpt]} numberOfLines={1}>
+                    {val || '—'}
                   </Text>
-                ) : (
-                  <Pill label="Inside" tone="green" />
-                )}
-              </View>
+                );
+              })}
+
+              {showExit ? (
+                <View style={styles.colExit}>
+                  {entry.exitTime ? (
+                    <Text style={styles.td} numberOfLines={1}>
+                      {entry.exitTime}
+                    </Text>
+                  ) : (
+                    <Pill label="Inside" tone="green" />
+                  )}
+                </View>
+              ) : null}
 
               <View style={styles.colAction}>
                 <Button title="View" variant="secondary" small onPress={() => onView(entry)} />
@@ -149,7 +181,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: 12,
-    paddingVertical: 11,
+    paddingVertical: 10,
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
     backgroundColor: colors.surface,
@@ -173,39 +205,17 @@ const styles = StyleSheet.create({
     color: colors.subtle,
     fontWeight: '700',
   },
-  colIndex: {
-    width: 42,
-  },
-  colName: {
-    width: 175,
-    flexGrow: 1,
-    paddingRight: 10,
-  },
-  colMobile: {
-    width: 132,
-  },
-  colGate: {
-    width: 116,
-    paddingRight: 10,
-  },
-  colDate: {
-    width: 108,
-  },
-  colCustom: {
-    width: 136,
-  },
-  colTime: {
-    width: 102,
-  },
-  colExit: {
-    width: 108,
-    paddingRight: 10,
-    justifyContent: 'center',
-  },
-  colAction: {
-    width: 82,
-    alignItems: 'flex-start',
-  },
+  colIndex: { width: 40 },
+  colName: { width: 164, paddingRight: 10 },
+  colNumber: { width: 120 },
+  colLocation: { width: 132 },
+  colReason: { width: 136 },
+  colRoom: { width: 132 },
+  colDate: { width: 102 },
+  colTime: { width: 92 },
+  colOpt: { width: 124, paddingRight: 10, justifyContent: 'center' },
+  colExit: { width: 100, paddingRight: 10, justifyContent: 'center' },
+  colAction: { width: 78, alignItems: 'flex-start' },
   nameCell: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -231,16 +241,11 @@ const styles = StyleSheet.create({
     color: colors.navy,
     flexShrink: 1,
   },
-  gateCell: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
-  },
-  gateText: {
-    fontSize: 12.5,
-    color: '#5b4db1',
-    fontWeight: '600',
-    flexShrink: 1,
+  photoThumb: {
+    width: 48,
+    height: 34,
+    borderRadius: 6,
+    backgroundColor: '#eee',
   },
   emptyWrap: {
     paddingVertical: 10,

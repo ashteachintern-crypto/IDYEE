@@ -38,7 +38,7 @@ async function main() {
       organizationId: org.id,
       name: 'Gate 1',
       exitEnabled: true,
-      fields: ['Mobile No.', 'Company Name'],
+      fields: ['Vehicle Number'],
       customFields: [],
     },
   });
@@ -50,7 +50,7 @@ async function main() {
       organizationId: org.id,
       name: 'Gate 2',
       exitEnabled: false,
-      fields: ['Mobile No.'],
+      fields: [],
       customFields: [],
     },
   });
@@ -92,7 +92,12 @@ async function main() {
           entryTime: '10:30 AM',
           exitTime: '11:20 AM',
           exitedAt: new Date(),
-          details: { 'Company Name': 'Sunrise' },
+          details: {
+            Location: 'Goregaon East',
+            'Reason to Enter': 'Delivery',
+            'Room Number / House Number': 'A-204',
+            'Vehicle Number': 'MH-02-AB-1234',
+          },
         },
         {
           organizationId: org.id,
@@ -104,7 +109,11 @@ async function main() {
           entryDate: todayIso(),
           entryTime: '09:45 AM',
           exitTime: null,
-          details: {},
+          details: {
+            Location: 'Malad West',
+            'Reason to Enter': 'Guest Visit',
+            'Room Number / House Number': 'B-102',
+          },
         },
       ],
     });

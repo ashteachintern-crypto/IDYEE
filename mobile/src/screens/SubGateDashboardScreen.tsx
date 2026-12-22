@@ -17,6 +17,7 @@ import {
 } from '../components/UI';
 import { ManualEntryModal, GateTableModal } from './AdminDashboardScreen';
 import { EntriesTable } from '../components/EntriesTable';
+import { EntryMediaBadges } from '../components/CaptureModals';
 
 export function SubGateDashboardScreen() {
   const {
@@ -119,6 +120,7 @@ export function SubGateDashboardScreen() {
             <EntriesTable
               entries={rows}
               extraColumns={gate?.fields ?? []}
+              showExit={Boolean(gate?.exitEnabled)}
               onView={setViewEntry}
               emptyText="No entries for this gate yet."
             />
@@ -141,9 +143,19 @@ export function SubGateDashboardScreen() {
         {viewEntry ? (
           <View style={{ gap: 8 }}>
             <Text style={styles.entryName}>{viewEntry.name}</Text>
-            <Text style={styles.line}>Mobile: {viewEntry.mobile}</Text>
-            <Text style={styles.line}>Entry Time: {viewEntry.entryTime}</Text>
-            <Text style={styles.line}>Exit Time: {viewEntry.exitTime || 'Still inside'}</Text>
+            <Text style={styles.line}>Number: {viewEntry.mobile}</Text>
+            <Text style={styles.line}>Location: {viewEntry.details?.Location || '—'}</Text>
+            <Text style={styles.line}>Reason to Enter: {viewEntry.details?.['Reason to Enter'] || '—'}</Text>
+            <Text style={styles.line}>
+              Room Number / House Number: {viewEntry.details?.['Room Number / House Number'] || '—'}
+            </Text>
+            <Text style={styles.line}>Date: {viewEntry.entryDate}</Text>
+            <Text style={styles.line}>Time: {viewEntry.entryTime}</Text>
+            <Text style={styles.line}>Exit: {viewEntry.exitTime || 'Still inside'}</Text>
+            {viewEntry.details?.['Vehicle Number'] ? (
+              <Text style={styles.line}>Vehicle Number: {viewEntry.details['Vehicle Number']}</Text>
+            ) : null}
+            <EntryMediaBadges details={viewEntry.details} />
             <View style={styles.btnRow}>
               {!viewEntry.exitTime ? (
                 <Button

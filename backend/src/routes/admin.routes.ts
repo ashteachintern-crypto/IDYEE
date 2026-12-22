@@ -183,29 +183,43 @@ adminRouter.get('/reports/export', async (req, res) => {
     orderBy: { enteredAt: 'asc' },
   });
 
-  const detailKeys = Array.from(
-    new Set(
-      entries.flatMap((entry) => {
-        const d = entry.details;
-        return d && typeof d === 'object' && !Array.isArray(d) ? Object.keys(d) : [];
-      }),
-    ),
-  );
-
-  const headers = ['Name', 'Mobile', 'Gate', 'Date', 'Entry Time', 'Exit Time', ...detailKeys];
-  const rows = entries.map((entry) => {
+  const fixedDetailKeys = ['Location', 'Reason to Enter', 'Room Number / House Number'];
+  const optionalKeys = ['Biometric', 'Face Photo', 'Signature', 'Vehicle Number', 'Vehicle Photo'];
+  const headers = [
+    '#',
+    'Name',
+    'Number',
+    'Location',
+    'Reason to Enter',
+    'Room Number / House Number',
+    'Date',
+    'Time',
+    'Exit Time',
+    'Gate',
+    ...optionalKeys,
+  ];
+  const rows = entries.map((entry, idx) => {
     const details =
       entry.details && typeof entry.details === 'object' && !Array.isArray(entry.details)
         ? (entry.details as Record<string, unknown>)
         : {};
+    const formatOpt = (k: string) => {
+      const val = String(details[k] ?? '');
+      if (!val) return '';
+      if (k === 'Face Photo' || k === 'Vehicle Photo') return val.startsWith('data:') ? 'Captured' : val;
+      if (k === 'Signature') return val.startsWith('sig:') ? 'Signed' : val;
+      return val;
+    };
     return [
+      idx + 1,
       entry.name,
       entry.mobile,
-      entry.gateName,
+      ...fixedDetailKeys.map((k) => String(details[k] ?? '')),
       entry.entryDate,
       entry.entryTime,
       entry.exitTime ?? '',
-      ...detailKeys.map((k) => details[k] ?? ''),
+      entry.gateName,
+      ...optionalKeys.map(formatOpt),
     ];
   });
 

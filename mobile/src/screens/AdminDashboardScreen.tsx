@@ -10,9 +10,16 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
-import { colors, PREDEFINED_GATE_FIELDS, todayIso } from '../theme';
+import { colors, FIXED_TABLE_COLUMNS, OPTIONAL_GATE_FIELDS, todayIso } from '../theme';
 import type { EntryRecord, Gate } from '../types';
 import { Icon } from '../components/Icon';
+import {
+  CameraCaptureModal,
+  CaptureActionField,
+  EntryMediaBadges,
+  SignaturePadModal,
+  verifyBiometricIdentity,
+} from '../components/CaptureModals';
 import {
   Button,
   Card,
@@ -39,16 +46,13 @@ export function GateTableModal({
 }) {
   const { updateGateTable, toast } = useApp();
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
-  const [customFields, setCustomFields] = useState<string[]>([]);
   const [exitEnabled, setExitEnabled] = useState(false);
-  const [newCustom, setNewCustom] = useState('');
 
   useEffect(() => {
     if (gate) {
-      setSelectedFields([...(gate.fields || [])]);
-      setCustomFields([...(gate.customFields || [])]);
+      const allowed = new Set<string>(OPTIONAL_GATE_FIELDS);
+      setSelectedFields((gate.fields || []).filter((f) => allowed.has(f)));
       setExitEnabled(Boolean(gate.exitEnabled));
-      setNewCustom('');
     }
   }, [gate, visible]);
 
@@ -58,17 +62,9 @@ export function GateTableModal({
     setSelectedFields((prev) => (prev.includes(name) ? prev.filter((f) => f !== name) : [...prev, name]));
   };
 
-  const addCustom = () => {
-    const clean = newCustom.trim();
-    if (!clean) return;
-    if (!customFields.includes(clean)) setCustomFields((prev) => [...prev, clean]);
-    if (!selectedFields.includes(clean)) setSelectedFields((prev) => [...prev, clean]);
-    setNewCustom('');
-  };
-
   const handleSave = async () => {
     try {
-      await updateGateTable(gate.id, selectedFields, customFields, exitEnabled);
+      await updateGateTable(gate.id, selectedFields, [], exitEnabled);
       toast('Gate table settings saved');
       onClose();
     } catch (e) {
@@ -76,29 +72,43 @@ export function GateTableModal({
     }
   };
 
+  const DESCRIPTIONS: Record<string, string> = {
+    Biometric: 'Fingerprint / face unlock verification',
+    'Face Photo': 'Camera capture (front camera)',
+    Signature: 'Digital touch / mouse signature pad',
+    'Vehicle Number': 'Enter vehicle license plate',
+    'Vehicle Photo': 'Camera capture (rear camera)',
+  };
+
   return (
     <ModalSheet visible={visible} title={`Add Table • ${gate.name}`} onClose={onClose}>
-      <Text style={styles.modalHint}>Customize fields captured for visitors at this gate.</Text>
-      <View style={styles.inlineInputRow}>
-        <TextInput
-          value={newCustom}
-          onChangeText={setNewCustom}
-          placeholder="Other / Custom Field (e.g. Blood Group)"
-          placeholderTextColor={colors.subtle}
-          style={styles.inlineInput}
-        />
-        <Button title="Add" small onPress={addCustom} />
+      <Text style={styles.fieldCaption}>Fixed Table Columns (Always Included)</Text>
+      <View style={styles.chipWrap}>
+        {FIXED_TABLE_COLUMNS.map((col) => (
+          <View key={col} style={styles.fixedChip}>
+            <Icon name="check" size={12} color={colors.emeraldInk} />
+            <Text style={styles.fixedChipText}>{col}</Text>
+          </View>
+        ))}
       </View>
 
-      {[...PREDEFINED_GATE_FIELDS, ...customFields].map((field) => (
+      <Text style={[styles.fieldCaption, { marginTop: 10 }]}>Optional Gate Features</Text>
+
+      {OPTIONAL_GATE_FIELDS.map((field) => (
         <View key={field} style={styles.toggleRow}>
-          <Text style={styles.toggleLabel}>{field}</Text>
+          <View style={{ flex: 1, paddingRight: 10 }}>
+            <Text style={styles.toggleLabel}>{field}</Text>
+            <Text style={styles.toggleSub}>{DESCRIPTIONS[field]}</Text>
+          </View>
           <ToggleSwitch value={selectedFields.includes(field)} onToggle={() => toggleField(field)} />
         </View>
       ))}
 
-      <View style={[styles.toggleRow, { backgroundColor: colors.lavenderSoft, paddingHorizontal: 10, borderRadius: 10, marginTop: 8 }]}>
-        <Text style={[styles.toggleLabel, { color: colors.navy }]}>Exit Time Tracking</Text>
+      <View style={[styles.toggleRow, styles.exitHighlightRow]}>
+        <View style={{ flex: 1, paddingRight: 10 }}>
+          <Text style={[styles.toggleLabel, { color: colors.navy }]}>Exit</Text>
+          <Text style={styles.toggleSub}>Show Exit button on Individual screen when leaving</Text>
+        </View>
         <ToggleSwitch value={exitEnabled} onToggle={() => setExitEnabled((v) => !v)} />
       </View>
 
@@ -122,25 +132,51 @@ export function ManualEntryModal({
   const { recordManualEntry, toast } = useApp();
   const [name, setName] = useState('');
   const [mobile, setMobile] = useState('');
-  const [details, setDetails] = useState<Record<string, string>>({});
+  const [location, setLocation] = useState('');
+  const [reason, setReason] = useState('');
+  const [roomNo, setRoomNo] = useState('');
+  const [extras, setExtras] = useState<Record<string, string>>({});
+  const [cameraTarget, setCameraTarget] = useState<'Face Photo' | 'Vehicle Photo' | null>(null);
+  const [sigOpen, setSigOpen] = useState(false);
 
   useEffect(() => {
     if (visible) {
       setName('');
       setMobile('');
-      setDetails({});
+      setLocation('');
+      setReason('');
+      setRoomNo('');
+      setExtras({});
+      setCameraTarget(null);
+      setSigOpen(false);
     }
   }, [visible]);
 
   if (!gate) return null;
 
-  const extraFields = (gate.fields || []).filter((f) => f !== 'Camera Photo' && f !== 'Biometric' && f !== 'Mobile No.');
+  const has = (f: string) => (gate.fields || []).includes(f);
+
+  const handleBiometric = async () => {
+    const res = await verifyBiometricIdentity();
+    if (res.verified) {
+      setExtras((prev) => ({ ...prev, Biometric: res.label }));
+      toast('Biometric verified');
+    } else {
+      toast('Biometric verification cancelled');
+    }
+  };
 
   const handleSave = async () => {
     if (!name.trim() || mobile.trim().length < 6) {
-      toast('Name and mobile number are required');
+      toast('Name and number are required');
       return;
     }
+    const details: Record<string, string> = {
+      Location: location.trim(),
+      'Reason to Enter': reason.trim(),
+      'Room Number / House Number': roomNo.trim(),
+      ...extras,
+    };
     try {
       await recordManualEntry(gate.id, name.trim(), mobile.trim(), details);
       toast('Entry recorded successfully');
@@ -151,20 +187,86 @@ export function ManualEntryModal({
   };
 
   return (
-    <ModalSheet visible={visible} title={`Manual Entry • ${gate.name}`} onClose={onClose}>
-      <Field label="Full Name *" value={name} onChangeText={setName} placeholder="Visitor name" />
-      <Field label="Mobile Number *" value={mobile} onChangeText={setMobile} placeholder="Mobile number" keyboardType="phone-pad" />
-      {extraFields.map((f) => (
-        <Field
-          key={f}
-          label={f}
-          value={details[f] ?? ''}
-          onChangeText={(v) => setDetails((prev) => ({ ...prev, [f]: v }))}
-          placeholder={`Enter ${f}`}
-        />
-      ))}
-      <Button title="Submit Entry" fullWidth onPress={handleSave} style={{ marginTop: 12 }} />
-    </ModalSheet>
+    <>
+      <ModalSheet visible={visible} title={`Manual Entry • ${gate.name}`} onClose={onClose}>
+        <Field label="Name *" value={name} onChangeText={setName} placeholder="Visitor name" />
+        <Field label="Number *" value={mobile} onChangeText={setMobile} placeholder="Mobile number" keyboardType="phone-pad" />
+        <Field label="Location" value={location} onChangeText={setLocation} placeholder="e.g. Goregaon East" />
+        <Field label="Reason to Enter" value={reason} onChangeText={setReason} placeholder="e.g. Delivery, Guest Visit" />
+        <Field label="Room Number / House Number" value={roomNo} onChangeText={setRoomNo} placeholder="e.g. A-204" />
+
+        {has('Vehicle Number') ? (
+          <Field
+            label="Vehicle Number"
+            value={extras['Vehicle Number'] ?? ''}
+            onChangeText={(v) => setExtras((prev) => ({ ...prev, 'Vehicle Number': v }))}
+            placeholder="e.g. MH-02-AB-1234"
+            autoCapitalize="characters"
+          />
+        ) : null}
+
+        {has('Biometric') ? (
+          <CaptureActionField
+            label="Biometric"
+            value={extras.Biometric ?? ''}
+            icon="shield"
+            onPress={() => void handleBiometric()}
+          />
+        ) : null}
+
+        {has('Face Photo') ? (
+          <CaptureActionField
+            label="Face Photo"
+            value={extras['Face Photo'] ?? ''}
+            icon="camera"
+            onPress={() => setCameraTarget('Face Photo')}
+          />
+        ) : null}
+
+        {has('Vehicle Photo') ? (
+          <CaptureActionField
+            label="Vehicle Photo"
+            value={extras['Vehicle Photo'] ?? ''}
+            icon="camera"
+            onPress={() => setCameraTarget('Vehicle Photo')}
+          />
+        ) : null}
+
+        {has('Signature') ? (
+          <CaptureActionField
+            label="Signature"
+            value={extras.Signature ?? ''}
+            icon="edit"
+            isSignature
+            onPress={() => setSigOpen(true)}
+          />
+        ) : null}
+
+        <Button title="Submit Entry" fullWidth onPress={handleSave} style={{ marginTop: 12 }} />
+      </ModalSheet>
+
+      <CameraCaptureModal
+        visible={Boolean(cameraTarget)}
+        title={cameraTarget === 'Face Photo' ? 'Capture Face Photo' : 'Capture Vehicle Photo'}
+        facing={cameraTarget === 'Face Photo' ? 'front' : 'back'}
+        onClose={() => setCameraTarget(null)}
+        onCapture={(uri) => {
+          if (cameraTarget) {
+            setExtras((prev) => ({ ...prev, [cameraTarget]: uri }));
+            toast(`${cameraTarget} captured`);
+          }
+        }}
+      />
+
+      <SignaturePadModal
+        visible={sigOpen}
+        onClose={() => setSigOpen(false)}
+        onSave={(sig) => {
+          setExtras((prev) => ({ ...prev, Signature: sig }));
+          toast('Signature saved');
+        }}
+      />
+    </>
   );
 }
 
@@ -538,6 +640,7 @@ export function AdminDashboardScreen() {
         <EntriesTable
           entries={gateEntries.slice(0, 10)}
           extraColumns={activeGate?.fields ?? []}
+          showExit={Boolean(activeGate?.exitEnabled)}
           onView={setViewEntry}
           emptyText="No entries for this gate yet."
         />
@@ -575,16 +678,20 @@ export function AdminDashboardScreen() {
         {viewEntry ? (
           <View style={{ gap: 8 }}>
             <Text style={styles.detailName}>{viewEntry.name}</Text>
-            <Text style={styles.detailLine}>Mobile: {viewEntry.mobile}</Text>
+            <Text style={styles.detailLine}>Number: {viewEntry.mobile}</Text>
+            <Text style={styles.detailLine}>Location: {viewEntry.details?.Location || '—'}</Text>
+            <Text style={styles.detailLine}>Reason to Enter: {viewEntry.details?.['Reason to Enter'] || '—'}</Text>
+            <Text style={styles.detailLine}>
+              Room Number / House Number: {viewEntry.details?.['Room Number / House Number'] || '—'}
+            </Text>
             <Text style={styles.detailLine}>Gate: {viewEntry.gateName}</Text>
             <Text style={styles.detailLine}>Date: {viewEntry.entryDate}</Text>
-            <Text style={styles.detailLine}>Entry Time: {viewEntry.entryTime}</Text>
-            <Text style={styles.detailLine}>Exit Time: {viewEntry.exitTime || 'Still inside'}</Text>
-            {Object.entries(viewEntry.details || {}).map(([k, v]) => (
-              <Text key={k} style={styles.detailLine}>
-                {k}: {v}
-              </Text>
-            ))}
+            <Text style={styles.detailLine}>Time: {viewEntry.entryTime}</Text>
+            <Text style={styles.detailLine}>Exit: {viewEntry.exitTime || 'Still inside'}</Text>
+            {viewEntry.details?.['Vehicle Number'] ? (
+              <Text style={styles.detailLine}>Vehicle Number: {viewEntry.details['Vehicle Number']}</Text>
+            ) : null}
+            <EntryMediaBadges details={viewEntry.details} />
             <View style={styles.modalBtnRow}>
               {!viewEntry.exitTime ? (
                 <Button
@@ -830,8 +937,34 @@ const styles = StyleSheet.create({
   },
   toggleLabel: {
     fontSize: 13.5,
-    fontWeight: '600',
+    fontWeight: '700',
     color: colors.ink,
+  },
+  toggleSub: {
+    fontSize: 11.5,
+    color: colors.muted,
+    marginTop: 1,
+  },
+  exitHighlightRow: {
+    backgroundColor: colors.lavenderSoft,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    marginTop: 8,
+    borderBottomWidth: 0,
+  },
+  fixedChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: colors.emeraldSoft,
+    borderRadius: 99,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  fixedChipText: {
+    fontSize: 11.5,
+    fontWeight: '700',
+    color: colors.emeraldInk,
   },
   modalBtnRow: {
     flexDirection: 'row',

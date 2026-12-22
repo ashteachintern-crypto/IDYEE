@@ -28,16 +28,25 @@ export const colors = {
   dangerBorder: '#f3dada',
 };
 
-export const PREDEFINED_GATE_FIELDS = [
-  'Camera Photo',
-  'Biometric',
-  'Aadhaar Card',
-  'Mobile No.',
-  'Address',
-  'Company Name',
-  'Vehicle Number',
-  'Parcel ID',
+export const FIXED_TABLE_COLUMNS = [
+  'Name',
+  'Number',
+  'Location',
+  'Reason to Enter',
+  'Room Number / House Number',
+  'Date',
+  'Time',
 ] as const;
+
+export const OPTIONAL_GATE_FIELDS = [
+  'Biometric',
+  'Face Photo',
+  'Signature',
+  'Vehicle Number',
+  'Vehicle Photo',
+] as const;
+
+export type OptionalGateField = (typeof OPTIONAL_GATE_FIELDS)[number];
 
 export const ORG_TYPES = [
   'Residential Society',

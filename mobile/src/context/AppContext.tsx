@@ -116,7 +116,7 @@ interface AppContextValue {
   sendNotification: (title: string, body: string) => Promise<void>;
   exportReportCsv: (from: string, to: string, gateId: string) => Promise<string>;
   updateIndividualProfile: (name: string, mobile: string, location: string) => Promise<void>;
-  scanGateQr: (gateId: string) => Promise<{ action: 'ENTRY_RECORDED' | 'EXIT_CONFIRMATION_REQUIRED'; entry: EntryRecord; gate: { id: string; name: string; exitEnabled: boolean } }>;
+  scanGateQr: (gateId: string, details?: Record<string, string>) => Promise<{ action: 'ENTRY_RECORDED' | 'EXIT_CONFIRMATION_REQUIRED'; entry: EntryRecord; gate: { id: string; name: string; exitEnabled: boolean } }>;
   confirmIndividualExit: (entryId: string) => Promise<void>;
   lookupEventByCode: (eventCode: string) => Promise<EventItem>;
   sendEventRequest: (eventId: string, data: Record<string, string>) => Promise<void>;
@@ -911,7 +911,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const scanGateQr = useCallback(
-    async (gateId: string) => {
+    async (gateId: string, details: Record<string, string> = {}) => {
       if (mode === 'demo') {
         const db = await ensureDemo();
         const gate = db.gates.find((g) => g.id === gateId);
@@ -923,7 +923,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         if (prior && gate.exitEnabled) {
           return { action: 'EXIT_CONFIRMATION_REQUIRED' as const, entry: prior, gate };
         }
-        const entry = makeEntryNow(gate, db.individual.name, db.individual.mobile, {});
+        const merged: Record<string, string> = {
+          Location: details.Location?.trim() || db.individual.location || '',
+          'Reason to Enter': details['Reason to Enter']?.trim() || '',
+          'Room Number / House Number': details['Room Number / House Number']?.trim() || '',
+          ...details,
+        };
+        const entry = makeEntryNow(gate, db.individual.name, db.individual.mobile, merged);
         db.entries.push(entry);
         await saveDemoDb(db);
         syncFromDemo(db);
@@ -933,7 +939,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         action: 'ENTRY_RECORDED' | 'EXIT_CONFIRMATION_REQUIRED';
         entry: EntryRecord;
         gate: { id: string; name: string; exitEnabled: boolean };
-      }>(apiUrl, '/individual/scan-gate', { method: 'POST', token, body: { gateId } });
+      }>(apiUrl, '/individual/scan-gate', { method: 'POST', token, body: { gateId, details } });
     },
     [apiUrl, ensureDemo, mode, syncFromDemo, token],
   );

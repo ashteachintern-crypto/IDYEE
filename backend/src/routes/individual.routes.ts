@@ -17,6 +17,7 @@ const updateProfileSchema = z.object({
 
 const scanGateSchema = z.object({
   gateId: z.string().trim().min(1),
+  details: z.record(z.string(), z.string()).optional().default({}),
 });
 
 const scanEventSchema = z.object({
@@ -66,6 +67,8 @@ individualRouter.get('/available-gates', async (_req, res) => {
       id: true,
       name: true,
       exitEnabled: true,
+      fields: true,
+      customFields: true,
       organization: { select: { id: true, org: true } },
     },
     orderBy: { name: 'asc' },
@@ -93,7 +96,7 @@ individualRouter.get('/available-events', async (_req, res) => {
 });
 
 individualRouter.post('/scan-gate', async (req, res) => {
-  const { gateId } = scanGateSchema.parse(req.body);
+  const { gateId, details } = scanGateSchema.parse(req.body);
   const user = await prisma.individualUser.findUnique({ where: { id: req.auth!.sub } });
   if (!user) throw new HttpError(404, 'User not found');
 
@@ -120,6 +123,13 @@ individualRouter.post('/scan-gate', async (req, res) => {
     return;
   }
 
+  const mergedDetails: Record<string, string> = {
+    Location: details.Location?.trim() || user.location || '',
+    'Reason to Enter': details['Reason to Enter']?.trim() || '',
+    'Room Number / House Number': details['Room Number / House Number']?.trim() || '',
+    ...details,
+  };
+
   const entry = await prisma.entry.create({
     data: {
       organizationId: gate.organizationId,
@@ -130,7 +140,7 @@ individualRouter.post('/scan-gate', async (req, res) => {
       mobile: user.mobile,
       entryDate: today,
       entryTime: formatTimeNow(),
-      details: {},
+      details: mergedDetails,
     },
   });
 

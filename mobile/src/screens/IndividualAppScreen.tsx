@@ -7,6 +7,12 @@ import { cardShadow, colors } from '../theme';
 import type { EntryRecord, EventItem, Gate, IndividualPassSummary } from '../types';
 import { BrandLockup, Icon, type IconName } from '../components/Icon';
 import { Button, Card, EmptyState, Field, ModalSheet, NoticeBox, Pill } from '../components/UI';
+import {
+  CameraCaptureModal,
+  CaptureActionField,
+  SignaturePadModal,
+  verifyBiometricIdentity,
+} from '../components/CaptureModals';
 
 const MORE_ITEMS = [
   'Chat with Support',
@@ -70,6 +76,16 @@ export function IndividualAppScreen() {
   const [exitConfirm, setExitConfirm] = useState<{ entry: EntryRecord; gateName: string } | null>(null);
   const [eventScanResult, setEventScanResult] = useState<{ verified: boolean; participantName?: string; eventName?: string; message: string } | null>(null);
 
+  // Gate Check-In Form (Fixed fields + enabled optional gate features)
+  const [checkInGate, setCheckInGate] = useState<Gate | null>(null);
+  const [checkInLocation, setCheckInLocation] = useState('');
+  const [checkInReason, setCheckInReason] = useState('');
+  const [checkInRoom, setCheckInRoom] = useState('');
+  const [checkInExtras, setCheckInExtras] = useState<Record<string, string>>({});
+  const [checkInCamera, setCheckInCamera] = useState<'Face Photo' | 'Vehicle Photo' | null>(null);
+  const [checkInSigOpen, setCheckInSigOpen] = useState(false);
+  const [checkInBusy, setCheckInBusy] = useState(false);
+
   const [passModalOpen, setPassModalOpen] = useState(false);
   const [passCode, setPassCode] = useState('');
   const [loadedEvent, setLoadedEvent] = useState<EventItem | null>(null);
@@ -87,18 +103,29 @@ export function IndividualAppScreen() {
   const loadActivity = useCallback(
     async (scope: 'all' | 'today' = activityScope) => {
       try {
-        const list = await refreshIndividualActivity(scope);
+        const [list, gList] = await Promise.all([
+          refreshIndividualActivity(scope),
+          loadAvailableGatesForScanner().catch(() => [] as Gate[]),
+        ]);
         setActivity(list);
+        if (gList.length) setAvailableGates(gList);
       } catch (e) {
         toast(e instanceof Error ? e.message : 'Unable to load activity');
       }
     },
-    [activityScope, refreshIndividualActivity, toast],
+    [activityScope, loadAvailableGatesForScanner, refreshIndividualActivity, toast],
   );
 
   useEffect(() => {
     void loadActivity(activityScope);
   }, [activityScope, loadActivity]);
+
+  const isExitEnabledGate = useCallback(
+    (gateId: string) => availableGates.find((g) => g.id === gateId)?.exitEnabled ?? false,
+    [availableGates],
+  );
+
+  const activeExitEntry = activity.find((e) => !e.exitTime && isExitEnabledGate(e.gateId)) ?? null;
 
   const openScanner = async () => {
     setScannedLock(false);
@@ -130,17 +157,70 @@ export function IndividualAppScreen() {
 
   const handleGateScanById = async (gateId: string) => {
     try {
-      const res = await scanGateQr(gateId);
+      let gList = availableGates;
+      if (!gList.length) {
+        gList = await loadAvailableGatesForScanner();
+        setAvailableGates(gList);
+      }
+      const gate = gList.find((g) => g.id === gateId);
       setScanModalOpen(false);
+      if (!gate) {
+        toast('Gate QR not recognized');
+        return;
+      }
+
+      // If an open entry already exists at an exit-enabled gate, prompt exit directly
+      const openPrior = activity.find((e) => e.gateId === gate.id && !e.exitTime);
+      if (openPrior && gate.exitEnabled) {
+        setExitConfirm({ entry: openPrior, gateName: gate.name });
+        return;
+      }
+
+      setCheckInGate(gate);
+      setCheckInLocation(individual?.location ?? '');
+      setCheckInReason('');
+      setCheckInRoom('');
+      setCheckInExtras({});
+      setCheckInCamera(null);
+      setCheckInSigOpen(false);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Scan failed');
+    }
+  };
+
+  const handleSubmitCheckIn = async () => {
+    if (!checkInGate) return;
+    setCheckInBusy(true);
+    try {
+      const details: Record<string, string> = {
+        Location: checkInLocation.trim() || individual?.location || '',
+        'Reason to Enter': checkInReason.trim(),
+        'Room Number / House Number': checkInRoom.trim(),
+        ...checkInExtras,
+      };
+      const res = await scanGateQr(checkInGate.id, details);
+      setCheckInGate(null);
       if (res.action === 'EXIT_CONFIRMATION_REQUIRED') {
         setExitConfirm({ entry: res.entry, gateName: res.gate.name });
       } else {
         toast(`Entry recorded at ${res.gate.name}`);
-        setMobileTab('Activity');
+        setMobileTab('Home');
         await loadActivity(activityScope);
       }
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Scan failed');
+      toast(e instanceof Error ? e.message : 'Unable to record entry');
+    } finally {
+      setCheckInBusy(false);
+    }
+  };
+
+  const handleCheckInBiometric = async () => {
+    const res = await verifyBiometricIdentity();
+    if (res.verified) {
+      setCheckInExtras((prev) => ({ ...prev, Biometric: res.label }));
+      toast('Biometric verified');
+    } else {
+      toast('Biometric verification cancelled');
     }
   };
 
@@ -230,6 +310,24 @@ export function IndividualAppScreen() {
                 <Text style={styles.sectionHint}>Everything you need</Text>
               </View>
 
+              {activeExitEntry ? (
+                <View style={styles.activeExitCard}>
+                  <View style={{ flex: 1 }}>
+                    <Pill label="CURRENTLY INSIDE" tone="green" />
+                    <Text style={styles.activeExitTitle}>{activeExitEntry.gateName}</Text>
+                    <Text style={styles.activitySub}>
+                      Entered {activeExitEntry.entryDate} • {activeExitEntry.entryTime}
+                    </Text>
+                  </View>
+                  <Button
+                    title="Exit"
+                    variant="green"
+                    icon="logout"
+                    onPress={() => setExitConfirm({ entry: activeExitEntry, gateName: activeExitEntry.gateName })}
+                  />
+                </View>
+              ) : null}
+
               <View style={styles.quickGrid}>
                 <Pressable onPress={openScanner} style={styles.quickBtn}>
                   <View style={[styles.quickIcon, { backgroundColor: colors.lavender }]}>
@@ -306,21 +404,40 @@ export function IndividualAppScreen() {
               </View>
 
               {activity.length ? (
-                activity.map((e) => (
-                  <View key={e.id} style={styles.activityCard}>
-                    <View style={styles.activityIcon}>
-                      <Icon name={e.exitTime ? 'logout' : 'login'} size={17} color={colors.emeraldInk} />
+                activity.map((e) => {
+                  const canExit = !e.exitTime && isExitEnabledGate(e.gateId);
+                  return (
+                    <View key={e.id} style={styles.activityCard}>
+                      <View style={styles.activityIcon}>
+                        <Icon name={e.exitTime ? 'logout' : 'login'} size={17} color={colors.emeraldInk} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.activityTitle}>{e.gateName}</Text>
+                        <Text style={styles.activitySub}>
+                          {e.entryDate} · Time {e.entryTime}
+                          {e.exitTime ? ` · Exit ${e.exitTime}` : ''}
+                        </Text>
+                        {e.details?.['Reason to Enter'] || e.details?.['Room Number / House Number'] ? (
+                          <Text style={styles.activitySub} numberOfLines={1}>
+                            {[e.details['Reason to Enter'], e.details['Room Number / House Number']].filter(Boolean).join(' • ')}
+                          </Text>
+                        ) : null}
+                      </View>
+                      <View style={{ alignItems: 'flex-end', gap: 5 }}>
+                        <Pill label={e.exitTime ? 'Exited' : 'Inside'} tone={e.exitTime ? 'gray' : 'green'} />
+                        {canExit ? (
+                          <Button
+                            title="Exit"
+                            variant="green"
+                            small
+                            icon="logout"
+                            onPress={() => setExitConfirm({ entry: e, gateName: e.gateName })}
+                          />
+                        ) : null}
+                      </View>
                     </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.activityTitle}>{e.gateName}</Text>
-                      <Text style={styles.activitySub}>
-                        {e.entryDate} · Entry {e.entryTime}
-                        {e.exitTime ? ` · Exit ${e.exitTime}` : ''}
-                      </Text>
-                    </View>
-                    <Pill label={e.exitTime ? 'Exited' : 'Inside'} tone={e.exitTime ? 'gray' : 'green'} />
-                  </View>
-                ))
+                  );
+                })
               ) : (
                 <EmptyState text={activityScope === 'today' ? 'No gate entries recorded today.' : 'Your gate activity will appear here.'} />
               )}
@@ -510,6 +627,101 @@ export function IndividualAppScreen() {
           onPress={() => void handleEventScan({ eventId: selectedScanEventId })}
         />
       </ModalSheet>
+
+      {/* Gate Check-In Form (Fixed fields + enabled optional features) */}
+      <ModalSheet
+        visible={Boolean(checkInGate)}
+        title={checkInGate ? `Check In • ${checkInGate.name}` : 'Check In'}
+        onClose={() => setCheckInGate(null)}
+      >
+        {checkInGate ? (
+          <>
+            <Field label="Name" value={individual?.name ?? ''} onChangeText={() => {}} editable={false} />
+            <Field label="Number" value={individual?.mobile ?? ''} onChangeText={() => {}} editable={false} />
+            <Field label="Location" value={checkInLocation} onChangeText={setCheckInLocation} placeholder="Your city / area" />
+            <Field label="Reason to Enter" value={checkInReason} onChangeText={setCheckInReason} placeholder="e.g. Delivery, Guest Visit" />
+            <Field label="Room Number / House Number" value={checkInRoom} onChangeText={setCheckInRoom} placeholder="e.g. A-204" />
+
+            {(checkInGate.fields || []).includes('Vehicle Number') ? (
+              <Field
+                label="Vehicle Number"
+                value={checkInExtras['Vehicle Number'] ?? ''}
+                onChangeText={(v) => setCheckInExtras((prev) => ({ ...prev, 'Vehicle Number': v }))}
+                placeholder="e.g. MH-02-AB-1234"
+                autoCapitalize="characters"
+              />
+            ) : null}
+
+            {(checkInGate.fields || []).includes('Biometric') ? (
+              <CaptureActionField
+                label="Biometric"
+                value={checkInExtras.Biometric ?? ''}
+                icon="shield"
+                onPress={() => void handleCheckInBiometric()}
+              />
+            ) : null}
+
+            {(checkInGate.fields || []).includes('Face Photo') ? (
+              <CaptureActionField
+                label="Face Photo"
+                value={checkInExtras['Face Photo'] ?? ''}
+                icon="camera"
+                onPress={() => setCheckInCamera('Face Photo')}
+              />
+            ) : null}
+
+            {(checkInGate.fields || []).includes('Vehicle Photo') ? (
+              <CaptureActionField
+                label="Vehicle Photo"
+                value={checkInExtras['Vehicle Photo'] ?? ''}
+                icon="camera"
+                onPress={() => setCheckInCamera('Vehicle Photo')}
+              />
+            ) : null}
+
+            {(checkInGate.fields || []).includes('Signature') ? (
+              <CaptureActionField
+                label="Signature"
+                value={checkInExtras.Signature ?? ''}
+                icon="edit"
+                isSignature
+                onPress={() => setCheckInSigOpen(true)}
+              />
+            ) : null}
+
+            <Button
+              title="Submit Entry"
+              variant="green"
+              fullWidth
+              loading={checkInBusy}
+              onPress={() => void handleSubmitCheckIn()}
+              style={{ marginTop: 12 }}
+            />
+          </>
+        ) : null}
+      </ModalSheet>
+
+      <CameraCaptureModal
+        visible={Boolean(checkInCamera)}
+        title={checkInCamera === 'Face Photo' ? 'Capture Face Photo' : 'Capture Vehicle Photo'}
+        facing={checkInCamera === 'Face Photo' ? 'front' : 'back'}
+        onClose={() => setCheckInCamera(null)}
+        onCapture={(uri) => {
+          if (checkInCamera) {
+            setCheckInExtras((prev) => ({ ...prev, [checkInCamera]: uri }));
+            toast(`${checkInCamera} captured`);
+          }
+        }}
+      />
+
+      <SignaturePadModal
+        visible={checkInSigOpen}
+        onClose={() => setCheckInSigOpen(false)}
+        onSave={(sig) => {
+          setCheckInExtras((prev) => ({ ...prev, Signature: sig }));
+          toast('Signature saved');
+        }}
+      />
 
       {/* Exit Confirmation */}
       <ModalSheet visible={Boolean(exitConfirm)} title="Exit Confirmation" onClose={() => setExitConfirm(null)}>
@@ -978,5 +1190,23 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     marginBottom: 12,
     backgroundColor: '#111',
+  },
+  activeExitCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#ecfdf5',
+    borderWidth: 1,
+    borderColor: '#a7f3d0',
+    borderRadius: 16,
+    padding: 14,
+    marginBottom: 12,
+    ...cardShadow,
+  },
+  activeExitTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.navy,
+    marginTop: 6,
   },
 });
