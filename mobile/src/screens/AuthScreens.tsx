@@ -656,6 +656,7 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
   },
   welcomeLayout: {
+    flexDirection: 'column-reverse',
     gap: 24,
   },
   welcomeWide: {
