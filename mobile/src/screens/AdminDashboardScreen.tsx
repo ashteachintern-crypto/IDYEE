@@ -355,7 +355,6 @@ export function AdminDashboardScreen() {
   } = useApp();
 
   const [gateSearch, setGateSearch] = useState('');
-  const [liveUpdate, setLiveUpdate] = useState(false);
   const [addGateOpen, setAddGateOpen] = useState(false);
   const [newGateName, setNewGateName] = useState('');
   const [tableOpen, setTableOpen] = useState(false);
@@ -372,14 +371,6 @@ export function AdminDashboardScreen() {
   useEffect(() => {
     void refreshDashboard().catch((e) => toast(e instanceof Error ? e.message : 'Unable to refresh dashboard'));
   }, [refreshDashboard, toast]);
-
-  useEffect(() => {
-    if (!liveUpdate) return;
-    const id = setInterval(() => {
-      void refreshDashboard().catch(() => {});
-    }, 8000);
-    return () => clearInterval(id);
-  }, [liveUpdate, refreshDashboard]);
 
   const activeGate = gates.find((g) => g.id === selectedGateId) ?? gates[0] ?? null;
   const filteredGates = gates.filter((g) => g.name.toLowerCase().includes(gateSearch.trim().toLowerCase()));
@@ -619,17 +610,6 @@ export function AdminDashboardScreen() {
           title={`Recent entries${activeGate ? ` • ${activeGate.name}` : ''}`}
         />
         <View style={styles.entryToolbar}>
-          <View style={styles.liveToggleWrap}>
-            <Text style={styles.liveLabel}>Live update</Text>
-            <ToggleSwitch
-              value={liveUpdate}
-              onToggle={() => {
-                const next = !liveUpdate;
-                setLiveUpdate(next);
-                toast(next ? 'Live Update enabled (polling every 8s)' : 'Live Update disabled');
-              }}
-            />
-          </View>
           <View style={styles.actionRow}>
             <Button title="Filter" icon="filter" variant="secondary" small onPress={() => setFilterOpen(true)} />
             <Button title="Add Table" icon="table" variant="secondary" small onPress={() => setTableOpen(true)} />
