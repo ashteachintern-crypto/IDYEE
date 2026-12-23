@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { colors } from '../theme';
 import { Icon } from './Icon';
 import { Button, Pill } from './UI';
@@ -23,6 +23,8 @@ export function PhoneOtpVerification({
   onVerifyOtp,
   onToast,
 }: PhoneOtpVerificationProps) {
+  const { width } = useWindowDimensions();
+  const isNarrow = width < 430;
   const [sent, setSent] = useState(false);
   const [code, setCode] = useState('');
   const [inAppSmsCode, setInAppSmsCode] = useState<string | null>(null);
@@ -126,8 +128,8 @@ export function PhoneOtpVerification({
       </View>
 
       {inAppSmsCode ? (
-        <View style={styles.smsBanner}>
-          <View style={{ flex: 1 }}>
+        <View style={[styles.smsBanner, isNarrow ? styles.smsBannerCompact : null]}>
+          <View style={styles.smsContent}>
             <Text style={styles.smsTitle}>IDYEE SMS • Free In-App OTP</Text>
             <Text style={styles.smsBody}>
               Your verification code is <Text style={styles.smsCode}>{inAppSmsCode}</Text> (valid 5 min)
@@ -135,7 +137,7 @@ export function PhoneOtpVerification({
           </View>
           <Pressable
             onPress={() => setCode(inAppSmsCode)}
-            style={styles.autofillBtn}
+            style={[styles.autofillBtn, isNarrow ? styles.autofillBtnCompact : null]}
           >
             <Text style={styles.autofillText}>Auto-fill</Text>
           </Pressable>
@@ -143,7 +145,7 @@ export function PhoneOtpVerification({
       ) : null}
 
       {sent ? (
-        <View style={styles.otpRow}>
+        <View style={[styles.otpRow, isNarrow ? styles.otpRowCompact : null]}>
           <TextInput
             value={code}
             onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
@@ -151,13 +153,14 @@ export function PhoneOtpVerification({
             placeholderTextColor={colors.subtle}
             keyboardType="number-pad"
             maxLength={6}
-            style={styles.otpInput}
+            style={[styles.otpInput, isNarrow ? styles.otpInputCompact : null]}
           />
           <Button
             title="Verify OTP"
             variant="green"
-            small
+            small={!isNarrow}
             icon="check"
+            fullWidth={isNarrow}
             loading={verifying}
             disabled={code.length !== 6}
             onPress={() => void handleVerify()}
@@ -174,13 +177,15 @@ export function PhoneOtpVerification({
 
 const styles = StyleSheet.create({
   wrap: {
+    width: '100%',
     borderWidth: 1,
     borderColor: colors.lavenderBorder,
     backgroundColor: colors.lavenderSoft,
     borderRadius: 14,
     padding: 12,
     marginVertical: 6,
-    gap: 8,
+    gap: 10,
+    overflow: 'hidden',
   },
   headerRow: {
     flexDirection: 'row',
@@ -193,11 +198,13 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
+    flexShrink: 1,
   },
   label: {
     fontSize: 12.5,
     fontWeight: '700',
     color: colors.navy,
+    flexShrink: 1,
   },
   smsBanner: {
     flexDirection: 'row',
@@ -207,6 +214,16 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
+    width: '100%',
+  },
+  smsBannerCompact: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 8,
+  },
+  smsContent: {
+    flex: 1,
+    minWidth: 0,
   },
   smsTitle: {
     fontSize: 10,
@@ -218,6 +235,7 @@ const styles = StyleSheet.create({
     fontSize: 12.5,
     color: colors.white,
     marginTop: 2,
+    lineHeight: 18,
   },
   smsCode: {
     fontSize: 14.5,
@@ -228,33 +246,53 @@ const styles = StyleSheet.create({
   autofillBtn: {
     backgroundColor: 'rgba(255,255,255,0.16)',
     borderRadius: 8,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.28)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  autofillBtnCompact: {
+    width: '100%',
   },
   autofillText: {
     color: colors.white,
-    fontSize: 11.5,
+    fontSize: 12,
     fontWeight: '700',
   },
   otpRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    width: '100%',
+  },
+  otpRowCompact: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+    gap: 10,
   },
   otpInput: {
     flex: 1,
+    minWidth: 0,
     borderWidth: 1,
     borderColor: colors.inputBorder,
     borderRadius: 10,
     backgroundColor: colors.surface,
     paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingVertical: 10,
     fontSize: 15,
     fontWeight: '700',
     letterSpacing: 3,
     color: colors.navy,
+  },
+  otpInputCompact: {
+    flex: 0,
+    width: '100%',
+    textAlign: 'center',
+    fontSize: 17,
+    letterSpacing: 6,
+    paddingVertical: 12,
   },
   hint: {
     fontSize: 11.5,
@@ -262,6 +300,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
   },
   verifiedBar: {
+    width: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
@@ -280,10 +319,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 6,
     flex: 1,
+    minWidth: 0,
   },
   verifiedText: {
     fontSize: 12,
     fontWeight: '700',
     color: colors.emeraldInk,
+    flexShrink: 1,
   },
 });
