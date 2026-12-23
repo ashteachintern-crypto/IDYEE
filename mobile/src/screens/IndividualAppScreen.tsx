@@ -112,7 +112,6 @@ export function IndividualAppScreen() {
 
   const [infoModal, setInfoModal] = useState<string | null>(null);
   const [issueMsg, setIssueMsg] = useState('');
-  const [subModalOpen, setSubModalOpen] = useState(false);
 
   const loadActivity = useCallback(
     async (scope: 'all' | 'today' = activityScope) => {
@@ -395,12 +394,6 @@ export function IndividualAppScreen() {
                     <Icon name="clock" size={19} color={colors.amberInk} />
                   </View>
                   <Text style={styles.quickText}>My entries</Text>
-                </Pressable>
-                <Pressable onPress={() => setSubModalOpen(true)} style={styles.quickBtn}>
-                  <View style={[styles.quickIcon, { backgroundColor: colors.roseSoft }]}>
-                    <Icon name="crown" size={19} color={colors.rose} />
-                  </View>
-                  <Text style={styles.quickText}>Subscription</Text>
                 </Pressable>
               </View>
 
@@ -1019,12 +1012,6 @@ export function IndividualAppScreen() {
             style={{ flex: 1 }}
           />
         </View>
-      </ModalSheet>
-
-      {/* Subscription Modal */}
-      <ModalSheet visible={subModalOpen} title="My Subscription" onClose={() => setSubModalOpen(false)}>
-        <Text style={styles.detailRow}>Individual access passes are free during launch. Paid subscription options will appear here later.</Text>
-        <Button title="Close" fullWidth onPress={() => setSubModalOpen(false)} style={{ marginTop: 12 }} />
       </ModalSheet>
 
       {/* Info / Support Modal */}
