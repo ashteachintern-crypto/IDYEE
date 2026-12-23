@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { colors } from '../theme';
@@ -47,6 +47,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const [schedBusy, setSchedBusy] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const autoOpenedForId = useRef<string | null>(null);
   const eventQrRef = useQrDownloadRef();
 
   useEffect(() => {
@@ -56,6 +57,20 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
       );
     }
   }, [selectedEventId, loadEventDetail, toast]);
+
+  useEffect(() => {
+    if (
+      selectedEventDetail &&
+      selectedEventId &&
+      selectedEventDetail.id === selectedEventId &&
+      autoOpenedForId.current !== selectedEventDetail.id
+    ) {
+      autoOpenedForId.current = selectedEventDetail.id;
+      setFieldDraft([...(selectedEventDetail.fields ?? [])]);
+      setNewField('');
+      setFieldsOpen(true);
+    }
+  }, [selectedEventDetail, selectedEventId]);
 
   const ev = selectedEventDetail;
   const pending = (ev?.requests ?? []).filter((r) => r.status === 'PENDING');
@@ -77,9 +92,20 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   };
 
   const handleAddField = () => {
-    const clean = newField.trim();
-    if (!clean) return;
-    if (!fieldDraft.includes(clean)) setFieldDraft((prev) => [...prev, clean]);
+    const items = newField
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    if (!items.length) return;
+    setFieldDraft((prev) => {
+      const next = [...prev];
+      for (const item of items) {
+        if (!next.some((f) => f.toLowerCase() === item.toLowerCase())) {
+          next.push(item);
+        }
+      }
+      return next;
+    });
     setNewField('');
   };
 
@@ -405,6 +431,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
           <TextInput
             value={newField}
             onChangeText={setNewField}
+            onSubmitEditing={handleAddField}
             placeholder="e.g. Department, Roll No."
             placeholderTextColor={colors.subtle}
             style={styles.inlineInput}
