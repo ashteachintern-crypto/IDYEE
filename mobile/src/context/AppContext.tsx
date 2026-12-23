@@ -426,8 +426,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (userId: string, password: string) => {
       if (mode === 'demo') {
         const db = await ensureDemo();
-        if (userId.trim().toUpperCase() !== db.admin.userId.toUpperCase() || password !== db.admin.password) {
-          throw new Error('Invalid Admin User ID or Password (Demo: IDY-DEMO01 / Demo@1234)');
+        const inputId = userId.trim().toUpperCase();
+        const matchesSaved = inputId === db.admin.userId.toUpperCase() && password === db.admin.password;
+        const matchesDefaultDemo = inputId === 'IDY-DEMO01' && password === 'Demo@1234';
+        if (!matchesSaved && !matchesDefaultDemo) {
+          throw new Error(`Invalid Admin User ID or Password (Demo: IDY-DEMO01 / Demo@1234${db.admin.userId !== 'IDY-DEMO01' ? ` or ${db.admin.userId}` : ''})`);
         }
         setAdmin({ ...db.admin });
         setRole('ADMIN');
@@ -437,7 +440,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       }
       const data = await apiRequest<{ token: string; admin: AdminOrg }>(apiUrl, '/auth/admin/login', {
         method: 'POST',
-        body: { userId, password },
+        body: { userId: userId.trim(), password },
       });
       setToken(data.token);
       await setStoredItem(TOKEN_KEY, data.token);
