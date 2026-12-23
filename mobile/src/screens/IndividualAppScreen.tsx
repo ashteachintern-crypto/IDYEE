@@ -569,7 +569,7 @@ export function IndividualAppScreen() {
             );
           })}
 
-          <Pressable onPress={() => void openScanner('qr')} style={styles.scanFab}>
+          <Pressable onPress={() => void openScanner('camera')} style={styles.scanFab}>
             <Icon name="scan" size={23} color={colors.white} />
           </Pressable>
 
