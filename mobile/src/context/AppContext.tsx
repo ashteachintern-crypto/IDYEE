@@ -107,11 +107,13 @@ interface AppContextValue {
 
   // Mutations
   createGate: (name: string) => Promise<Gate>;
+  deleteGate: (gateId: string) => Promise<void>;
   updateGateTable: (gateId: string, fields: string[], customFields: string[], exitEnabled: boolean) => Promise<Gate>;
   recordManualEntry: (gateId: string, name: string, mobile: string, details: Record<string, string>) => Promise<EntryRecord>;
   recordEntryExit: (entryId: string) => Promise<void>;
   saveSubAdminLogin: (kind: 'gate' | 'event', targetId: string, loginId: string, password: string) => Promise<void>;
   createEvent: (payload: { name: string; startDate: string; endDate: string; startTime: string; endTime: string }) => Promise<EventItem>;
+  deleteEvent: (eventId: string) => Promise<void>;
   saveEventFields: (eventId: string, fields: string[]) => Promise<void>;
   updateEventSchedule: (
     eventId: string,
@@ -119,6 +121,7 @@ interface AppContextValue {
   ) => Promise<void>;
   decideEventRequest: (eventId: string, requestId: string, approve: boolean) => Promise<void>;
   updateAdminProfile: (payload: Omit<AdminOrg, 'id' | 'userId' | 'plan'>) => Promise<void>;
+  deleteAccount: () => Promise<void>;
   sendNotification: (title: string, body: string) => Promise<void>;
   exportReportCsv: (from: string, to: string, gateId: string) => Promise<string>;
   updateIndividualProfile: (name: string, mobile: string, location: string) => Promise<void>;
@@ -655,6 +658,73 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     },
     [apiUrl, ensureDemo, mode, refreshDashboard, syncFromDemo, token],
   );
+
+  const deleteGate = useCallback(
+    async (gateId: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        db.gates = db.gates.filter((g) => g.id !== gateId);
+        db.entries = db.entries.filter((e) => e.gateId !== gateId);
+        db.subAdmins = db.subAdmins.filter((s) => !(s.kind === 'gate' && s.targetId === gateId));
+        await saveDemoDb(db);
+        syncFromDemo(db);
+        setSelectedGateId((prev) => (prev === gateId ? db.gates[0]?.id ?? null : prev));
+        return;
+      }
+      await apiRequest(apiUrl, `/gates/${gateId}`, { method: 'DELETE', token });
+      await refreshDashboard();
+      setSelectedGateId((prev) => (prev === gateId ? null : prev));
+    },
+    [apiUrl, ensureDemo, mode, refreshDashboard, syncFromDemo, token],
+  );
+
+  const deleteEvent = useCallback(
+    async (eventId: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        db.events = db.events.filter((ev) => ev.id !== eventId);
+        db.subAdmins = db.subAdmins.filter((s) => !(s.kind === 'event' && s.targetId === eventId));
+        await saveDemoDb(db);
+        syncFromDemo(db);
+        setSelectedEventId((prev) => (prev === eventId ? null : prev));
+        setSelectedEventDetail((prev) => (prev?.id === eventId ? null : prev));
+        return;
+      }
+      await apiRequest(apiUrl, `/events/${eventId}`, { method: 'DELETE', token });
+      await refreshDashboard();
+      setSelectedEventId((prev) => (prev === eventId ? null : prev));
+      setSelectedEventDetail((prev) => (prev?.id === eventId ? null : prev));
+    },
+    [apiUrl, ensureDemo, mode, refreshDashboard, syncFromDemo, token],
+  );
+
+  const deleteAccount = useCallback(async () => {
+    if (mode === 'demo') {
+      const db = await ensureDemo();
+      if (role === 'ADMIN') {
+        db.gates = [];
+        db.entries = [];
+        db.events = [];
+        db.subAdmins = [];
+        db.notifications = [];
+        await saveDemoDb(db);
+      } else if (role === 'INDIVIDUAL') {
+        db.entries = db.entries.filter((e) => e.mobile !== db.individual.mobile);
+        db.individual = { id: `ind_${Date.now()}`, name: '', mobile: '', location: '' };
+        await saveDemoDb(db);
+      }
+      await logout('welcome');
+      return;
+    }
+    if (role === 'ADMIN') {
+      await apiRequest(apiUrl, '/admin/account', { method: 'DELETE', token });
+    } else if (role === 'INDIVIDUAL') {
+      await apiRequest(apiUrl, '/individual/account', { method: 'DELETE', token });
+    } else {
+      throw new Error('Only Admin and Individual accounts can be deleted here');
+    }
+    await logout('welcome');
+  }, [apiUrl, ensureDemo, logout, mode, role, token]);
 
   const updateGateTable = useCallback(
     async (gateId: string, fields: string[], customFields: string[], exitEnabled: boolean) => {
@@ -1211,15 +1281,18 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         loadAvailableEventsForScanner,
         loadIndividualPasses,
         createGate,
+        deleteGate,
         updateGateTable,
         recordManualEntry,
         recordEntryExit,
         saveSubAdminLogin,
         createEvent,
+        deleteEvent,
         saveEventFields,
         updateEventSchedule,
         decideEventRequest,
         updateAdminProfile,
+        deleteAccount,
         sendNotification,
         exportReportCsv,
         updateIndividualProfile,

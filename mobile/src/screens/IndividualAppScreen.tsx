@@ -60,6 +60,7 @@ export function IndividualAppScreen() {
     sendEventRequest,
     scanEventQr,
     updateIndividualProfile,
+    deleteAccount,
     submitSupportIssue,
     logout,
     toast,
@@ -106,6 +107,8 @@ export function IndividualAppScreen() {
   const [editName, setEditName] = useState('');
   const [editMobile, setEditMobile] = useState('');
   const [editLocation, setEditLocation] = useState('');
+  const [deleteAcctOpen, setDeleteAcctOpen] = useState(false);
+  const [deleteAcctBusy, setDeleteAcctBusy] = useState(false);
 
   const [infoModal, setInfoModal] = useState<string | null>(null);
   const [issueMsg, setIssueMsg] = useState('');
@@ -525,6 +528,13 @@ export function IndividualAppScreen() {
                   variant="ghost"
                   icon="logout"
                   onPress={() => void logout('welcome')}
+                  style={{ marginTop: 8 }}
+                />
+                <Button
+                  title="Delete Account"
+                  variant="danger"
+                  icon="trash"
+                  onPress={() => setDeleteAcctOpen(true)}
                   style={{ marginTop: 8 }}
                 />
               </Card>
@@ -1006,6 +1016,34 @@ export function IndividualAppScreen() {
             toast('Profile updated');
           }}
         />
+      </ModalSheet>
+
+      {/* Delete Account Confirmation Modal */}
+      <ModalSheet visible={deleteAcctOpen} title="Delete Account" onClose={() => setDeleteAcctOpen(false)}>
+        <Text style={styles.detailRow}>
+          Are you sure you want to permanently delete your account ({individual?.name || individual?.mobile})? This cannot be undone.
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+          <Button title="Cancel" variant="secondary" onPress={() => setDeleteAcctOpen(false)} style={{ flex: 1 }} />
+          <Button
+            title="Delete Account"
+            variant="danger"
+            loading={deleteAcctBusy}
+            onPress={async () => {
+              setDeleteAcctBusy(true);
+              try {
+                await deleteAccount();
+                setDeleteAcctOpen(false);
+                toast('Account deleted');
+              } catch (e) {
+                toast(e instanceof Error ? e.message : 'Unable to delete account');
+              } finally {
+                setDeleteAcctBusy(false);
+              }
+            }}
+            style={{ flex: 1 }}
+          />
+        </View>
       </ModalSheet>
 
       {/* Subscription Modal */}

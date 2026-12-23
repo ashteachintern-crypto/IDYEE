@@ -23,6 +23,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
     loadEventDetail,
     saveEventFields,
     updateEventSchedule,
+    deleteEvent,
     decideEventRequest,
     getEventQrPayload,
     qrType,
@@ -44,6 +45,8 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const [schedStartTime, setSchedStartTime] = useState('');
   const [schedEndTime, setSchedEndTime] = useState('');
   const [schedBusy, setSchedBusy] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const eventQrRef = useQrDownloadRef();
 
   useEffect(() => {
@@ -216,7 +219,12 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                 <Text style={[styles.line, { marginTop: 8, marginBottom: 12 }]}>
                   Required ID Card Fields: {ev.fields.join(', ') || 'None yet'}
                 </Text>
-                <Button title="Create / Edit Event ID Card" icon="edit" variant="secondary" onPress={handleOpenFields} />
+                <View style={styles.actions}>
+                  <Button title="Create / Edit Event ID Card" icon="edit" variant="secondary" onPress={handleOpenFields} />
+                  {!isSubAdmin ? (
+                    <Button title="Delete Event" icon="trash" variant="danger" onPress={() => setDeleteOpen(true)} />
+                  ) : null}
+                </View>
               </Card>
 
               <Card style={isWide ? { flex: 1 } : null}>
@@ -421,6 +429,36 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
         <Button title="Save Fields" fullWidth onPress={handleSaveFields} style={{ marginTop: 12 }} />
       </ModalSheet>
 
+      {/* Delete Event Confirmation Modal */}
+      <ModalSheet visible={deleteOpen} title="Delete Event" onClose={() => setDeleteOpen(false)}>
+        <Text style={styles.line}>
+          Are you sure you want to delete <Text style={styles.bold}>{ev?.name}</Text>? All requests, participants, and scan logs will be permanently removed.
+        </Text>
+        <View style={styles.actions}>
+          <Button title="Cancel" variant="secondary" onPress={() => setDeleteOpen(false)} style={{ flex: 1 }} />
+          <Button
+            title="Delete Event"
+            variant="danger"
+            loading={deleteBusy}
+            onPress={async () => {
+              if (!ev) return;
+              setDeleteBusy(true);
+              try {
+                await deleteEvent(ev.id);
+                setDeleteOpen(false);
+                toast(`${ev.name} deleted`);
+                go('dashboard');
+              } catch (e) {
+                toast(e instanceof Error ? e.message : 'Unable to delete event');
+              } finally {
+                setDeleteBusy(false);
+              }
+            }}
+            style={{ flex: 1 }}
+          />
+        </View>
+      </ModalSheet>
+
       {/* Filter Participants Modal */}
       <ModalSheet visible={filterOpen} title="Filter Participants" onClose={() => setFilterOpen(false)}>
         {(ev?.fields ?? []).map((f) => (
@@ -551,10 +589,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: 8,
     alignItems: 'center',
+    flexWrap: 'wrap',
     marginBottom: 10,
   },
   inlineInput: {
     flex: 1,
+    minWidth: 0,
     borderWidth: 1,
     borderColor: colors.inputBorder,
     borderRadius: 12,

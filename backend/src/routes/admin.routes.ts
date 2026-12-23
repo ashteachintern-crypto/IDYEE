@@ -241,3 +241,12 @@ adminRouter.get('/reports/export', async (req, res) => {
   res.setHeader('Content-Disposition', `attachment; filename="IDYEE-Report-${from}-to-${to}.csv"`);
   res.send(csv);
 });
+
+adminRouter.delete('/account', async (req, res) => {
+  const orgId = req.auth!.orgId!;
+  const existing = await prisma.organization.findUnique({ where: { id: orgId } });
+  if (!existing) throw new HttpError(404, 'Account not found');
+
+  await prisma.organization.delete({ where: { id: orgId } });
+  res.json({ deleted: true });
+});

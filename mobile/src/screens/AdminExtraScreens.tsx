@@ -261,7 +261,9 @@ export function ReportScreen() {
 }
 
 export function ProfileScreen() {
-  const { admin, updateAdminProfile, toast } = useApp();
+  const { admin, updateAdminProfile, deleteAccount, toast } = useApp();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deleteBusy, setDeleteBusy] = useState(false);
   const [org, setOrg] = useState(admin?.org ?? '');
   const [type, setType] = useState(admin?.type ?? '');
   const [address, setAddress] = useState(admin?.address ?? '');
@@ -333,6 +335,41 @@ export function ProfileScreen() {
         <NoticeBox text="Editing requires verification of the registered phone and email in production. Current build allows saving directly." />
         <Button title="Save Changes" loading={busy} onPress={handleSave} />
       </Card>
+
+      <Card style={{ maxWidth: 720, marginTop: 16 }}>
+        <SectionHeader eyebrow="DANGER ZONE" title="Delete Account" />
+        <Text style={[styles.sub, { marginBottom: 12 }]}>
+          Permanently delete your organization account along with all gates, entries, events, and sub-admin logins. This cannot be undone.
+        </Text>
+        <Button title="Delete Account" icon="trash" variant="danger" onPress={() => setDeleteOpen(true)} />
+      </Card>
+
+      <ModalSheet visible={deleteOpen} title="Delete Account" onClose={() => setDeleteOpen(false)}>
+        <Text style={styles.detailLine}>
+          Are you sure you want to permanently delete <Text style={{ fontWeight: '700', color: colors.navy }}>{admin?.org || 'your account'}</Text>? All data will be removed immediately.
+        </Text>
+        <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+          <Button title="Cancel" variant="secondary" onPress={() => setDeleteOpen(false)} style={{ flex: 1 }} />
+          <Button
+            title="Delete Account"
+            variant="danger"
+            loading={deleteBusy}
+            onPress={async () => {
+              setDeleteBusy(true);
+              try {
+                await deleteAccount();
+                setDeleteOpen(false);
+                toast('Account deleted');
+              } catch (e) {
+                toast(e instanceof Error ? e.message : 'Unable to delete account');
+              } finally {
+                setDeleteBusy(false);
+              }
+            }}
+            style={{ flex: 1 }}
+          />
+        </View>
+      </ModalSheet>
     </AdminLayout>
   );
 }

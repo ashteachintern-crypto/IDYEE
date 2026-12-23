@@ -299,3 +299,12 @@ individualRouter.get('/notifications', async (req, res) => {
   });
   res.json({ notifications });
 });
+
+individualRouter.delete('/account', async (req, res) => {
+  const userId = req.auth!.sub;
+  const existing = await prisma.individualUser.findUnique({ where: { id: userId } });
+  if (!existing) throw new HttpError(404, 'Account not found');
+
+  await prisma.individualUser.delete({ where: { id: userId } });
+  res.json({ deleted: true });
+});

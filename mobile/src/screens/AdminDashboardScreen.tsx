@@ -429,7 +429,9 @@ export function AdminDashboardScreen() {
     getGateQrPayload,
     refreshDashboard,
     createGate,
+    deleteGate,
     createEvent,
+    deleteEvent,
     loadEventDetail,
     recordEntryExit,
     go,
@@ -449,6 +451,9 @@ export function AdminDashboardScreen() {
   const [evStartTime, setEvStartTime] = useState('09:00');
   const [evEndTime, setEvEndTime] = useState('18:00');
   const [viewEntry, setViewEntry] = useState<EntryRecord | null>(null);
+  const [confirmDeleteGate, setConfirmDeleteGate] = useState<Gate | null>(null);
+  const [confirmDeleteEvent, setConfirmDeleteEvent] = useState<{ id: string; name: string } | null>(null);
+  const [deleting, setDeleting] = useState(false);
   const qrRef = useQrDownloadRef();
 
   useEffect(() => {
@@ -665,12 +670,21 @@ export function AdminDashboardScreen() {
                       {g.fields.length === 1 ? 'field' : 'fields'}
                     </Text>
                   </View>
-                  <Button
-                    title={selected ? 'Active' : 'Open'}
-                    variant={selected ? 'primary' : 'secondary'}
-                    small
-                    onPress={() => setSelectedGateId(g.id)}
-                  />
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Button
+                      title={selected ? 'Active' : 'Open'}
+                      variant={selected ? 'primary' : 'secondary'}
+                      small
+                      onPress={() => setSelectedGateId(g.id)}
+                    />
+                    <Pressable
+                      onPress={() => setConfirmDeleteGate(g)}
+                      style={styles.removeCustomBtn}
+                      accessibilityLabel={`Delete ${g.name}`}
+                    >
+                      <Icon name="trash" size={14} color={colors.dangerText} />
+                    </Pressable>
+                  </View>
                 </Pressable>
               );
             })
@@ -694,15 +708,24 @@ export function AdminDashboardScreen() {
                     {ev.startDate} – {ev.endDate} • ID: {ev.eventCode}
                   </Text>
                 </View>
-                <Button
-                  title="Manage"
-                  variant="secondary"
-                  small
-                  onPress={async () => {
-                    await loadEventDetail(ev.id);
-                    go('eventManage');
-                  }}
-                />
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                  <Button
+                    title="Manage"
+                    variant="secondary"
+                    small
+                    onPress={async () => {
+                      await loadEventDetail(ev.id);
+                      go('eventManage');
+                    }}
+                  />
+                  <Pressable
+                    onPress={() => setConfirmDeleteEvent({ id: ev.id, name: ev.name })}
+                    style={styles.removeCustomBtn}
+                    accessibilityLabel={`Delete ${ev.name}`}
+                  >
+                    <Icon name="trash" size={14} color={colors.dangerText} />
+                  </Pressable>
+                </View>
               </View>
             ))
           ) : (
@@ -761,6 +784,62 @@ export function AdminDashboardScreen() {
       <GateTableModal visible={tableOpen} gate={activeGate} onClose={() => setTableOpen(false)} />
       <ManualEntryModal visible={manualOpen} gate={activeGate} onClose={() => setManualOpen(false)} />
       <FilterEntriesModal visible={filterOpen} onClose={() => setFilterOpen(false)} />
+
+      <ModalSheet visible={Boolean(confirmDeleteGate)} title="Delete Gate" onClose={() => setConfirmDeleteGate(null)}>
+        <Text style={styles.detailLine}>
+          Are you sure you want to delete <Text style={{ fontWeight: '700', color: colors.navy }}>{confirmDeleteGate?.name}</Text>? All entries and sub-admin logins linked to this gate will also be removed.
+        </Text>
+        <View style={styles.modalBtnRow}>
+          <Button title="Cancel" variant="secondary" onPress={() => setConfirmDeleteGate(null)} style={{ flex: 1 }} />
+          <Button
+            title="Delete Gate"
+            variant="danger"
+            loading={deleting}
+            onPress={async () => {
+              if (!confirmDeleteGate) return;
+              setDeleting(true);
+              try {
+                await deleteGate(confirmDeleteGate.id);
+                toast(`${confirmDeleteGate.name} deleted`);
+                setConfirmDeleteGate(null);
+              } catch (e) {
+                toast(e instanceof Error ? e.message : 'Unable to delete gate');
+              } finally {
+                setDeleting(false);
+              }
+            }}
+            style={{ flex: 1 }}
+          />
+        </View>
+      </ModalSheet>
+
+      <ModalSheet visible={Boolean(confirmDeleteEvent)} title="Delete Event" onClose={() => setConfirmDeleteEvent(null)}>
+        <Text style={styles.detailLine}>
+          Are you sure you want to delete <Text style={{ fontWeight: '700', color: colors.navy }}>{confirmDeleteEvent?.name}</Text>? All requests, participants, and scan logs for this event will be permanently removed.
+        </Text>
+        <View style={styles.modalBtnRow}>
+          <Button title="Cancel" variant="secondary" onPress={() => setConfirmDeleteEvent(null)} style={{ flex: 1 }} />
+          <Button
+            title="Delete Event"
+            variant="danger"
+            loading={deleting}
+            onPress={async () => {
+              if (!confirmDeleteEvent) return;
+              setDeleting(true);
+              try {
+                await deleteEvent(confirmDeleteEvent.id);
+                toast(`${confirmDeleteEvent.name} deleted`);
+                setConfirmDeleteEvent(null);
+              } catch (e) {
+                toast(e instanceof Error ? e.message : 'Unable to delete event');
+              } finally {
+                setDeleting(false);
+              }
+            }}
+            style={{ flex: 1 }}
+          />
+        </View>
+      </ModalSheet>
 
       <ModalSheet visible={Boolean(viewEntry)} title="Entry Details" onClose={() => setViewEntry(null)}>
         {viewEntry ? (

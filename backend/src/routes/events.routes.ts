@@ -268,3 +268,14 @@ eventsRouter.get('/:id/participants', async (req, res) => {
 
   res.json({ participants: filtered });
 });
+
+eventsRouter.delete('/:id', requireRole('ADMIN'), async (req, res) => {
+  const id = param(req, 'id');
+  const existing = await prisma.event.findFirst({
+    where: { id, organizationId: req.auth!.orgId! },
+  });
+  if (!existing) throw new HttpError(404, 'Event not found');
+
+  await prisma.event.delete({ where: { id } });
+  res.json({ deleted: true });
+});
