@@ -13,6 +13,12 @@ import {
   SignaturePadModal,
   verifyBiometricIdentity,
 } from '../components/CaptureModals';
+import {
+  downloadQrPosterPng,
+  QrLabeledFrame,
+  type QrModeType,
+  useQrDownloadRef,
+} from '../components/QrDownload';
 
 const MORE_ITEMS = [
   'Chat with Support',
@@ -64,6 +70,10 @@ export function IndividualAppScreen() {
   const [passes, setPasses] = useState<IndividualPassSummary>({ approvedPasses: [], requests: [] });
 
   const [scanModalOpen, setScanModalOpen] = useState(false);
+  const [scanModalTab, setScanModalTab] = useState<'qr' | 'camera'>('qr');
+  const [qrMode, setQrMode] = useState<QrModeType>('app');
+  const [qrDownloading, setQrDownloading] = useState(false);
+  const userQrRef = useQrDownloadRef();
   const [useCamera, setUseCamera] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const [scannedLock, setScannedLock] = useState(false);
@@ -144,12 +154,15 @@ export function IndividualAppScreen() {
     }
   };
 
-  const openScanner = async () => {
+  const openScanner = async (initialTab: 'qr' | 'camera' = 'qr') => {
     setScannedLock(false);
     setCameraError('');
-    setUseCamera(true);
+    setScanModalTab(initialTab);
+    setUseCamera(initialTab === 'camera');
     setScanModalOpen(true);
-    void startCameraScanner();
+    if (initialTab === 'camera') {
+      void startCameraScanner();
+    }
     try {
       const [gList, eList] = await Promise.all([loadAvailableGatesForScanner(), loadAvailableEventsForScanner()]);
       setAvailableGates(gList);
@@ -158,6 +171,29 @@ export function IndividualAppScreen() {
       if (eList[0]) setSelectedScanEventId(eList[0].id);
     } catch {
       // ignore loader error cleanly
+    }
+  };
+
+  const userQrValue =
+    qrMode === 'app'
+      ? `idyee://user/${encodeURIComponent(individual?.id || individual?.mobile || 'demo')}`
+      : `https://idyee.vercel.app/scan/user/${encodeURIComponent(individual?.id || individual?.mobile || 'demo')}`;
+
+  const handleDownloadUserQr = async () => {
+    setQrDownloading(true);
+    try {
+      await downloadQrPosterPng({
+        containerRef: userQrRef,
+        value: userQrValue,
+        title: individual?.name || 'IDYEE User',
+        subtitle: individual?.mobile ? `Mobile: ${individual.mobile}` : 'Verified IDYEE Pass',
+        qrType: qrMode,
+      });
+      toast(`QR downloaded (${qrMode === 'app' ? 'For IDYEE App' : 'For Browser'})`);
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Could not download QR');
+    } finally {
+      setQrDownloading(false);
     }
   };
 
@@ -339,7 +375,7 @@ export function IndividualAppScreen() {
               ) : null}
 
               <View style={styles.quickGrid}>
-                <Pressable onPress={openScanner} style={styles.quickBtn}>
+                <Pressable onPress={() => void openScanner('qr')} style={styles.quickBtn}>
                   <View style={[styles.quickIcon, { backgroundColor: colors.lavender }]}>
                     <Icon name="scan" size={19} color={colors.purple} />
                   </View>
@@ -533,7 +569,7 @@ export function IndividualAppScreen() {
             );
           })}
 
-          <Pressable onPress={openScanner} style={styles.scanFab}>
+          <Pressable onPress={() => void openScanner('qr')} style={styles.scanFab}>
             <Icon name="scan" size={23} color={colors.white} />
           </Pressable>
 
@@ -554,66 +590,149 @@ export function IndividualAppScreen() {
         </View>
       </View>
 
-      {/* Scanner Modal (Live Camera + Simulator) */}
+      {/* QR Pass & Scanner Modal */}
       <ModalSheet
         visible={scanModalOpen}
-        title="Scan QR Code"
+        title={scanModalTab === 'qr' ? 'My QR Code' : 'Scan QR Code'}
         onClose={() => {
           setUseCamera(false);
           setCameraError('');
           setScanModalOpen(false);
         }}
       >
-        {useCamera && permission?.granted ? (
-          <View style={styles.cameraWrap}>
-            <CameraView
-              style={{ flex: 1 }}
-              facing="back"
-              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-              onBarcodeScanned={({ data }) => void handleCameraBarcode(data)}
-            />
-            <View pointerEvents="none" style={styles.scanOverlay}>
-              <View style={styles.scanFrame} />
-              <Text style={styles.scanOverlayText}>Point camera at QR code</Text>
+        <View style={styles.modalTabRow}>
+          <Pressable
+            onPress={() => {
+              setUseCamera(false);
+              setScanModalTab('qr');
+            }}
+            style={[styles.modalTabBtn, scanModalTab === 'qr' ? styles.modalTabBtnActive : null]}
+          >
+            <Text style={[styles.modalTabText, scanModalTab === 'qr' ? styles.modalTabTextActive : null]}>
+              QR Code
+            </Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              setScanModalTab('camera');
+              void startCameraScanner();
+            }}
+            style={[styles.modalTabBtn, scanModalTab === 'camera' ? styles.modalTabBtnActive : null]}
+          >
+            <Text style={[styles.modalTabText, scanModalTab === 'camera' ? styles.modalTabTextActive : null]}>
+              Scan Camera
+            </Text>
+          </Pressable>
+        </View>
+
+        {scanModalTab === 'qr' ? (
+          <View style={styles.qrPanel}>
+            <View style={[styles.scopeRow, { justifyContent: 'center', marginBottom: 12 }]}>
+              <Pressable
+                onPress={() => setQrMode('app')}
+                style={[styles.scopeChip, qrMode === 'app' ? styles.scopeChipActive : null]}
+              >
+                <Text style={[styles.scopeText, qrMode === 'app' ? styles.scopeTextActive : null]}>
+                  For App
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setQrMode('browser')}
+                style={[styles.scopeChip, qrMode === 'browser' ? styles.scopeChipActive : null]}
+              >
+                <Text style={[styles.scopeText, qrMode === 'browser' ? styles.scopeTextActive : null]}>
+                  For Browser
+                </Text>
+              </Pressable>
             </View>
+
+            <QrLabeledFrame
+              value={userQrValue}
+              size={180}
+              qrType={qrMode}
+              label={individual?.name || 'IDYEE User'}
+              containerRef={userQrRef}
+            />
+
+            {individual?.mobile ? (
+              <Text style={styles.qrMetaText}>Mobile: {individual.mobile}</Text>
+            ) : null}
+
+            <Button
+              title="Download QR"
+              variant="green"
+              icon="download"
+              fullWidth
+              loading={qrDownloading}
+              onPress={() => void handleDownloadUserQr()}
+              style={{ marginTop: 14 }}
+            />
+            <Button
+              title="Open Camera Scanner"
+              variant="secondary"
+              icon="camera"
+              fullWidth
+              onPress={() => {
+                setScanModalTab('camera');
+                void startCameraScanner();
+              }}
+              style={{ marginTop: 8 }}
+            />
           </View>
         ) : (
           <>
-            {cameraError ? <NoticeBox text={cameraError} /> : null}
+            {useCamera && permission?.granted ? (
+              <View style={styles.cameraWrap}>
+                <CameraView
+                  style={{ flex: 1 }}
+                  facing="back"
+                  barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+                  onBarcodeScanned={({ data }) => void handleCameraBarcode(data)}
+                />
+                <View pointerEvents="none" style={styles.scanOverlay}>
+                  <View style={styles.scanFrame} />
+                  <Text style={styles.scanOverlayText}>Point camera at QR code</Text>
+                </View>
+              </View>
+            ) : (
+              <>
+                {cameraError ? <NoticeBox text={cameraError} /> : null}
+                <Button
+                  title={cameraError ? 'Retry Camera Scanner' : 'Open Camera Scanner'}
+                  icon="camera"
+                  fullWidth
+                  onPress={() => void handleEnableCamera()}
+                  style={{ marginBottom: 12, marginTop: cameraError ? 8 : 0 }}
+                />
+              </>
+            )}
+
+            <NoticeBox text="Demo / simulator: tap below to simulate scanning a QR code." />
+
             <Button
-              title={cameraError ? 'Retry Camera Scanner' : 'Open Camera Scanner'}
-              icon="camera"
+              title="Simulate QR Scan"
+              variant="green"
               fullWidth
-              onPress={() => void handleEnableCamera()}
-              style={{ marginBottom: 12, marginTop: cameraError ? 8 : 0 }}
+              disabled={!selectedScanGateId}
+              onPress={() => void handleGateScanById(selectedScanGateId)}
+              style={{ marginTop: 10 }}
+            />
+
+            <Button
+              title="Scan Event QR"
+              variant="secondary"
+              fullWidth
+              onPress={() => {
+                if (!availableEvents.length) {
+                  toast('No events available');
+                  return;
+                }
+                setEventScanOpen(true);
+              }}
+              style={{ marginTop: 8 }}
             />
           </>
         )}
-
-        <NoticeBox text="Demo / simulator: tap below to simulate scanning a QR code." />
-
-        <Button
-          title="Simulate QR Scan"
-          variant="green"
-          fullWidth
-          disabled={!selectedScanGateId}
-          onPress={() => void handleGateScanById(selectedScanGateId)}
-          style={{ marginTop: 10 }}
-        />
-
-        <Button
-          title="Scan Event QR"
-          variant="secondary"
-          fullWidth
-          onPress={() => {
-            if (!availableEvents.length) {
-              toast('No events available');
-              return;
-            }
-            setEventScanOpen(true);
-          }}
-          style={{ marginTop: 8 }}
-        />
       </ModalSheet>
 
       <ModalSheet visible={eventScanOpen} title="Scan Event QR" onClose={() => setEventScanOpen(false)}>
@@ -1206,6 +1325,40 @@ const styles = StyleSheet.create({
     borderWidth: 4,
     borderColor: '#faf9ff',
     ...cardShadow,
+  },
+  modalTabRow: {
+    flexDirection: 'row',
+    backgroundColor: '#f1eefb',
+    borderRadius: 12,
+    padding: 4,
+    marginBottom: 14,
+    gap: 4,
+  },
+  modalTabBtn: {
+    flex: 1,
+    paddingVertical: 8,
+    borderRadius: 9,
+    alignItems: 'center',
+  },
+  modalTabBtnActive: {
+    backgroundColor: colors.purple,
+  },
+  modalTabText: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: colors.muted,
+  },
+  modalTabTextActive: {
+    color: colors.white,
+  },
+  qrPanel: {
+    alignItems: 'center',
+  },
+  qrMetaText: {
+    marginTop: 10,
+    fontSize: 12.5,
+    fontWeight: '600',
+    color: colors.muted,
   },
   cameraWrap: {
     height: 280,
