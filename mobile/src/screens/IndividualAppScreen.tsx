@@ -65,6 +65,7 @@ export function IndividualAppScreen() {
 
   const [scanModalOpen, setScanModalOpen] = useState(false);
   const [useCamera, setUseCamera] = useState(false);
+  const [cameraError, setCameraError] = useState('');
   const [scannedLock, setScannedLock] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
   const [availableGates, setAvailableGates] = useState<Gate[]>([]);
@@ -127,10 +128,28 @@ export function IndividualAppScreen() {
 
   const activeExitEntry = activity.find((e) => !e.exitTime && isExitEnabledGate(e.gateId)) ?? null;
 
+  const startCameraScanner = async () => {
+    setCameraError('');
+    try {
+      const res = permission?.granted ? permission : await requestPermission();
+      if (res?.granted) {
+        setUseCamera(true);
+      } else {
+        setUseCamera(false);
+        setCameraError('Camera permission denied. Allow camera access or use the simulator below.');
+      }
+    } catch {
+      setUseCamera(false);
+      setCameraError('Camera is not available on this device/browser. Use the simulator below.');
+    }
+  };
+
   const openScanner = async () => {
     setScannedLock(false);
-    setUseCamera(false);
+    setCameraError('');
+    setUseCamera(true);
     setScanModalOpen(true);
+    void startCameraScanner();
     try {
       const [gList, eList] = await Promise.all([loadAvailableGatesForScanner(), loadAvailableEventsForScanner()]);
       setAvailableGates(gList);
@@ -251,16 +270,7 @@ export function IndividualAppScreen() {
   };
 
   const handleEnableCamera = async () => {
-    if (Platform.OS === 'web') {
-      toast('Use gate/event simulator below on web, or open on Android for live camera scanning.');
-      return;
-    }
-    const res = await requestPermission();
-    if (res.granted) {
-      setUseCamera(true);
-    } else {
-      toast('Camera permission required for QR scanning');
-    }
+    await startCameraScanner();
   };
 
   const initial = (individual?.name || 'U').slice(0, 1).toUpperCase();
@@ -545,7 +555,15 @@ export function IndividualAppScreen() {
       </View>
 
       {/* Scanner Modal (Live Camera + Simulator) */}
-      <ModalSheet visible={scanModalOpen} title="Scan QR Code" onClose={() => { setUseCamera(false); setScanModalOpen(false); }}>
+      <ModalSheet
+        visible={scanModalOpen}
+        title="Scan QR Code"
+        onClose={() => {
+          setUseCamera(false);
+          setCameraError('');
+          setScanModalOpen(false);
+        }}
+      >
         {useCamera && permission?.granted ? (
           <View style={styles.cameraWrap}>
             <CameraView
@@ -554,15 +572,22 @@ export function IndividualAppScreen() {
               barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
               onBarcodeScanned={({ data }) => void handleCameraBarcode(data)}
             />
+            <View pointerEvents="none" style={styles.scanOverlay}>
+              <View style={styles.scanFrame} />
+              <Text style={styles.scanOverlayText}>Point camera at QR code</Text>
+            </View>
           </View>
         ) : (
-          <Button
-            title="Open Camera Scanner"
-            icon="camera"
-            fullWidth
-            onPress={handleEnableCamera}
-            style={{ marginBottom: 12 }}
-          />
+          <>
+            {cameraError ? <NoticeBox text={cameraError} /> : null}
+            <Button
+              title={cameraError ? 'Retry Camera Scanner' : 'Open Camera Scanner'}
+              icon="camera"
+              fullWidth
+              onPress={() => void handleEnableCamera()}
+              style={{ marginBottom: 12, marginTop: cameraError ? 8 : 0 }}
+            />
+          </>
         )}
 
         <NoticeBox text="Demo / simulator: tap below to simulate scanning a QR code." />
@@ -1183,11 +1208,37 @@ const styles = StyleSheet.create({
     ...cardShadow,
   },
   cameraWrap: {
-    height: 240,
+    height: 280,
     borderRadius: 16,
     overflow: 'hidden',
     marginBottom: 12,
     backgroundColor: '#111',
+    position: 'relative',
+  },
+  scanOverlay: {
+    position: 'absolute',
+    inset: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  scanFrame: {
+    width: 170,
+    height: 170,
+    borderRadius: 18,
+    borderWidth: 3,
+    borderColor: '#a78bfa',
+    backgroundColor: 'rgba(108, 74, 240, 0.08)',
+  },
+  scanOverlayText: {
+    color: colors.white,
+    fontSize: 12,
+    fontWeight: '700',
+    backgroundColor: 'rgba(17, 17, 27, 0.6)',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 99,
+    overflow: 'hidden',
   },
   activeExitCard: {
     flexDirection: 'row',
