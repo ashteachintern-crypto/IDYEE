@@ -389,12 +389,6 @@ export function IndividualAppScreen() {
                   </View>
                   <Text style={styles.quickText}>Request pass</Text>
                 </Pressable>
-                <Pressable onPress={() => setMobileTab('Activity')} style={styles.quickBtn}>
-                  <View style={[styles.quickIcon, { backgroundColor: colors.amberSoft }]}>
-                    <Icon name="clock" size={19} color={colors.amberInk} />
-                  </View>
-                  <Text style={styles.quickText}>My entries</Text>
-                </Pressable>
               </View>
 
               <View style={styles.sectionTitleRow}>
