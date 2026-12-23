@@ -113,6 +113,10 @@ interface AppContextValue {
   saveSubAdminLogin: (kind: 'gate' | 'event', targetId: string, loginId: string, password: string) => Promise<void>;
   createEvent: (payload: { name: string; startDate: string; endDate: string; startTime: string; endTime: string }) => Promise<EventItem>;
   saveEventFields: (eventId: string, fields: string[]) => Promise<void>;
+  updateEventSchedule: (
+    eventId: string,
+    payload: { startDate: string; endDate: string; startTime: string; endTime: string },
+  ) => Promise<void>;
   decideEventRequest: (eventId: string, requestId: string, approve: boolean) => Promise<void>;
   updateAdminProfile: (payload: Omit<AdminOrg, 'id' | 'userId' | 'plan'>) => Promise<void>;
   sendNotification: (title: string, body: string) => Promise<void>;
@@ -800,6 +804,34 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [apiUrl, ensureDemo, loadEventDetail, mode, syncFromDemo, token],
   );
 
+  const updateEventSchedule = useCallback(
+    async (
+      eventId: string,
+      payload: { startDate: string; endDate: string; startTime: string; endTime: string },
+    ) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        const ev = db.events.find((x) => x.id === eventId);
+        if (!ev) throw new Error('Event not found');
+        ev.startDate = payload.startDate;
+        ev.endDate = payload.endDate;
+        ev.startTime = payload.startTime;
+        ev.endTime = payload.endTime;
+        await saveDemoDb(db);
+        syncFromDemo(db);
+        setSelectedEventDetail({ ...ev, requests: [...ev.requests], participants: [...ev.participants], scans: [...ev.scans] });
+        return;
+      }
+      await apiRequest(apiUrl, `/events/${eventId}/schedule`, {
+        method: 'PUT',
+        token,
+        body: payload,
+      });
+      await loadEventDetail(eventId);
+    },
+    [apiUrl, ensureDemo, loadEventDetail, mode, syncFromDemo, token],
+  );
+
   const decideEventRequest = useCallback(
     async (eventId: string, requestId: string, approve: boolean) => {
       if (mode === 'demo') {
@@ -1185,6 +1217,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         saveSubAdminLogin,
         createEvent,
         saveEventFields,
+        updateEventSchedule,
         decideEventRequest,
         updateAdminProfile,
         sendNotification,

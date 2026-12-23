@@ -28,6 +28,18 @@ const updateFieldsSchema = z.object({
   fields: z.array(z.string().trim().min(1)).min(1, 'Add at least one field'),
 });
 
+const updateScheduleSchema = z
+  .object({
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
+    endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
+    startTime: z.string().trim().min(3, 'Start time is required'),
+    endTime: z.string().trim().min(3, 'End time is required'),
+  })
+  .refine((d) => d.endDate >= d.startDate, {
+    message: 'End date cannot be before start date',
+    path: ['endDate'],
+  });
+
 const decideSchema = z.object({
   approve: z.boolean(),
 });
@@ -128,6 +140,30 @@ eventsRouter.put('/:id/fields', async (req, res) => {
   const event = await prisma.event.update({
     where: { id },
     data: { fields: Array.from(new Set(fields)) },
+  });
+
+  res.json({ event });
+});
+
+eventsRouter.put('/:id/schedule', async (req, res) => {
+  const auth = req.auth!;
+  const id = param(req, 'id');
+  if (auth.role === 'EVENT_SUBADMIN' && auth.eventId !== id) {
+    throw new HttpError(403, 'You can only manage your assigned event');
+  }
+
+  const data = updateScheduleSchema.parse(req.body);
+  const existing = await prisma.event.findFirst({ where: { id, organizationId: auth.orgId! } });
+  if (!existing) throw new HttpError(404, 'Event not found');
+
+  const event = await prisma.event.update({
+    where: { id },
+    data: {
+      startDate: data.startDate,
+      endDate: data.endDate,
+      startTime: data.startTime,
+      endTime: data.endTime,
+    },
   });
 
   res.json({ event });
