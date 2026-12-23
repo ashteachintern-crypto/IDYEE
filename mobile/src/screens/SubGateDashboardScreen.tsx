@@ -37,7 +37,10 @@ export function SubGateDashboardScreen() {
   const [manualOpen, setManualOpen] = useState(false);
   const [tableOpen, setTableOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [search, setSearch] = useState('');
+  const [filterName, setFilterName] = useState('');
+  const [filterMobile, setFilterMobile] = useState('');
+  const [filterLocation, setFilterLocation] = useState('');
+  const [filterRoom, setFilterRoom] = useState('');
   const [viewEntry, setViewEntry] = useState<EntryRecord | null>(null);
   const qrRef = useQrDownloadRef();
 
@@ -50,13 +53,20 @@ export function SubGateDashboardScreen() {
     }
   }, [gate, refreshEntries]);
 
-  const rows = entries.filter(
-    (e) =>
-      (!gate || e.gateId === gate.id) &&
-      (!search.trim() ||
-        e.name.toLowerCase().includes(search.trim().toLowerCase()) ||
-        e.mobile.includes(search.trim())),
-  );
+  const activeFilterCount = [filterName, filterMobile, filterLocation, filterRoom].filter((v) => v.trim()).length;
+
+  const rows = entries.filter((e) => {
+    if (gate && e.gateId !== gate.id) return false;
+    const fName = filterName.trim().toLowerCase();
+    const fMobile = filterMobile.trim().toLowerCase();
+    const fLoc = filterLocation.trim().toLowerCase();
+    const fRoom = filterRoom.trim().toLowerCase();
+    if (fName && !e.name.toLowerCase().includes(fName)) return false;
+    if (fMobile && !e.mobile.toLowerCase().includes(fMobile)) return false;
+    if (fLoc && !String(e.details?.Location ?? '').toLowerCase().includes(fLoc)) return false;
+    if (fRoom && !String(e.details?.['Room Number / House Number'] ?? '').toLowerCase().includes(fRoom)) return false;
+    return true;
+  });
 
   const qrPayload = gate ? getGateQrPayload(gate, qrType) : 'idyee://gate';
 
@@ -135,7 +145,13 @@ export function SubGateDashboardScreen() {
             <View style={styles.btnRow}>
               <Button title="Manual Entry" icon="plus" small onPress={() => setManualOpen(true)} style={{ flex: 1 }} />
               <Button title="Edit Columns" icon="table" variant="secondary" small onPress={() => setTableOpen(true)} style={{ flex: 1 }} />
-              <Button title="Filter" icon="filter" variant="secondary" small onPress={() => setFilterOpen(true)} />
+              <Button
+                title={activeFilterCount ? `Filter (${activeFilterCount})` : 'Filter'}
+                icon="filter"
+                variant="secondary"
+                small
+                onPress={() => setFilterOpen(true)}
+              />
             </View>
           </Card>
 
@@ -156,9 +172,23 @@ export function SubGateDashboardScreen() {
       <GateTableModal visible={tableOpen} gate={gate} onClose={() => setTableOpen(false)} />
 
       <ModalSheet visible={filterOpen} title="Filter Gate Entries" onClose={() => setFilterOpen(false)}>
-        <Field label="Search Name / Mobile" value={search} onChangeText={setSearch} placeholder="Enter name or mobile" />
+        <Field label="Name" value={filterName} onChangeText={setFilterName} placeholder="Enter visitor name" />
+        <Field label="Mobile" value={filterMobile} onChangeText={setFilterMobile} placeholder="Enter mobile number" keyboardType="phone-pad" />
+        <Field label="Location" value={filterLocation} onChangeText={setFilterLocation} placeholder="Enter location" />
+        <Field label="Room Number / House Number" value={filterRoom} onChangeText={setFilterRoom} placeholder="e.g. A-204" />
         <View style={styles.btnRow}>
-          <Button title="Clear" variant="secondary" onPress={() => { setSearch(''); setFilterOpen(false); }} style={{ flex: 1 }} />
+          <Button
+            title="Clear"
+            variant="secondary"
+            onPress={() => {
+              setFilterName('');
+              setFilterMobile('');
+              setFilterLocation('');
+              setFilterRoom('');
+              setFilterOpen(false);
+            }}
+            style={{ flex: 1 }}
+          />
           <Button title="Apply" onPress={() => setFilterOpen(false)} style={{ flex: 1 }} />
         </View>
       </ModalSheet>
