@@ -149,11 +149,11 @@ export function IndividualAppScreen() {
         setUseCamera(true);
       } else {
         setUseCamera(false);
-        setCameraError('Camera permission denied. Allow camera access or use the simulator below.');
+        setCameraError('Camera permission denied. Please allow camera access to scan QR codes.');
       }
     } catch {
       setUseCamera(false);
-      setCameraError('Camera is not available on this device/browser. Use the simulator below.');
+      setCameraError('Camera is not available on this device/browser.');
     }
   };
 
@@ -712,35 +712,10 @@ export function IndividualAppScreen() {
                   icon="camera"
                   fullWidth
                   onPress={() => void handleEnableCamera()}
-                  style={{ marginBottom: 12, marginTop: cameraError ? 8 : 0 }}
+                  style={{ marginBottom: 4, marginTop: cameraError ? 8 : 0 }}
                 />
               </>
             )}
-
-            <NoticeBox text="Demo / simulator: tap below to simulate scanning a QR code." />
-
-            <Button
-              title="Simulate QR Scan"
-              variant="green"
-              fullWidth
-              disabled={!selectedScanGateId}
-              onPress={() => void handleGateScanById(selectedScanGateId)}
-              style={{ marginTop: 10 }}
-            />
-
-            <Button
-              title="Scan Event QR"
-              variant="secondary"
-              fullWidth
-              onPress={() => {
-                if (!availableEvents.length) {
-                  toast('No events available');
-                  return;
-                }
-                setEventScanOpen(true);
-              }}
-              style={{ marginTop: 8 }}
-            />
           </>
         )}
       </ModalSheet>
