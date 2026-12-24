@@ -2,7 +2,7 @@
   "name": "idyee-monorepo",
   "version": "1.0.0",
   "private": true,
-  "description": "IDYEE — Smart Campus & Gate Entry Platform (React Native + TypeScript + Express + PostgreSQL)",
+  "description": "IDYEE — Smart Access & Gate Entry Platform (React Native + TypeScript + Express + PostgreSQL)",
   "scripts": {
     "db:up": "docker compose up -d postgres",
     "db:down": "docker compose down",

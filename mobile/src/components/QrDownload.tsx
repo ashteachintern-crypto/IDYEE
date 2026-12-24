@@ -155,7 +155,7 @@ export async function downloadQrPosterPng(options: {
     ctx.fillText('IDYEE', W / 2, 118);
     ctx.fillStyle = '#dcd5ff';
     ctx.font = '700 18px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
-    ctx.fillText('SMART CAMPUS ENTRY', W / 2, 154);
+    ctx.fillText('SMART ENTRY', W / 2, 154);
 
     // Title & optional subtitle
     ctx.fillStyle = '#24165f';

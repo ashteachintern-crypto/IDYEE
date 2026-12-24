@@ -141,7 +141,7 @@ adminRouter.get('/subscription', async (_req, res) => {
         name: 'Yearly Plan',
         price: 'Coming Soon',
         description: 'Yearly subscription details will be available later.',
-        features: ['Everything in Monthly', 'Priority support', 'Multi-campus analytics', 'Custom branding'],
+        features: ['Everything in Monthly', 'Priority support', 'Multi-location analytics', 'Custom branding'],
       },
     ],
   });

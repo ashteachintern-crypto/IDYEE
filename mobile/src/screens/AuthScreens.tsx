@@ -18,7 +18,7 @@ const FEATURES: Array<{ icon: IconName; title: string; subtitle: string }> = [
   { icon: 'scan', title: 'QR based entry & exit', subtitle: 'Fast, secure verification at every gate' },
   { icon: 'users', title: 'Visitor management', subtitle: 'Digital passes and verified guest records' },
   { icon: 'pin', title: 'Location verification', subtitle: 'Know where every entry is recorded' },
-  { icon: 'chart', title: 'Live reports & insights', subtitle: 'One view for your campus operations' },
+  { icon: 'chart', title: 'Live reports & insights', subtitle: 'One view for your organization operations' },
 ];
 
 export function WelcomeScreen() {
@@ -40,14 +40,14 @@ export function WelcomeScreen() {
 
       <View style={[styles.welcomeLayout, isWide ? styles.welcomeWide : null]}>
         <View style={[styles.welcomeCopy, isWide ? { flex: 1.05 } : null]}>
-          <Text style={styles.eyebrow}>SMART CAMPUS ENTRY PLATFORM</Text>
+          <Text style={styles.eyebrow}>SMART ENTRY PLATFORM</Text>
           <Text style={[styles.heroTitle, { fontSize: isWide ? 54 : 38, lineHeight: isWide ? 60 : 44 }]}>
-            Campus entry,{'\n'}
+            Gate access,{'\n'}
             <Text style={{ color: colors.purple }}>made simple.</Text>
           </Text>
           <Text style={styles.heroSub}>
             One secure identity for students, staff, visitors and gate teams. Fast QR-based access with clear records
-            and smarter campus management.
+            and smarter organization management.
           </Text>
 
           <View style={styles.featureStack}>

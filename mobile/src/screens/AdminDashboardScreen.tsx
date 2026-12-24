@@ -544,9 +544,9 @@ export function AdminDashboardScreen() {
   return (
     <AdminLayout
       title="Dashboard"
-      subtitle="Your campus access overview at a glance"
+      subtitle="Your access overview at a glance"
     >
-      {/* Campus Overview Gradient Banner */}
+      {/* Organization Overview Gradient Banner */}
       <LinearGradient
         colors={[colors.purpleDark, colors.purple, colors.purpleLight]}
         start={{ x: 0, y: 0 }}
@@ -554,7 +554,7 @@ export function AdminDashboardScreen() {
         style={styles.banner}
       >
         <View style={{ flex: 1 }}>
-          <Text style={styles.bannerEyebrow}>CAMPUS OVERVIEW</Text>
+          <Text style={styles.bannerEyebrow}>ORGANIZATION OVERVIEW</Text>
           <Text style={styles.bannerTitle}>Good day, {admin?.contact || 'Admin'} 👋</Text>
           <Text style={styles.bannerSub}>Here's what's happening across your gates today.</Text>
           <View style={styles.bannerDateRow}>
@@ -611,11 +611,11 @@ export function AdminDashboardScreen() {
             title="Gate QR code"
             right={<Pill label="● Active" tone="green" />}
           />
-          <View style={styles.qrWrap}>
+          <View style={[styles.qrWrap, !isWide && styles.qrWrapMobile]}>
             <QrLabeledFrame
               containerRef={qrRef}
               value={qrPayload}
-              size={148}
+              size={164}
               qrType={qrType}
               label={activeGate?.name || 'No Gate'}
             />
@@ -695,7 +695,7 @@ export function AdminDashboardScreen() {
           <View style={styles.divider} />
 
           <SectionHeader
-            eyebrow="CAMPUS FESTS"
+            eyebrow="EVENTS"
             title="Manage events"
             right={<Button title="Create event" icon="plus" variant="secondary" small onPress={() => setCreateEventOpen(true)} />}
           />
@@ -959,8 +959,14 @@ const styles = StyleSheet.create({
   qrWrap: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    justifyContent: 'center',
     alignItems: 'center',
     gap: 18,
+  },
+  qrWrapMobile: {
+    width: '100%',
+    flexDirection: 'column',
+    alignItems: 'center',
   },
   qrTitle: {
     fontSize: 17,

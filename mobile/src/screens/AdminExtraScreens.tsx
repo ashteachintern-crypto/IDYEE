@@ -386,7 +386,7 @@ export function SubscriptionScreen() {
       name: 'Yearly Plan',
       price: 'Coming Soon',
       desc: 'Yearly subscription details will be available later with discounted billing.',
-      features: ['Everything in Monthly', 'Priority support', 'Multi-campus analytics', 'Custom branding'],
+      features: ['Everything in Monthly', 'Priority support', 'Multi-location analytics', 'Custom branding'],
     },
   ];
 

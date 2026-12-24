@@ -1,4 +1,4 @@
-# IDYEE — Smart Campus & Gate Entry Platform
+# IDYEE — Smart Access & Gate Entry Platform
 
 Full-stack **IDYEE** application built from both design prototypes — adopting the refined **Purple Professional v2** UI design system consistently branded as **IDYEE**, with **all functionality from both prototypes combined** (including the restored **Add Table** custom gate fields modal, working **Activity date filter**, **Gate & Event Sub-Admin logins**, **Event ID Card builder**, **pending approval workflow**, **CSV reports**, and **real camera QR scanning**).
 

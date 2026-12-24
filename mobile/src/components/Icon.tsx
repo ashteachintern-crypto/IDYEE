@@ -117,7 +117,11 @@ export function Icon({ name, size = 20, color = colors.purple, strokeWidth = 1.9
         return (
           <>
             <Path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" {...p} />
-            <Path d="M7 12h10M9 9v6m3-6v6m3-6v6" {...p} />
+            <Rect x="8" y="8" width="3.5" height="3.5" rx="0.6" {...p} />
+            <Rect x="14" y="8" width="2.5" height="2.5" rx="0.4" {...p} />
+            <Rect x="8" y="14" width="2.5" height="2.5" rx="0.4" {...p} />
+            <Rect x="13.5" y="13.5" width="2.5" height="2.5" rx="0.4" {...p} />
+            <Path d="M17 15v2m-3 2h2" {...p} />
           </>
         );
       case 'pin':
@@ -297,7 +301,7 @@ export function BrandLockup({ inverted = false, compact = false, showTagline = f
       </View>
       {showTagline ? (
         <Text style={[styles.tagline, { color: inverted ? 'rgba(255,255,255,0.78)' : colors.subtle }]}>
-          SMART CAMPUS ENTRY
+          SMART ENTRY
         </Text>
       ) : null}
     </View>

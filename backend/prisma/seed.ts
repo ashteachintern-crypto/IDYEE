@@ -18,7 +18,7 @@ async function main() {
     update: {},
     create: {
       userId: 'IDY-DEMO01',
-      org: 'Sunshine Heights Campus',
+      org: 'Sunshine Heights',
       type: 'College',
       address: 'Goregaon East, Mumbai, Maharashtra',
       latitude: 19.1663,
@@ -153,7 +153,7 @@ async function main() {
       data: {
         organizationId: org.id,
         title: 'Welcome to IDYEE',
-        body: 'Your campus workspace is live with Gate 1, Gate 2, and Ubuntu Fest configured.',
+        body: 'Your organization workspace is live with Gate 1, Gate 2, and Ubuntu Fest configured.',
       },
     });
   }

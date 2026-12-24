@@ -77,7 +77,7 @@ export function LocationMapPicker({
   const handleSearch = async () => {
     const query = (searchQuery.trim() || address?.trim() || '');
     if (!query) {
-      notify('Type an address, campus, or landmark to search');
+      notify('Type an address, city, or landmark to search');
       return;
     }
     setSearching(true);
@@ -165,7 +165,7 @@ export function LocationMapPicker({
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder={address?.trim() ? 'Search or tap Find for Full Address' : 'Search campus, street, or city...'}
+            placeholder={address?.trim() ? 'Search or tap Find for Full Address' : 'Search street or city...'}
             placeholderTextColor={colors.subtle}
             returnKeyType="search"
             onSubmitEditing={() => void handleSearch()}
@@ -226,7 +226,7 @@ export function LocationMapPicker({
         </Pressable>
       ) : (
         <Text style={styles.helperText}>
-          Tap anywhere on the map or drag the purple pin to mark your exact campus gate.
+          Tap anywhere on the map or drag the purple pin to mark your exact gate.
         </Text>
       )}
 
@@ -235,7 +235,7 @@ export function LocationMapPicker({
         <View style={styles.modalRoot}>
           <View style={styles.modalHeader}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.modalTitle}>Adjust Campus Map Pin</Text>
+              <Text style={styles.modalTitle}>Adjust Map Pin</Text>
               <Text style={styles.modalSub}>
                 {value
                   ? `Selected: ${value.latitude.toFixed(6)}, ${value.longitude.toFixed(6)}`

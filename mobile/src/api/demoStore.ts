@@ -44,7 +44,7 @@ export function createSeedDemoDb(): DemoDatabase {
     admin: {
       id: 'org_demo',
       userId: 'IDY-DEMO01',
-      org: 'Sunshine Heights Campus',
+      org: 'Sunshine Heights',
       type: 'College',
       address: 'Goregaon East, Mumbai, Maharashtra',
       latitude: 19.1663,
