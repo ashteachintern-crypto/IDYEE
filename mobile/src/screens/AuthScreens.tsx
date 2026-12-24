@@ -25,7 +25,7 @@ const FEATURES: Array<{ icon: IconName; title: string; subtitle: string }> = [
 export function WelcomeScreen() {
   const { width } = useWindowDimensions();
   const isWide = width >= 860;
-  const { go, mode, setMode, apiUrl, setApiUrl, toast, individual, individualLogin, adminLogin } = useApp();
+  const { go, mode, setMode, apiUrl, setApiUrl, toast, individual, individualLogin } = useApp();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [urlDraft, setUrlDraft] = useState(apiUrl);
 
@@ -74,25 +74,6 @@ export function WelcomeScreen() {
 
           <Text style={styles.panelTitle}>Welcome to IDYEE</Text>
           <Text style={styles.panelSub}>Choose how you want to continue</Text>
-
-          {TEST_PREFILL_ENABLED ? (
-            <>
-              <NoticeBox text="Offline Demo Mode is active. Sample values are ready; demo entries stay on this browser or device." />
-              <Button
-                title="Open Main Admin Demo"
-                icon="arrow"
-                fullWidth
-                onPress={async () => {
-                  try {
-                    await adminLogin(TEST_DEMO_CREDENTIALS.adminId, TEST_DEMO_CREDENTIALS.adminPassword);
-                  } catch (e) {
-                    toast(e instanceof Error ? e.message : 'Unable to open demo account');
-                  }
-                }}
-                style={{ marginBottom: 10 }}
-              />
-            </>
-          ) : null}
 
           <Pressable
             onPress={() => go('adminChoices')}
@@ -145,9 +126,7 @@ export function WelcomeScreen() {
       </View>
 
       <ModalSheet visible={settingsOpen} title="Backend Connection Mode" onClose={() => setSettingsOpen(false)}>
-        <NoticeBox text={TEST_PREFILL_ENABLED
-          ? 'Offline Demo Mode is active for this temporary test build. Demo data stays on this browser or device.'
-          : 'Offline Demo Mode stores data locally on this device so you can test every flow without starting PostgreSQL. Switch to Live API to connect to your Node.js + Express + PostgreSQL server.'} />
+        <NoticeBox text="Offline Demo Mode stores data locally on this device so you can test every flow without starting PostgreSQL. Switch to Live API to connect to your Node.js + Express + PostgreSQL server." />
         <View style={styles.rowGap}>
           <Button
             title="Offline Demo"
@@ -158,18 +137,16 @@ export function WelcomeScreen() {
             }}
             style={{ flex: 1 }}
           />
-          {!TEST_PREFILL_ENABLED ? (
-            <Button
-              title="Live API"
-              variant={mode === 'live' ? 'primary' : 'secondary'}
-              onPress={async () => {
-                await setApiUrl(urlDraft);
-                await setMode('live');
-                setSettingsOpen(false);
-              }}
-              style={{ flex: 1 }}
-            />
-          ) : null}
+          <Button
+            title="Live API"
+            variant={mode === 'live' ? 'primary' : 'secondary'}
+            onPress={async () => {
+              await setApiUrl(urlDraft);
+              await setMode('live');
+              setSettingsOpen(false);
+            }}
+            style={{ flex: 1 }}
+          />
         </View>
         <Field
           label="Express API Base URL"
@@ -252,7 +229,7 @@ export function AdminRegisterScreen() {
   const registrationSuffix = React.useMemo(() => `${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 90 + 10)}`, []);
   const [contact, setContact] = useState(TEST_PREFILL_ENABLED ? 'Test Administrator' : '');
   const [mobile, setMobile] = useState(TEST_PREFILL_ENABLED ? `90${registrationSuffix}` : '');
-  const [mobileVerified, setMobileVerified] = useState(TEST_PREFILL_ENABLED);
+  const [mobileVerified, setMobileVerified] = useState(false);
   const [email, setEmail] = useState(TEST_PREFILL_ENABLED ? `tester${registrationSuffix}@idyee.app` : '');
   const [password, setPassword] = useState(TEST_PREFILL_ENABLED ? 'Test@1234' : '');
   const [busy, setBusy] = useState(false);
@@ -325,19 +302,15 @@ export function AdminRegisterScreen() {
 
         <Field label="Contact Person Name *" value={contact} onChangeText={setContact} placeholder="Full name" />
         <Field label="Mobile Number *" value={mobile} onChangeText={setMobile} placeholder="+91 mobile number" keyboardType="phone-pad" />
-        {TEST_PREFILL_ENABLED ? (
-          <NoticeBox text="Test mode: sample details are ready and mobile verification is marked complete." />
-        ) : (
-          <PhoneOtpVerification
-            mobile={mobile}
-            purpose="REGISTER"
-            verified={mobileVerified}
-            onVerifiedChange={setMobileVerified}
-            onSendOtp={sendPhoneOtp}
-            onVerifyOtp={verifyPhoneOtp}
-            onToast={toast}
-          />
-        )}
+        <PhoneOtpVerification
+          mobile={mobile}
+          purpose="REGISTER"
+          verified={mobileVerified}
+          onVerifiedChange={setMobileVerified}
+          onSendOtp={sendPhoneOtp}
+          onVerifyOtp={verifyPhoneOtp}
+          onToast={toast}
+        />
         <Field label="Email Address *" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" />
         <Field label="Password *" value={password} onChangeText={setPassword} placeholder="Min 6 characters" secureTextEntry />
 
@@ -404,7 +377,7 @@ export function AdminLoginScreen() {
           <Text style={styles.authHeading}>Admin Login</Text>
           <Text style={styles.authSub}>Sign in with your Admin User ID</Text>
         </View>
-        {mode === 'demo' || TEST_PREFILL_ENABLED ? <NoticeBox text="Demo credentials prefilled: IDY-DEMO01 / Demo@1234" /> : null}
+        {mode === 'demo' ? <NoticeBox text="Demo credentials prefilled: IDY-DEMO01 / Demo@1234" /> : null}
         <Field label="Admin User ID" value={userId} onChangeText={setUserId} placeholder="e.g. IDY-ABC123" autoCapitalize="characters" />
         <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry />
         <Button title="Login" icon="arrow" fullWidth loading={busy} onPress={handleLogin} style={{ marginTop: 10 }} />
@@ -444,7 +417,7 @@ export function SubAdminLoginScreen() {
           <Text style={styles.authHeading}>Sub-Admin Login</Text>
           <Text style={styles.authSub}>Gate Watchman / Security Guard access</Text>
         </View>
-        {mode === 'demo' || TEST_PREFILL_ENABLED ? <NoticeBox text="Demo credentials prefilled: gate1demo / Gate@1234" /> : null}
+        {mode === 'demo' ? <NoticeBox text="Demo credentials prefilled: gate1demo / Gate@1234" /> : null}
         <Field label="Login ID" value={loginId} onChangeText={setLoginId} placeholder="Login ID" autoCapitalize="none" />
         <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry />
         <Button title="Login" variant="green" icon="arrow" fullWidth loading={busy} onPress={handleLogin} style={{ marginTop: 10 }} />
@@ -481,7 +454,7 @@ export function EventAdminLoginScreen() {
           <Text style={styles.authHeading}>Event Admin Login</Text>
           <Text style={styles.authSub}>Manage your assigned fest or event</Text>
         </View>
-        {mode === 'demo' || TEST_PREFILL_ENABLED ? <NoticeBox text="Demo credentials prefilled: eventubuntu / Event@1234" /> : null}
+        {mode === 'demo' ? <NoticeBox text="Demo credentials prefilled: eventubuntu / Event@1234" /> : null}
         <Field label="Event Admin Login ID" value={loginId} onChangeText={setLoginId} placeholder="Login ID" autoCapitalize="none" />
         <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry />
         <Button title="Login" icon="arrow" fullWidth loading={busy} onPress={handleLogin} style={{ marginTop: 10 }} />
@@ -584,7 +557,7 @@ export function IndividualLoginScreen() {
   const { go, mode, pendingGateId, individual, individualLogin, sendPhoneOtp, verifyPhoneOtp, toast } = useApp();
   const [name, setName] = useState(individual?.name ?? (TEST_PREFILL_ENABLED ? TEST_INDIVIDUAL.name : ''));
   const [mobile, setMobile] = useState(individual?.mobile ?? (TEST_PREFILL_ENABLED ? TEST_INDIVIDUAL.mobile : ''));
-  const [mobileVerified, setMobileVerified] = useState(TEST_PREFILL_ENABLED);
+  const [mobileVerified, setMobileVerified] = useState(false);
   const [location, setLocation] = useState(individual?.location ?? (TEST_PREFILL_ENABLED ? TEST_INDIVIDUAL.location : ''));
   const [busy, setBusy] = useState(false);
 
@@ -625,19 +598,15 @@ export function IndividualLoginScreen() {
 
         <Field label="Full Name" value={name} onChangeText={setName} placeholder="Your full name" />
         <Field label="Mobile Number" value={mobile} onChangeText={setMobile} placeholder="10-digit mobile number" keyboardType="phone-pad" />
-        {TEST_PREFILL_ENABLED ? (
-          <NoticeBox text="Test mode: this sample visitor is marked verified so you can continue directly." />
-        ) : (
-          <PhoneOtpVerification
-            mobile={mobile}
-            purpose="INDIVIDUAL_LOGIN"
-            verified={mobileVerified}
-            onVerifiedChange={setMobileVerified}
-            onSendOtp={sendPhoneOtp}
-            onVerifyOtp={verifyPhoneOtp}
-            onToast={toast}
-          />
-        )}
+        <PhoneOtpVerification
+          mobile={mobile}
+          purpose="INDIVIDUAL_LOGIN"
+          verified={mobileVerified}
+          onVerifiedChange={setMobileVerified}
+          onSendOtp={sendPhoneOtp}
+          onVerifyOtp={verifyPhoneOtp}
+          onToast={toast}
+        />
         <Field label="Location" value={location} onChangeText={setLocation} placeholder="e.g. Goregaon East" />
 
         <Button

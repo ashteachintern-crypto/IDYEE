@@ -313,7 +313,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     const subscription = Linking.addEventListener('url', ({ url }) => {
       const target = parseQrTarget(url);
       if (target?.kind !== 'gate') return;
-      if (TEST_PREFILL_ENABLED && target.mode === 'live') {
+      if (TEST_PREFILL_ENABLED && mode === 'demo' && target.mode === 'live') {
         toast('This testing build is in Offline Demo Mode. Scan a demo gate QR.');
         return;
       }
@@ -334,7 +334,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const setMode = useCallback(
     async (m: AppMode) => {
-      const nextMode: AppMode = TEST_PREFILL_ENABLED ? 'demo' : m;
+      const nextMode = m;
       setModeState(nextMode);
       await setStoredItem(MODE_KEY, nextMode);
       if (nextMode === 'demo') {
