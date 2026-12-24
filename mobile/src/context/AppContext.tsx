@@ -281,9 +281,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const initialUrl = Platform.OS === 'web' ? window.location.href : await Linking.getInitialURL().catch(() => null);
       const target = initialUrl ? parseQrTarget(initialUrl) : null;
       const gateLink = target?.kind === 'gate' ? target : null;
-      const initialMode = TEST_PREFILL_ENABLED
-        ? 'demo'
-        : gateLink?.mode ?? savedMode ?? (process.env.EXPO_PUBLIC_API_URL?.trim() ? 'live' : 'demo');
+      const initialMode = gateLink?.mode
+        ?? (TEST_PREFILL_ENABLED ? 'live' : savedMode ?? (process.env.EXPO_PUBLIC_API_URL?.trim() ? 'live' : 'demo'));
 
       if (savedUrl) setApiUrlState(savedUrl);
       setModeState(initialMode);
