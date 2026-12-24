@@ -152,7 +152,7 @@ async function main() {
     events.set(saved.eventCode, saved);
   }
 
-  const subAdmins = [
+  const subAdmins: Array<{ kind: SubAdminKind; loginId: string; passwordHash: string; targetGateId?: string; targetEventId?: string }> = [
     { kind: SubAdminKind.GATE, loginId: 'gate1demo', passwordHash: gatePassword, targetGateId: gates.get('Gate 1')!.id },
     { kind: SubAdminKind.GATE, loginId: 'gate2demo', passwordHash: gateTwoPassword, targetGateId: gates.get('Gate 2')!.id },
     { kind: SubAdminKind.GATE, loginId: 'vipdemo', passwordHash: vipPassword, targetGateId: gates.get('VIP Entrance')!.id },
@@ -311,7 +311,7 @@ async function main() {
     });
   }
 
-  const requestSpecs = [
+  const requestSpecs: Array<{ eventCode: string; mobile: string; status: EventRequestStatus; data: Record<string, string> }> = [
     { eventCode: 'UBUNTU26', mobile: '8765432109', status: EventRequestStatus.PENDING, data: { 'Full Name': 'Amit Kumar', College: 'Sunshine College', Department: 'Computer Science', 'Roll No.': 'CS-204' } },
     { eventCode: 'UBUNTU26', mobile: '9898989898', status: EventRequestStatus.APPROVED, data: { 'Full Name': 'Priya Patel', College: 'Sunshine College', Department: 'Information Technology', 'Roll No.': 'IT-118' } },
     { eventCode: 'UBUNTU26', mobile: '9123456789', status: EventRequestStatus.REJECTED, data: { 'Full Name': 'Arjun Mehta', College: 'Sunshine College', Department: 'Mechanical Engineering', 'Roll No.': 'ME-042' } },
@@ -322,7 +322,7 @@ async function main() {
     { eventCode: 'ALUMNI26', mobile: '8765432109', status: EventRequestStatus.APPROVED, data: { 'Full Name': 'Amit Kumar', 'Graduation Year': '2020' } },
   ];
 
-  const savedRequests = new Map<string, { id: string; eventId: string; mobile: string; status: EventRequestStatus; data: object }>();
+  const savedRequests = new Map<string, { id: string; data: Record<string, string> }>();
   for (let index = 0; index < requestSpecs.length; index += 1) {
     const item = requestSpecs[index];
     const event = events.get(item.eventCode)!;
@@ -348,7 +348,7 @@ async function main() {
             ...values,
           },
         });
-    savedRequests.set(item.eventCode + ':' + item.mobile, saved);
+    savedRequests.set(item.eventCode + ':' + item.mobile, { id: saved.id, data: item.data });
   }
 
   const participantSpecs = [
@@ -451,7 +451,7 @@ async function main() {
     });
   }
 
-  const supportIssues = [
+  const supportIssues: Array<{ id: string; role: string; category: string; message: string; contact: string; status: string; organizationId?: string; individualUserId?: string }> = [
     {
       id: 'demo-support-open',
       role: 'INDIVIDUAL',
