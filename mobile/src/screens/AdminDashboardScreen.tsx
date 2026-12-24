@@ -110,7 +110,7 @@ export function GateTableModal({
   };
 
   const DESCRIPTIONS: Record<string, string> = {
-    Biometric: 'Fingerprint / face unlock verification',
+    Biometric: 'Fingerprint',
     'Face Photo': 'Camera capture (front camera)',
     Signature: 'Digital touch / mouse signature pad',
     'Vehicle Number': 'Enter vehicle license plate',
