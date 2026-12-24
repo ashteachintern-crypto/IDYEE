@@ -163,6 +163,8 @@ export function SelectField({
   options,
   onChange,
   placeholder = 'Select an option',
+  allowCustom = false,
+  customPlaceholder = 'Type a custom value',
   style,
 }: {
   label: string;
@@ -170,6 +172,8 @@ export function SelectField({
   options: readonly string[];
   onChange: (value: string) => void;
   placeholder?: string;
+  allowCustom?: boolean;
+  customPlaceholder?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const [open, setOpen] = React.useState(false);
@@ -188,6 +192,18 @@ export function SelectField({
       </Pressable>
       {open ? (
         <View style={styles.selectOptions}>
+          {allowCustom ? (
+            <TextInput
+              accessibilityLabel={customPlaceholder}
+              value={options.includes(value) ? '' : value}
+              onChangeText={onChange}
+              onSubmitEditing={() => setOpen(false)}
+              placeholder={customPlaceholder}
+              placeholderTextColor={colors.subtle}
+              returnKeyType="done"
+              style={styles.selectCustomInput}
+            />
+          ) : null}
           {options.map((option) => (
             <Pressable
               key={option}
@@ -442,6 +458,15 @@ const styles = StyleSheet.create({
   selectOptionTextActive: {
     color: colors.purple,
     fontWeight: '700',
+  },
+  selectCustomInput: {
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    fontSize: 14,
+    color: colors.ink,
   },
   toggleTrack: {
     width: 42,

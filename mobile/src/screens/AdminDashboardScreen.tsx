@@ -163,7 +163,7 @@ export function GateTableModal({
             <View key={field} style={styles.toggleRow}>
               <View style={{ flex: 1, paddingRight: 10 }}>
                 <Text style={styles.toggleLabel}>{field}</Text>
-                <Text style={styles.toggleSub}>Custom input (appears in Manual Entry & table)</Text>
+                <Text style={styles.toggleSub}>Visitor can fill this in QR Check-In; value appears in the table</Text>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Pressable onPress={() => removeCustomField(field)} style={styles.removeCustomBtn}>

@@ -45,40 +45,6 @@ function parseQrTarget(raw: string): { kind: 'gate'; id: string } | { kind: 'eve
   return null;
 }
 
-const CHECK_IN_REASON_OPTIONS = [...REASON_TO_ENTER_OPTIONS, 'Add manually'];
-
-function CheckInReasonField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
-  const [manualEntry, setManualEntry] = useState(false);
-
-  return (
-    <>
-      <SelectField
-        label="Reason to Enter"
-        value={manualEntry ? 'Add manually' : value}
-        onChange={(reason) => {
-          if (reason === 'Add manually') {
-            setManualEntry(true);
-            onChange('');
-          } else {
-            setManualEntry(false);
-            onChange(reason);
-          }
-        }}
-        options={CHECK_IN_REASON_OPTIONS}
-        placeholder="Select a reason"
-      />
-      {manualEntry ? (
-        <Field
-          label="Enter reason manually"
-          value={value}
-          onChangeText={onChange}
-          placeholder="Type your reason"
-        />
-      ) : null}
-    </>
-  );
-}
-
 export function IndividualAppScreen() {
   const {
     individual,
@@ -276,11 +242,8 @@ export function IndividualAppScreen() {
 
   const handleGateScanById = async (gateId: string) => {
     try {
-      let gList = availableGates;
-      if (!gList.length) {
-        gList = await loadAvailableGatesForScanner();
-        setAvailableGates(gList);
-      }
+      const gList = await loadAvailableGatesForScanner();
+      setAvailableGates(gList);
       const gate = gList.find((g) => g.id === gateId);
       setScanModalOpen(false);
       if (!gate) {
@@ -311,11 +274,19 @@ export function IndividualAppScreen() {
     if (!checkInGate) return;
     setCheckInBusy(true);
     try {
+      const customFieldDetails: Record<string, string> = {};
+      (checkInGate.customFields || [])
+        .filter((field) => (checkInGate.fields || []).includes(field))
+        .forEach((field) => {
+          customFieldDetails[field] = (checkInExtras[field] ?? '').trim();
+        });
+
       const details: Record<string, string> = {
         Location: checkInLocation.trim() || individual?.location || '',
         'Reason to Enter': checkInReason.trim(),
         'Room Number / House Number': checkInRoom.trim(),
         ...checkInExtras,
+        ...customFieldDetails,
       };
       const res = await scanGateQr(checkInGate.id, details);
       setCheckInGate(null);
@@ -819,7 +790,15 @@ export function IndividualAppScreen() {
             <Field label="Name" value={individual?.name ?? ''} onChangeText={() => {}} editable={false} />
             <Field label="Number" value={individual?.mobile ?? ''} onChangeText={() => {}} editable={false} />
             <Field label="Location" value={checkInLocation} onChangeText={setCheckInLocation} placeholder="Your city / area" />
-            <CheckInReasonField value={checkInReason} onChange={setCheckInReason} />
+            <SelectField
+              label="Reason to Enter"
+              value={checkInReason}
+              onChange={setCheckInReason}
+              options={REASON_TO_ENTER_OPTIONS}
+              placeholder="Select a reason"
+              allowCustom
+              customPlaceholder="Type a custom reason"
+            />
             <Field label="Room Number / House Number" value={checkInRoom} onChangeText={setCheckInRoom} placeholder="e.g. A-204" />
 
             {(checkInGate.fields || []).includes('Vehicle Number') ? (
@@ -832,6 +811,9 @@ export function IndividualAppScreen() {
               />
             ) : null}
 
+            {(checkInGate.customFields || []).some((field) => (checkInGate.fields || []).includes(field)) ? (
+              <Text style={[styles.detailRow, { fontWeight: '700', marginTop: 8 }]}>Custom Fields</Text>
+            ) : null}
             {(checkInGate.customFields || [])
               .filter((f) => (checkInGate.fields || []).includes(f))
               .map((field) => (
