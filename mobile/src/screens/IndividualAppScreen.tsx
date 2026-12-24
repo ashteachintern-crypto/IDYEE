@@ -3,6 +3,7 @@ import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, Vi
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
+import { customFieldNames, entryDetails, parseQrTarget } from '../gateCheckIn';
 import { cardShadow, colors, REASON_TO_ENTER_OPTIONS } from '../theme';
 import type { EntryRecord, EventItem, Gate, IndividualPassSummary } from '../types';
 import { BrandLockup, Icon, type IconName } from '../components/Icon';
@@ -32,26 +33,16 @@ const MORE_ITEMS = [
   'IDYEE Version 1.0.0',
 ];
 
-function parseQrTarget(raw: string): { kind: 'gate'; id: string } | { kind: 'event'; code: string } | null {
-  const s = raw.trim();
-  const gateDeep = s.match(/idyee:\/\/gate\/([^?]+)/i);
-  if (gateDeep) return { kind: 'gate', id: decodeURIComponent(gateDeep[1]) };
-  const gateWeb = s.match(/\/scan\/gate\/([^?]+)/i);
-  if (gateWeb) return { kind: 'gate', id: decodeURIComponent(gateWeb[1]) };
-  const eventDeep = s.match(/idyee:\/\/event\/([^?]+)/i);
-  if (eventDeep) return { kind: 'event', code: decodeURIComponent(eventDeep[1]) };
-  const eventWeb = s.match(/\/scan\/event\/([^?]+)/i);
-  if (eventWeb) return { kind: 'event', code: decodeURIComponent(eventWeb[1]) };
-  return null;
-}
-
 export function IndividualAppScreen() {
   const {
     individual,
+    mode,
     mobileTab,
     setMobileTab,
     refreshIndividualActivity,
-    loadAvailableGatesForScanner,
+    pendingGateId,
+    setPendingGateId,
+    loadGateCheckIn,
     loadAvailableEventsForScanner,
     loadIndividualPasses,
     scanGateQr,
@@ -77,12 +68,10 @@ export function IndividualAppScreen() {
   const userQrRef = useQrDownloadRef();
   const [useCamera, setUseCamera] = useState(false);
   const [cameraError, setCameraError] = useState('');
-  const [scannedLock, setScannedLock] = useState(false);
+  const scannedLock = useRef(false);
   const [permission, requestPermission] = useCameraPermissions();
   const scanLineProgress = useRef(new Animated.Value(0)).current;
-  const [availableGates, setAvailableGates] = useState<Gate[]>([]);
   const [availableEvents, setAvailableEvents] = useState<EventItem[]>([]);
-  const [selectedScanGateId, setSelectedScanGateId] = useState<string>('');
   const [eventScanOpen, setEventScanOpen] = useState(false);
   const [selectedScanEventId, setSelectedScanEventId] = useState<string>('');
 
@@ -125,6 +114,41 @@ export function IndividualAppScreen() {
   const [checkInCamera, setCheckInCamera] = useState<'Face Photo' | 'Vehicle Photo' | null>(null);
   const [checkInSigOpen, setCheckInSigOpen] = useState(false);
   const [checkInBusy, setCheckInBusy] = useState(false);
+  const [checkInNotice, setCheckInNotice] = useState('');
+  const checkInGateFieldsRef = useRef<string[]>([]);
+  const customFields = customFieldNames(checkInGate?.fields ?? []);
+
+  useEffect(() => {
+    checkInGateFieldsRef.current = checkInGate?.fields ?? [];
+  }, [checkInGate?.fields]);
+
+  // If an admin adds or removes a gate column while the QR form is open,
+  // refresh the form without making the visitor close and scan again.
+  useEffect(() => {
+    if (!checkInGate) return;
+    const gateId = checkInGate.id;
+    let active = true;
+    const refreshGateForm = async () => {
+      try {
+        const { gate } = await loadGateCheckIn(gateId);
+        if (!active) return;
+        const currentFields = checkInGateFieldsRef.current;
+        const fieldsChanged = currentFields.length !== gate.fields.length
+          || currentFields.some((field, index) => field !== gate.fields[index]);
+        if (fieldsChanged) {
+          setCheckInGate((current) => current?.id === gateId ? gate : current);
+          setCheckInNotice('The gate form was updated. Review the new fields before submitting.');
+        }
+      } catch {
+        // Keep the current form usable if a background refresh briefly fails.
+      }
+    };
+    const refreshTimer = setInterval(() => void refreshGateForm(), 5000);
+    return () => {
+      active = false;
+      clearInterval(refreshTimer);
+    };
+  }, [checkInGate?.id, loadGateCheckIn]);
 
   const [passModalOpen, setPassModalOpen] = useState(false);
   const [passCode, setPassCode] = useState('');
@@ -144,29 +168,19 @@ export function IndividualAppScreen() {
   const loadActivity = useCallback(
     async (scope: 'all' | 'today' = activityScope) => {
       try {
-        const [list, gList] = await Promise.all([
-          refreshIndividualActivity(scope),
-          loadAvailableGatesForScanner().catch(() => [] as Gate[]),
-        ]);
-        setActivity(list);
-        if (gList.length) setAvailableGates(gList);
+        setActivity(await refreshIndividualActivity(scope));
       } catch (e) {
         toast(e instanceof Error ? e.message : 'Unable to load activity');
       }
     },
-    [activityScope, loadAvailableGatesForScanner, refreshIndividualActivity, toast],
+    [activityScope, refreshIndividualActivity, toast],
   );
 
   useEffect(() => {
     void loadActivity(activityScope);
   }, [activityScope, loadActivity]);
 
-  const isExitEnabledGate = useCallback(
-    (gateId: string) => availableGates.find((g) => g.id === gateId)?.exitEnabled ?? false,
-    [availableGates],
-  );
-
-  const activeExitEntry = activity.find((e) => !e.exitTime && isExitEnabledGate(e.gateId)) ?? null;
+  const activeExitEntry = activity.find((e) => !e.exitTime && e.gate?.exitEnabled) ?? null;
 
   const startCameraScanner = async () => {
     setCameraError('');
@@ -185,7 +199,7 @@ export function IndividualAppScreen() {
   };
 
   const openScanner = async (initialTab: 'qr' | 'camera' = 'qr') => {
-    setScannedLock(false);
+    scannedLock.current = false;
     setCameraError('');
     setScanModalTab(initialTab);
     setUseCamera(initialTab === 'camera');
@@ -194,10 +208,8 @@ export function IndividualAppScreen() {
       void startCameraScanner();
     }
     try {
-      const [gList, eList] = await Promise.all([loadAvailableGatesForScanner(), loadAvailableEventsForScanner()]);
-      setAvailableGates(gList);
+      const eList = await loadAvailableEventsForScanner();
       setAvailableEvents(eList);
-      if (gList[0]) setSelectedScanGateId(gList[0].id);
       if (eList[0]) setSelectedScanEventId(eList[0].id);
     } catch {
       // ignore loader error cleanly
@@ -240,24 +252,17 @@ export function IndividualAppScreen() {
     }
   };
 
-  const handleGateScanById = async (gateId: string) => {
+  const handleGateScanById = useCallback(async (gateId: string) => {
+    setScanModalOpen(false);
+    setUseCamera(false);
     try {
-      const gList = await loadAvailableGatesForScanner();
-      setAvailableGates(gList);
-      const gate = gList.find((g) => g.id === gateId);
-      setScanModalOpen(false);
-      if (!gate) {
-        toast('Gate QR not recognized');
+      const { gate, openEntry } = await loadGateCheckIn(gateId);
+      if (openEntry) {
+        setExitConfirm({ entry: openEntry, gateName: gate.name });
         return;
       }
 
-      // If an open entry already exists at an exit-enabled gate, prompt exit directly
-      const openPrior = activity.find((e) => e.gateId === gate.id && !e.exitTime);
-      if (openPrior && gate.exitEnabled) {
-        setExitConfirm({ entry: openPrior, gateName: gate.name });
-        return;
-      }
-
+      setCheckInNotice('');
       setCheckInGate(gate);
       setCheckInLocation(individual?.location ?? '');
       setCheckInReason('');
@@ -268,27 +273,28 @@ export function IndividualAppScreen() {
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Scan failed');
     }
-  };
+  }, [individual?.location, loadGateCheckIn, toast]);
+
+  useEffect(() => {
+    if (!pendingGateId) return;
+    setPendingGateId(null);
+    if (Platform.OS === 'web') window.history.replaceState(null, '', '/');
+    void handleGateScanById(pendingGateId);
+  }, [handleGateScanById, pendingGateId, setPendingGateId]);
 
   const handleSubmitCheckIn = async () => {
-    if (!checkInGate) return;
+    if (!checkInGate || checkInBusy) return;
     setCheckInBusy(true);
     try {
-      const customFieldDetails: Record<string, string> = {};
-      (checkInGate.customFields || [])
-        .filter((field) => (checkInGate.fields || []).includes(field))
-        .forEach((field) => {
-          customFieldDetails[field] = (checkInExtras[field] ?? '').trim();
-        });
-
-      const details: Record<string, string> = {
-        Location: checkInLocation.trim() || individual?.location || '',
-        'Reason to Enter': checkInReason.trim(),
-        'Room Number / House Number': checkInRoom.trim(),
-        ...checkInExtras,
-        ...customFieldDetails,
-      };
-      const res = await scanGateQr(checkInGate.id, details);
+      const details = entryDetails(
+        checkInGate, checkInLocation.trim() || individual?.location || '', checkInReason, checkInRoom, checkInExtras,
+      );
+      const res = await scanGateQr(checkInGate, details);
+      if (res.action === 'FORM_UPDATED') {
+        setCheckInGate(res.gate);
+        setCheckInNotice('The gate fields changed. Review the updated form and submit again.');
+        return;
+      }
       setCheckInGate(null);
       if (res.action === 'EXIT_CONFIRMATION_REQUIRED') {
         setExitConfirm({ entry: res.entry, gateName: res.gate.name });
@@ -298,7 +304,7 @@ export function IndividualAppScreen() {
         await loadActivity(activityScope);
       }
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to record entry');
+      setCheckInNotice(e instanceof Error ? e.message : 'Unable to record entry');
     } finally {
       setCheckInBusy(false);
     }
@@ -326,14 +332,19 @@ export function IndividualAppScreen() {
   };
 
   const handleCameraBarcode = async (raw: string) => {
-    if (scannedLock) return;
+    if (scannedLock.current) return;
     const target = parseQrTarget(raw);
     if (!target) {
       toast('Unrecognized QR code');
       return;
     }
-    setScannedLock(true);
+    scannedLock.current = true;
     if (target.kind === 'gate') {
+      if (target.mode && target.mode !== mode) {
+        setScanModalOpen(false);
+        toast(`Switch to ${target.mode === 'live' ? 'Live API' : 'Demo Mode'} on the welcome screen to scan this gate.`);
+        return;
+      }
       await handleGateScanById(target.id);
     } else {
       await handleEventScan({ eventCode: target.code });
@@ -474,7 +485,7 @@ export function IndividualAppScreen() {
 
               {activity.length ? (
                 activity.map((e) => {
-                  const canExit = !e.exitTime && isExitEnabledGate(e.gateId);
+                  const canExit = !e.exitTime && e.gate?.exitEnabled;
                   return (
                     <View key={e.id} style={styles.activityCard}>
                       <View style={styles.activityIcon}>
@@ -787,6 +798,7 @@ export function IndividualAppScreen() {
       >
         {checkInGate ? (
           <>
+            {checkInGate.organization ? <Text style={styles.detailRow}>{checkInGate.organization.org}</Text> : null}
             <Field label="Name" value={individual?.name ?? ''} onChangeText={() => {}} editable={false} />
             <Field label="Number" value={individual?.mobile ?? ''} onChangeText={() => {}} editable={false} />
             <Field label="Location" value={checkInLocation} onChangeText={setCheckInLocation} placeholder="Your city / area" />
@@ -811,16 +823,14 @@ export function IndividualAppScreen() {
               />
             ) : null}
 
-            {(checkInGate.customFields || []).some((field) => (checkInGate.fields || []).includes(field)) ? (
+            {customFields.length ? (
               <Text style={[styles.detailRow, { fontWeight: '700', marginTop: 8 }]}>Custom Fields</Text>
             ) : null}
-            {(checkInGate.customFields || [])
-              .filter((f) => (checkInGate.fields || []).includes(f))
-              .map((field) => (
+            {customFields.map((field) => (
                 <Field
                   key={field}
                   label={field}
-                  value={checkInExtras[field] ?? ''}
+                  value={typeof checkInExtras[field] === 'string' ? checkInExtras[field] : ''}
                   onChangeText={(v) => setCheckInExtras((prev) => ({ ...prev, [field]: v }))}
                   placeholder={`Enter ${field}`}
                 />
@@ -863,6 +873,7 @@ export function IndividualAppScreen() {
               />
             ) : null}
 
+            {checkInNotice ? <NoticeBox text={checkInNotice} /> : null}
             <Button
               title="Submit Entry"
               variant="green"

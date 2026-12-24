@@ -55,6 +55,7 @@ export interface EntryRecord {
   id: string;
   gateId: string;
   gateName: string;
+  gate?: { exitEnabled: boolean };
   name: string;
   mobile: string;
   entryDate: string;

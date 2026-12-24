@@ -21,6 +21,7 @@ import { EntryMediaBadges } from '../components/CaptureModals';
 
 export function SubGateDashboardScreen() {
   const {
+    mode,
     gates,
     entries,
     subAdmin,
@@ -48,12 +49,12 @@ export function SubGateDashboardScreen() {
   const gate = gates.find((g) => g.id === gateId) ?? gates[0] ?? null;
 
   useEffect(() => {
-    if (!gate) return;
-    const refresh = () => void refreshEntries({ gateId: gate.id, search: '' }).catch(() => {});
+    if (!gateId) return;
+    const refresh = () => void refreshEntries({ gateId, search: '' }).catch(() => {});
     refresh();
     const refreshTimer = setInterval(refresh, 5000);
     return () => clearInterval(refreshTimer);
-  }, [gate, refreshEntries]);
+  }, [gateId, refreshEntries]);
 
   const activeFilterCount = [filterName, filterMobile, filterLocation, filterRoom].filter((v) => v.trim()).length;
 
@@ -135,6 +136,7 @@ export function SubGateDashboardScreen() {
                 label={gate?.name}
               />
             </View>
+            {mode === 'demo' ? <Text style={styles.sub}>Demo entries stay on this device. Use Live API for check-ins across devices.</Text> : null}
             <View style={styles.btnRow}>
               <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} style={{ flex: 1 }} />
               <Button title="Flip Barcode" icon="refresh" variant="secondary" small onPress={toggleQrType} style={{ flex: 1 }} />

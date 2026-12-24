@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
+import { customFieldNames, entryDetails } from '../gateCheckIn';
 import { colors, FIXED_TABLE_COLUMNS, OPTIONAL_GATE_FIELDS, REASON_TO_ENTER_OPTIONS, todayIso } from '../theme';
 import type { EntryRecord, Gate } from '../types';
 import { Icon } from '../components/Icon';
@@ -53,16 +54,14 @@ export function GateTableModal({
   const [exitEnabled, setExitEnabled] = useState(false);
 
   useEffect(() => {
-    if (gate) {
-      const allowed = new Set<string>(OPTIONAL_GATE_FIELDS);
-      const savedCustom = Array.from(new Set((gate.customFields || []).map((c) => c.trim()).filter(Boolean)));
-      const customSet = new Set<string>(savedCustom);
-      setCustomFields(savedCustom);
-      setSelectedFields((gate.fields || []).filter((f) => allowed.has(f) || customSet.has(f)));
+    if (visible && gate) {
+      setCustomFields(customFieldNames([...gate.customFields, ...gate.fields]));
+      setSelectedFields(gate.fields);
       setNewCustom('');
       setExitEnabled(Boolean(gate.exitEnabled));
     }
-  }, [gate, visible]);
+    // Polling replaces the gate object every five seconds. Keep edits until the modal closes.
+  }, [gate?.id, visible]);
 
   if (!gate) return null;
 
@@ -70,7 +69,7 @@ export function GateTableModal({
     setSelectedFields((prev) => (prev.includes(name) ? prev.filter((f) => f !== name) : [...prev, name]));
   };
 
-  const addCustomField = () => {
+  const validateNewField = () => {
     const clean = newCustom.trim();
     if (!clean) {
       toast('Enter a custom field name');
@@ -81,12 +80,19 @@ export function GateTableModal({
       ...FIXED_TABLE_COLUMNS,
       ...OPTIONAL_GATE_FIELDS,
       'Exit',
+      '__proto__',
       ...customFields,
     ].map((x) => x.toLowerCase());
     if (reserved.includes(lower)) {
       toast(`"${clean}" already exists`);
       return;
     }
+    return clean;
+  };
+
+  const addCustomField = () => {
+    const clean = validateNewField();
+    if (!clean) return;
     setCustomFields((prev) => [...prev, clean]);
     setSelectedFields((prev) => [...prev, clean]);
     setNewCustom('');
@@ -99,10 +105,14 @@ export function GateTableModal({
 
   const handleSave = async () => {
     try {
-      const cleanSelected = selectedFields.filter(
-        (f) => OPTIONAL_GATE_FIELDS.includes(f as (typeof OPTIONAL_GATE_FIELDS)[number]) || customFields.includes(f),
+      const pending = newCustom.trim() ? validateNewField() : '';
+      if (pending === undefined) return;
+      await updateGateTable(
+        gate.id,
+        pending ? [...selectedFields, pending] : selectedFields,
+        pending ? [...customFields, pending] : customFields,
+        exitEnabled,
       );
-      await updateGateTable(gate.id, cleanSelected, customFields, exitEnabled);
       toast('Gate table settings saved');
       onClose();
     } catch (e) {
@@ -163,7 +173,7 @@ export function GateTableModal({
             <View key={field} style={styles.toggleRow}>
               <View style={{ flex: 1, paddingRight: 10 }}>
                 <Text style={styles.toggleLabel}>{field}</Text>
-                <Text style={styles.toggleSub}>Visitor can fill this in QR Check-In; value appears in the table</Text>
+                <Text style={styles.toggleSub}>Show on the check-in form and in the gate table</Text>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Pressable onPress={() => removeCustomField(field)} style={styles.removeCustomBtn}>
@@ -186,7 +196,7 @@ export function GateTableModal({
 
       <View style={styles.modalBtnRow}>
         <Button title="Cancel" variant="secondary" onPress={onClose} style={{ flex: 1 }} />
-        <Button title="OK" onPress={handleSave} style={{ flex: 1 }} />
+        <Button title="Save fields" onPress={handleSave} style={{ flex: 1 }} />
       </View>
     </ModalSheet>
   );
@@ -227,7 +237,7 @@ export function ManualEntryModal({
   if (!gate) return null;
 
   const has = (f: string) => (gate.fields || []).includes(f);
-  const enabledCustomFields = (gate.customFields || []).filter((f) => has(f));
+  const enabledCustomFields = customFieldNames(gate.fields);
 
   const handleBiometric = async () => {
     const res = await verifyBiometricIdentity();
@@ -244,12 +254,7 @@ export function ManualEntryModal({
       toast('Name and number are required');
       return;
     }
-    const details: Record<string, string> = {
-      Location: location.trim(),
-      'Reason to Enter': reason.trim(),
-      'Room Number / House Number': roomNo.trim(),
-      ...extras,
-    };
+    const details = entryDetails(gate, location, reason, roomNo, extras);
     try {
       await recordManualEntry(gate.id, name.trim(), mobile.trim(), details);
       toast('Entry recorded successfully');
@@ -271,6 +276,8 @@ export function ManualEntryModal({
           onChange={setReason}
           options={REASON_TO_ENTER_OPTIONS}
           placeholder="Select a reason"
+          allowCustom
+          customPlaceholder="Type a custom reason"
         />
         <Field label="Room Number / House Number" value={roomNo} onChangeText={setRoomNo} placeholder="e.g. A-204" />
 
@@ -288,7 +295,7 @@ export function ManualEntryModal({
           <Field
             key={field}
             label={field}
-            value={extras[field] ?? ''}
+            value={typeof extras[field] === 'string' ? extras[field] : ''}
             onChangeText={(v) => setExtras((prev) => ({ ...prev, [field]: v }))}
             placeholder={`Enter ${field}`}
           />
@@ -447,6 +454,7 @@ export function AdminDashboardScreen() {
   const { width } = useWindowDimensions();
   const isWide = width >= 960;
   const {
+    mode,
     admin,
     stats,
     gates,
@@ -659,9 +667,9 @@ export function AdminDashboardScreen() {
                 {qrType === 'app' ? 'IDYEE App QR (Deep Link)' : 'Browser Registration QR (Web URL)'}
               </Text>
               <Text style={styles.qrSub}>
-                {qrType === 'app'
-                  ? 'Labelled "FOR IDYEE APP" on the downloaded QR image.'
-                  : 'Labelled "FOR BROWSER" on the downloaded QR image.'}
+                {mode === 'demo'
+                  ? 'Demo entries stay on this device. Use Live API on both devices for visitor check-ins.'
+                  : 'Visitors scan this code and submit the form. Their details appear in Recent entries below.'}
               </Text>
               <View style={styles.actionRow}>
                 <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} />
@@ -791,8 +799,8 @@ export function AdminDashboardScreen() {
         />
 
         <View style={styles.tableFooter}>
-          <Text style={styles.rowSub}>Showing latest records for selected gate</Text>
-          <Button title="View all reports" icon="arrow" variant="ghost" small onPress={() => go('report')} />
+          <Text style={styles.rowSub}>Refreshes every 5 seconds. Scroll right for more fields.</Text>
+          <Button title="View all entries" icon="arrow" variant="ghost" small onPress={() => go('entries')} />
         </View>
       </Card>
 

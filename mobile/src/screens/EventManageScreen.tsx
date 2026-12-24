@@ -62,11 +62,15 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const eventQrRef = useQrDownloadRef();
 
   useEffect(() => {
-    if (selectedEventId) {
+    if (!selectedEventId) return;
+    const refresh = () => {
       void loadEventDetail(selectedEventId).catch((e) =>
         toast(e instanceof Error ? e.message : 'Unable to load event'),
       );
-    }
+    };
+    refresh();
+    const refreshTimer = setInterval(refresh, 5000);
+    return () => clearInterval(refreshTimer);
   }, [selectedEventId, loadEventDetail, toast]);
 
   useEffect(() => {

@@ -1,11 +1,12 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { Linking, Platform } from 'react-native';
 import { apiRequest, getDefaultApiUrl } from '../api/client';
+import { gateQrPayload, parseQrTarget, type GateScanResult } from '../gateCheckIn';
 import {
   buildDemoCsv,
   loadDemoDb,
   makeEntryNow,
   makeEventQr,
-  makeGateQr,
   saveDemoDb,
   type DemoDatabase,
 } from '../api/demoStore';
@@ -131,7 +132,9 @@ interface AppContextValue {
   refreshSubAdmins: () => Promise<void>;
   refreshNotifications: () => Promise<void>;
   refreshIndividualActivity: (scope?: 'all' | 'today') => Promise<EntryRecord[]>;
-  loadAvailableGatesForScanner: () => Promise<Gate[]>;
+  pendingGateId: string | null;
+  setPendingGateId: (id: string | null) => void;
+  loadGateCheckIn: (gateId: string) => Promise<{ gate: Gate; openEntry: EntryRecord | null }>;
   loadAvailableEventsForScanner: () => Promise<EventItem[]>;
   loadIndividualPasses: () => Promise<IndividualPassSummary>;
 
@@ -155,7 +158,7 @@ interface AppContextValue {
   sendNotification: (title: string, body: string) => Promise<void>;
   exportReportCsv: (from: string, to: string, gateId: string) => Promise<string>;
   updateIndividualProfile: (name: string, mobile: string, location: string) => Promise<void>;
-  scanGateQr: (gateId: string, details?: Record<string, string>) => Promise<{ action: 'ENTRY_RECORDED' | 'EXIT_CONFIRMATION_REQUIRED'; entry: EntryRecord; gate: { id: string; name: string; exitEnabled: boolean } }>;
+  scanGateQr: (gate: Gate, details: Record<string, string>) => Promise<GateScanResult>;
   confirmIndividualExit: (entryId: string) => Promise<void>;
   lookupEventByCode: (eventCode: string) => Promise<EventItem>;
   sendEventRequest: (eventId: string, data: Record<string, string>) => Promise<void>;
@@ -188,6 +191,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
   const [subAdminItems, setSubAdminItems] = useState<SubAdminListItem[]>([]);
   const [selectedGateId, setSelectedGateId] = useState<string | null>(null);
+  const [pendingGateId, setPendingGateId] = useState<string | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [selectedEventDetail, setSelectedEventDetail] = useState<EventItem | null>(null);
   const [qrType, setQrType] = useState<'app' | 'browser'>('app');
@@ -202,6 +206,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const demoRef = useRef<DemoDatabase | null>(null);
+  const entriesRequest = useRef(0);
   const demoOtpRef = useRef<Map<string, { code: string; expiresAt: number; sentAt: number }>>(new Map());
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -212,7 +217,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const ensureDemo = useCallback(async (): Promise<DemoDatabase> => {
-    if (!demoRef.current) {
+    // Another tab on the same web origin may have saved fields or a new visit.
+    if (Platform.OS === 'web' || !demoRef.current) {
       demoRef.current = await loadDemoDb();
     }
     return demoRef.current;
@@ -271,19 +277,47 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const savedMode = (await getStoredItem(MODE_KEY)) as AppMode | null;
       const savedUrl = await getStoredItem(API_URL_KEY);
       const savedToken = await getStoredItem(TOKEN_KEY);
-      const db = await ensureDemo();
-      setIndividual(db.individual);
+      const initialUrl = Platform.OS === 'web' ? window.location.href : await Linking.getInitialURL().catch(() => null);
+      const target = initialUrl ? parseQrTarget(initialUrl) : null;
+      const gateLink = target?.kind === 'gate' ? target : null;
+      const initialMode = gateLink?.mode ?? savedMode ?? (process.env.EXPO_PUBLIC_API_URL?.trim() ? 'live' : 'demo');
 
       if (savedUrl) setApiUrlState(savedUrl);
-      if (savedMode === 'live' || savedMode === 'demo') setModeState(savedMode);
+      setModeState(initialMode);
       if (savedToken) setToken(savedToken);
 
-      if (savedMode === 'demo' || !savedMode) {
+      if (initialMode === 'demo') {
+        const db = await ensureDemo();
+        setIndividual(db.individual);
         syncFromDemo(db);
+      }
+      if (gateLink) {
+        setPendingGateId(gateLink.id);
+        setScreen('individualLogin');
       }
       setBooting(false);
     })();
   }, [ensureDemo, syncFromDemo]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    const subscription = Linking.addEventListener('url', ({ url }) => {
+      const target = parseQrTarget(url);
+      if (target?.kind !== 'gate') return;
+      if (role && role !== 'INDIVIDUAL') {
+        toast('Open this gate as an individual to check in.');
+        return;
+      }
+      if (role && target.mode && target.mode !== mode) {
+        toast('This QR uses a different connection mode. Switch modes on the welcome screen.');
+        return;
+      }
+      if (target.mode) setModeState(target.mode);
+      setPendingGateId(target.id);
+      setScreen(role ? 'individualHome' : 'individualLogin');
+    });
+    return () => subscription.remove();
+  }, [mode, role, toast]);
 
   const setMode = useCallback(
     async (m: AppMode) => {
@@ -295,6 +329,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setIndividual(db.individual);
         toast('Switched to Offline Demo Mode');
       } else {
+        setIndividual(null);
+        setGates([]);
+        setEntries([]);
+        setSelectedGateId(null);
         toast(`Live API Mode (${apiUrl})`);
       }
     },
@@ -308,6 +346,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const go = useCallback((s: AppScreen) => {
+    if (s === 'welcome') setPendingGateId(null);
     setScreen(s);
   }, []);
 
@@ -317,11 +356,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const getGateQrPayload = useCallback(
     (gate: Gate, type: 'app' | 'browser') => {
-      if (mode === 'demo') return makeGateQr(gate.id, type);
-      const orgId = gate.organizationId ?? admin?.id ?? 'org';
-      return type === 'browser'
-        ? `https://idyee.app/scan/gate/${encodeURIComponent(gate.id)}?org=${encodeURIComponent(orgId)}`
-        : `idyee://gate/${encodeURIComponent(gate.id)}?org=${encodeURIComponent(orgId)}`;
+      const orgId = mode === 'demo' ? 'org_demo' : gate.organizationId ?? admin?.id ?? 'org';
+      return gateQrPayload(gate.id, orgId, type);
     },
     [admin?.id, mode],
   );
@@ -331,44 +367,55 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshDashboard = useCallback(async () => {
+    const request = ++entriesRequest.current;
     if (mode === 'demo') {
       const db = await ensureDemo();
+      if (request !== entriesRequest.current) return;
       setAdmin({ ...db.admin });
       syncFromDemo(db);
       return;
     }
+    const query = selectedGateId ? `?gateId=${encodeURIComponent(selectedGateId)}` : '';
     const data = await apiRequest<{
       admin: AdminOrg;
       stats: DashboardStats;
       gates: Gate[];
       events: EventItem[];
       recentEntries: EntryRecord[];
-    }>(apiUrl, '/admin/dashboard', { token });
+    }>(apiUrl, `/admin/dashboard${query}`, { token });
+    if (request !== entriesRequest.current) return;
     setAdmin(data.admin);
     setStats(data.stats);
     setGates(data.gates);
     setEvents(data.events.map(withRequiredEventFields));
     setEntries(data.recentEntries);
-    setSelectedGateId((prev) => prev ?? data.gates[0]?.id ?? null);
-  }, [apiUrl, ensureDemo, mode, syncFromDemo, token]);
+    setSelectedGateId((prev) => data.gates.some((gate) => gate.id === prev) ? prev : data.gates[0]?.id ?? null);
+  }, [apiUrl, ensureDemo, mode, selectedGateId, syncFromDemo, token]);
 
   const refreshEntries = useCallback(
     async (f?: EntryFilter) => {
+      const request = ++entriesRequest.current;
       const active = f ?? filter;
       if (mode === 'demo') {
         const db = await ensureDemo();
         const list = [...db.entries]
           .reverse()
           .filter((e) => (active.gateId === 'ALL' || e.gateId === active.gateId) && matchesEntryFilter(e, active));
-        setEntries(list);
+        if (request === entriesRequest.current) {
+          setGates([...db.gates]);
+          setEntries(list);
+        }
         return list;
       }
       const q = new URLSearchParams();
       if (active.gateId && active.gateId !== 'ALL') q.set('gateId', active.gateId);
       if (active.search.trim()) q.set('search', active.search.trim());
-      const data = await apiRequest<{ entries: EntryRecord[] }>(apiUrl, `/entries?${q.toString()}`, { token });
+      const data = await apiRequest<{ entries: EntryRecord[]; gates: Gate[] }>(apiUrl, `/entries?${q.toString()}`, { token });
       const filtered = data.entries.filter((entry) => matchesEntryFilter(entry, active));
-      setEntries(filtered);
+      if (request === entriesRequest.current) {
+        setGates(data.gates);
+        setEntries(filtered);
+      }
       return filtered;
     },
     [apiUrl, ensureDemo, filter, mode, token],
@@ -672,6 +719,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const logout = useCallback(
     async (target: AppScreen = 'welcome') => {
+      entriesRequest.current++;
+      setPendingGateId(null);
+      setSelectedGateId(null);
+      setEntries([]);
+      setGates([]);
       setToken(null);
       await removeStoredItem(TOKEN_KEY);
       setSubAdmin(null);
@@ -788,6 +840,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         token,
         body: { fields, customFields, exitEnabled },
       });
+      entriesRequest.current++;
       setGates((prev) => prev.map((g) => (g.id === gateId ? data.gate : g)));
       return data.gate;
     },
@@ -1036,23 +1089,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const db = await ensureDemo();
         const list = [...db.entries]
           .reverse()
-          .filter((e) => e.mobile === db.individual.mobile && (scope === 'all' || e.entryDate === todayIso()));
+          .filter((e) => e.mobile === individual?.mobile && (scope === 'all' || e.entryDate === todayIso()))
+          .map((e) => ({ ...e, gate: { exitEnabled: db.gates.find((g) => g.id === e.gateId)?.exitEnabled ?? false } }));
         return list;
       }
       const data = await apiRequest<{ entries: EntryRecord[] }>(apiUrl, `/individual/activity?scope=${scope}`, { token });
       return data.entries;
     },
-    [apiUrl, ensureDemo, mode, token],
+    [apiUrl, ensureDemo, individual?.mobile, mode, token],
   );
 
-  const loadAvailableGatesForScanner = useCallback(async () => {
+  const loadGateCheckIn = useCallback(async (gateId: string) => {
     if (mode === 'demo') {
       const db = await ensureDemo();
-      return [...db.gates];
+      const gate = db.gates.find((g) => g.id === gateId);
+      if (!gate) throw new Error('Gate QR not found on this device. Use Live API for check-ins across devices.');
+      const openEntry = gate.exitEnabled
+        ? [...db.entries].reverse().find((e) =>
+            e.mobile === individual?.mobile && e.gateId === gateId && e.entryDate === todayIso() && !e.exitTime,
+          ) ?? null
+        : null;
+      return { gate, openEntry };
     }
-    const data = await apiRequest<{ gates: Gate[] }>(apiUrl, '/individual/available-gates', { token });
-    return data.gates;
-  }, [apiUrl, ensureDemo, mode, token]);
+    return apiRequest<{ gate: Gate; openEntry: EntryRecord | null }>(
+      apiUrl, `/individual/gates/${encodeURIComponent(gateId)}`, { token },
+    );
+  }, [apiUrl, ensureDemo, individual?.mobile, mode, token]);
 
   const loadAvailableEventsForScanner = useCallback(async () => {
     if (mode === 'demo') {
@@ -1110,37 +1172,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   );
 
   const scanGateQr = useCallback(
-    async (gateId: string, details: Record<string, string> = {}) => {
+    async (form: Gate, details: Record<string, string>): Promise<GateScanResult> => {
       if (mode === 'demo') {
-        const db = await ensureDemo();
-        const gate = db.gates.find((g) => g.id === gateId);
-        if (!gate) throw new Error('Gate QR not recognized');
-        const today = todayIso();
-        const prior = [...db.entries]
-          .reverse()
-          .find((e) => e.mobile === db.individual.mobile && e.gateId === gate.id && e.entryDate === today && !e.exitTime);
-        if (prior && gate.exitEnabled) {
-          return { action: 'EXIT_CONFIRMATION_REQUIRED' as const, entry: prior, gate };
+        if (!individual) throw new Error('Sign in to check in');
+        const { gate, openEntry } = await loadGateCheckIn(form.id);
+        if (openEntry) return { action: 'EXIT_CONFIRMATION_REQUIRED', entry: openEntry, gate };
+        if (form.fields.length !== gate.fields.length || gate.fields.some((f) => !form.fields.includes(f))) {
+          return { action: 'FORM_UPDATED', gate };
         }
-        const merged: Record<string, string> = {
-          Location: details.Location?.trim() || db.individual.location || '',
-          'Reason to Enter': details['Reason to Enter']?.trim() || '',
-          'Room Number / House Number': details['Room Number / House Number']?.trim() || '',
-          ...details,
-        };
-        const entry = makeEntryNow(gate, db.individual.name, db.individual.mobile, merged);
+        const db = await ensureDemo();
+        const entry = makeEntryNow(gate, individual.name, individual.mobile, details);
         db.entries.push(entry);
         await saveDemoDb(db);
         syncFromDemo(db);
-        return { action: 'ENTRY_RECORDED' as const, entry, gate };
+        return { action: 'ENTRY_RECORDED', entry, gate };
       }
-      return apiRequest<{
-        action: 'ENTRY_RECORDED' | 'EXIT_CONFIRMATION_REQUIRED';
-        entry: EntryRecord;
-        gate: { id: string; name: string; exitEnabled: boolean };
-      }>(apiUrl, '/individual/scan-gate', { method: 'POST', token, body: { gateId, details } });
+      return apiRequest<GateScanResult>(apiUrl, '/individual/scan-gate', {
+        method: 'POST', token, body: { gateId: form.id, formFields: form.fields, details },
+      });
     },
-    [apiUrl, ensureDemo, mode, syncFromDemo, token],
+    [apiUrl, ensureDemo, individual, loadGateCheckIn, mode, syncFromDemo, token],
   );
 
   const confirmIndividualExit = useCallback(
@@ -1324,7 +1375,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         refreshSubAdmins,
         refreshNotifications,
         refreshIndividualActivity,
-        loadAvailableGatesForScanner,
+        pendingGateId,
+        setPendingGateId,
+        loadGateCheckIn,
         loadAvailableEventsForScanner,
         loadIndividualPasses,
         createGate,

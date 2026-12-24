@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../context/AppContext';
-import { colors, todayIso } from '../theme';
+import { colors, OPTIONAL_GATE_FIELDS, todayIso } from '../theme';
+import { customFieldNames } from '../gateCheckIn';
 import type { EntryRecord, SubAdminListItem } from '../types';
 import { Icon } from '../components/Icon';
 import {
@@ -25,9 +26,10 @@ export function EntriesScreen() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [viewEntry, setViewEntry] = useState<EntryRecord | null>(null);
 
-  const customColumns = Array.from(
-    new Set(gates.flatMap((g) => (g.customFields || []).filter((f) => (g.fields || []).includes(f)))),
-  );
+  const customColumns = customFieldNames([
+    ...gates.filter((g) => filter.gateId === 'ALL' || g.id === filter.gateId).flatMap((g) => g.fields),
+    ...entries.flatMap((entry) => Object.keys(entry.details ?? {})),
+  ]);
 
   useEffect(() => {
     void refreshEntries().catch((e) => toast(e instanceof Error ? e.message : 'Unable to load entries'));
@@ -50,7 +52,7 @@ export function EntriesScreen() {
         />
         <EntriesTable
           entries={entries}
-          extraColumns={['Biometric', 'Face Photo', 'Signature', 'Vehicle Number', 'Vehicle Photo', ...customColumns]}
+          extraColumns={[...OPTIONAL_GATE_FIELDS, ...customColumns]}
           showExit
           onView={setViewEntry}
           emptyText="No records found matching your filter."

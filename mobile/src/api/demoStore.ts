@@ -221,12 +221,6 @@ export function buildDemoCsv(entries: EntryRecord[]): string {
   return [headers, ...rows].map((row) => row.map(csvCell).join(',')).join('\n');
 }
 
-export function makeGateQr(gateId: string, type: 'app' | 'browser'): string {
-  return type === 'browser'
-    ? `https://idyee.app/scan/gate/${encodeURIComponent(gateId)}?org=org_demo`
-    : `idyee://gate/${encodeURIComponent(gateId)}?org=org_demo`;
-}
-
 export function makeEventQr(eventCode: string, type: 'app' | 'browser'): string {
   return type === 'browser'
     ? `https://idyee.app/scan/event/${encodeURIComponent(eventCode)}`

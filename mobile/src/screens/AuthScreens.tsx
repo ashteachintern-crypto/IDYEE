@@ -548,11 +548,11 @@ export function RecoveryScreen() {
 }
 
 export function IndividualLoginScreen() {
-  const { go, individual, individualLogin, sendPhoneOtp, verifyPhoneOtp, toast } = useApp();
-  const [name, setName] = useState(individual?.name ?? 'Rahul Sharma');
-  const [mobile, setMobile] = useState(individual?.mobile ?? '9876543210');
+  const { go, mode, pendingGateId, individual, individualLogin, sendPhoneOtp, verifyPhoneOtp, toast } = useApp();
+  const [name, setName] = useState(individual?.name ?? '');
+  const [mobile, setMobile] = useState(individual?.mobile ?? '');
   const [mobileVerified, setMobileVerified] = useState(false);
-  const [location, setLocation] = useState(individual?.location ?? 'Goregaon East');
+  const [location, setLocation] = useState(individual?.location ?? '');
   const [busy, setBusy] = useState(false);
 
   const handleSubmit = async () => {
@@ -584,8 +584,11 @@ export function IndividualLoginScreen() {
             <Icon name="user" size={26} color={colors.emeraldInk} />
           </View>
           <Text style={styles.authHeading}>Individual Login</Text>
-          <Text style={styles.authSub}>Visitors, students, delivery, courier & parcel services</Text>
+          <Text style={styles.authSub}>
+            {pendingGateId ? 'Sign in to continue to the scanned gate form.' : 'Visitors, students, delivery, courier & parcel services'}
+          </Text>
         </View>
+        {pendingGateId && mode === 'demo' ? <NoticeBox text="This is an offline demo QR. Your entry is only visible in this browser or app on this device." /> : null}
 
         <Field label="Full Name" value={name} onChangeText={setName} placeholder="Your full name" />
         <Field label="Mobile Number" value={mobile} onChangeText={setMobile} placeholder="10-digit mobile number" keyboardType="phone-pad" />

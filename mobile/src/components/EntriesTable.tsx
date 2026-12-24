@@ -1,6 +1,7 @@
 import React from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, OPTIONAL_GATE_FIELDS } from '../theme';
+import { customFieldNames } from '../gateCheckIn';
 import type { EntryRecord } from '../types';
 import { SignaturePreview } from './CaptureModals';
 import { Button, EmptyState, Pill } from './UI';
@@ -13,17 +14,6 @@ interface EntriesTableProps {
   emptyText?: string;
 }
 
-const FIXED_SKIP_SET = new Set<string>([
-  'Name',
-  'Number',
-  'Location',
-  'Reason to Enter',
-  'Room Number / House Number',
-  'Date',
-  'Time',
-]);
-const OPTIONAL_SET = new Set<string>(OPTIONAL_GATE_FIELDS);
-
 export function EntriesTable({
   entries,
   extraColumns = [],
@@ -32,11 +22,7 @@ export function EntriesTable({
   emptyText = 'No entries recorded yet.',
 }: EntriesTableProps) {
   const optionalCols = OPTIONAL_GATE_FIELDS.filter((col) => extraColumns.includes(col));
-  const customCols = Array.from(
-    new Set(
-      extraColumns.filter((col) => !OPTIONAL_SET.has(col) && !FIXED_SKIP_SET.has(col)),
-    ),
-  );
+  const customCols = customFieldNames(extraColumns);
   const dynamicCols = [...optionalCols, ...customCols];
 
   return (
@@ -57,7 +43,7 @@ export function EntriesTable({
           <Text style={[styles.th, styles.colDate]}>Date</Text>
           <Text style={[styles.th, styles.colTime]}>Time</Text>
           {dynamicCols.map((col) => (
-            <Text key={col} style={[styles.th, styles.colOpt]} numberOfLines={1}>
+            <Text key={col} style={[styles.th, styles.colOpt]}>
               {col}
             </Text>
           ))}
@@ -109,7 +95,7 @@ export function EntriesTable({
               </Text>
 
               {dynamicCols.map((col) => {
-                const val = entry.details?.[col] ?? '';
+                const val = typeof entry.details?.[col] === 'string' ? entry.details[col] : '';
                 if (col === 'Face Photo' || col === 'Vehicle Photo') {
                   return (
                     <View key={col} style={styles.colOpt}>
