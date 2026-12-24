@@ -361,15 +361,21 @@ export function FilterEntriesModal({
 }) {
   const { gates, filter, setFilter, refreshEntries, go } = useApp();
   const [gateId, setGateId] = useState(filter.gateId);
-  const [search, setSearch] = useState(filter.search);
+  const [name, setName] = useState(filter.name ?? '');
+  const [mobile, setMobile] = useState(filter.mobile ?? '');
+  const [location, setLocation] = useState(filter.location ?? '');
+  const [room, setRoom] = useState(filter.room ?? '');
 
   useEffect(() => {
     setGateId(filter.gateId);
-    setSearch(filter.search);
+    setName(filter.name ?? '');
+    setMobile(filter.mobile ?? '');
+    setLocation(filter.location ?? '');
+    setRoom(filter.room ?? '');
   }, [filter, visible]);
 
   const apply = async () => {
-    const next = { gateId, search };
+    const next = { gateId, search: '', name, mobile, location, room };
     setFilter(next);
     await refreshEntries(next);
     onClose();
@@ -377,7 +383,7 @@ export function FilterEntriesModal({
   };
 
   return (
-    <ModalSheet visible={visible} title="Filter Entries" onClose={onClose}>
+    <ModalSheet visible={visible} title="Filter Gate Entries" onClose={onClose}>
       <Text style={styles.fieldCaption}>Select Gate</Text>
       <View style={styles.chipWrap}>
         <Pressable
@@ -396,18 +402,35 @@ export function FilterEntriesModal({
           </Pressable>
         ))}
       </View>
-      <Field label="Name / Mobile" value={search} onChangeText={setSearch} placeholder="Search visitor name or mobile" />
+      <Field label="Name" value={name} onChangeText={setName} placeholder="Enter visitor name" />
+      <Field
+        label="Mobile"
+        value={mobile}
+        onChangeText={setMobile}
+        placeholder="Enter mobile number"
+        keyboardType="phone-pad"
+      />
+      <Field label="Location" value={location} onChangeText={setLocation} placeholder="Enter location" />
+      <Field
+        label="Room Number / House Number"
+        value={room}
+        onChangeText={setRoom}
+        placeholder="e.g. A-204"
+      />
       <View style={styles.modalBtnRow}>
         <Button
-          title="Reset"
+          title="Clear"
           variant="secondary"
           onPress={() => {
             setGateId('ALL');
-            setSearch('');
+            setName('');
+            setMobile('');
+            setLocation('');
+            setRoom('');
           }}
           style={{ flex: 1 }}
         />
-        <Button title="Apply Filter" onPress={apply} style={{ flex: 1 }} />
+        <Button title="Apply" onPress={apply} style={{ flex: 1 }} />
       </View>
     </ModalSheet>
   );

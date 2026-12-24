@@ -35,6 +35,26 @@ const API_URL_KEY = 'idyee_api_url';
 export interface EntryFilter {
   gateId: string;
   search: string;
+  name?: string;
+  mobile?: string;
+  location?: string;
+  room?: string;
+}
+
+function matchesEntryFilter(entry: EntryRecord, filter: EntryFilter): boolean {
+  const search = filter.search.trim().toLowerCase();
+  const name = filter.name?.trim().toLowerCase() ?? '';
+  const mobile = filter.mobile?.trim().toLowerCase() ?? '';
+  const location = filter.location?.trim().toLowerCase() ?? '';
+  const room = filter.room?.trim().toLowerCase() ?? '';
+
+  return (
+    (!search || entry.name.toLowerCase().includes(search) || entry.mobile.toLowerCase().includes(search)) &&
+    (!name || entry.name.toLowerCase().includes(name)) &&
+    (!mobile || entry.mobile.toLowerCase().includes(mobile)) &&
+    (!location || String(entry.details?.Location ?? '').toLowerCase().includes(location)) &&
+    (!room || String(entry.details?.['Room Number / House Number'] ?? '').toLowerCase().includes(room))
+  );
 }
 
 interface AppContextValue {
@@ -161,7 +181,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [selectedEventDetail, setSelectedEventDetail] = useState<EventItem | null>(null);
   const [qrType, setQrType] = useState<'app' | 'browser'>('app');
-  const [filter, setFilter] = useState<EntryFilter>({ gateId: 'ALL', search: '' });
+  const [filter, setFilter] = useState<EntryFilter>({
+    gateId: 'ALL',
+    search: '',
+    name: '',
+    mobile: '',
+    location: '',
+    room: '',
+  });
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   const demoRef = useRef<DemoDatabase | null>(null);
@@ -322,10 +349,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const db = await ensureDemo();
         const list = [...db.entries]
           .reverse()
-          .filter((e) => (active.gateId === 'ALL' || e.gateId === active.gateId) &&
-            (!active.search.trim() ||
-              e.name.toLowerCase().includes(active.search.trim().toLowerCase()) ||
-              e.mobile.includes(active.search.trim())));
+          .filter((e) => (active.gateId === 'ALL' || e.gateId === active.gateId) && matchesEntryFilter(e, active));
         setEntries(list);
         return list;
       }
@@ -333,8 +357,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (active.gateId && active.gateId !== 'ALL') q.set('gateId', active.gateId);
       if (active.search.trim()) q.set('search', active.search.trim());
       const data = await apiRequest<{ entries: EntryRecord[] }>(apiUrl, `/entries?${q.toString()}`, { token });
-      setEntries(data.entries);
-      return data.entries;
+      const filtered = data.entries.filter((entry) => matchesEntryFilter(entry, active));
+      setEntries(filtered);
+      return filtered;
     },
     [apiUrl, ensureDemo, filter, mode, token],
   );

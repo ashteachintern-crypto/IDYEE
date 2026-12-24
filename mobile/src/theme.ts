@@ -50,8 +50,8 @@ export type OptionalGateField = (typeof OPTIONAL_GATE_FIELDS)[number];
 
 export const ORG_TYPES = [
   'Residential Society',
-  'Office',
-  'College',
+  'Office/commercial',
+  'College/institute',
   'Library',
   'Other',
 ] as const;

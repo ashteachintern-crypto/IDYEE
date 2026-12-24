@@ -42,7 +42,7 @@ export function WelcomeScreen() {
         <View style={[styles.welcomeCopy, isWide ? { flex: 1.05 } : null]}>
           <Text style={styles.eyebrow}>SMART ENTRY PLATFORM</Text>
           <Text style={[styles.heroTitle, { fontSize: isWide ? 54 : 38, lineHeight: isWide ? 60 : 44 }]}>
-            Gate access,{'\n'}
+            Entry,{'\n'}
             <Text style={{ color: colors.purple }}>made simple.</Text>
           </Text>
           <Text style={styles.heroSub}>
@@ -97,7 +97,7 @@ export function WelcomeScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.roleTitle}>Individual</Text>
-              <Text style={styles.roleSub}>Personal access pass and entry history for students, visitors and parcel services</Text>
+              <Text style={styles.roleSub}>Visitors, students, delivery, courier & parcel services</Text>
             </View>
             <Icon name="arrow" size={18} color={colors.purple} />
           </Pressable>
@@ -182,7 +182,7 @@ export function AdminChoicesScreen() {
         <View style={styles.authHeaderCenter}>
           <BrandLockup />
           <Text style={styles.authHeading}>Select your access</Text>
-          <Text style={styles.authSub}>Choose the role assigned to you</Text>
+          
         </View>
 
         <View style={[styles.choiceGrid, isWide ? { flexDirection: 'row' } : null]}>
@@ -200,7 +200,7 @@ export function AdminChoicesScreen() {
             <View style={[styles.roleIcon, { backgroundColor: colors.emeraldSoft }]}>
               <Icon name="shield" size={23} color={colors.emeraldInk} />
             </View>
-            <Text style={styles.choiceTitle}>Gate Security</Text>
+            <Text style={styles.choiceTitle}>Sub-Admin</Text>
             <Text style={styles.choiceSub}>Sub-Admin watchman or guard to verify QR passes and log entries.</Text>
             <Button title="Security login" variant="green" icon="arrow" fullWidth onPress={() => go('subAdminLogin')} />
           </View>
@@ -209,7 +209,7 @@ export function AdminChoicesScreen() {
             <View style={[styles.roleIcon, { backgroundColor: colors.amberSoft }]}>
               <Icon name="calendar" size={23} color={colors.amberInk} />
             </View>
-            <Text style={styles.choiceTitle}>Event Admin</Text>
+            <Text style={styles.choiceTitle}>Sub Event Admin</Text>
             <Text style={styles.choiceSub}>Manage assigned college fest registrations and participant access.</Text>
             <Button title="Event admin login" variant="secondary" icon="arrow" fullWidth onPress={() => go('eventAdminLogin')} />
           </View>

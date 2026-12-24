@@ -117,11 +117,11 @@ export function Icon({ name, size = 20, color = colors.purple, strokeWidth = 1.9
         return (
           <>
             <Path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3" {...p} />
-            <Rect x="8" y="8" width="3.5" height="3.5" rx="0.6" {...p} />
-            <Rect x="14" y="8" width="2.5" height="2.5" rx="0.4" {...p} />
-            <Rect x="8" y="14" width="2.5" height="2.5" rx="0.4" {...p} />
-            <Rect x="13.5" y="13.5" width="2.5" height="2.5" rx="0.4" {...p} />
-            <Path d="M17 15v2m-3 2h2" {...p} />
+            <Path
+              d="M8 8h3v3H8zM14 8h2v2h-2zM17 8h1v1h-1zM14 11h2v1h-2zM8 14h2v2H8zM11 13h1v2h-1zM13 13h2v2h-2zM16 14h2v2h-2zM13 17h2v1h-2zM17 17h1v1h-1z"
+              fill={color}
+              stroke="none"
+            />
           </>
         );
       case 'pin':
