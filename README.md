@@ -57,13 +57,19 @@ npm start
 - You can also tap the **DEMO MODE / LIVE API** pill on the Welcome screen to test every flow immediately offline without starting PostgreSQL!
 
 ## Seeded / Demo Accounts
+The demo seed fills the admin dashboards with three gates, visitor check-ins and exits, three events, pending/approved/rejected registrations, participant scans, notifications, and support tickets. Running the seed again updates the stable demo records without deleting other data.
+
 | Role | Credentials |
 | --- | --- |
 | Main Admin | `IDY-DEMO01` / `Demo@1234` |
-| Gate Sub-Admin (`Gate 1`) | `gate1demo` / `Gate@1234` |
-| Event Admin (`Ubuntu Fest`) | `eventubuntu` / `Event@1234` |
+| Gate Sub-Admin (Gate 1) | `gate1demo` / `Gate@1234` |
+| Gate Sub-Admin (Gate 2) | `gate2demo` / `Gate2@1234` |
+| VIP Gate Sub-Admin | `vipdemo` / `Vip@1234` |
+| Event Admin (Ubuntu Fest) | `eventubuntu` / `Event@1234` |
+| Event Admin (IDYEE Tech Summit) | `eventtech` / `Tech@1234` |
+| Event Admin (Alumni Meetup) | `eventalumni` / `Alumni@1234` |
 | Individual (Visitor/Student) | `Rahul Sharma` / `9876543210` |
-| Event Code | `UBUNTU26` |
+| Event Codes | `UBUNTU26`, `TECHSUMMIT26`, `ALUMNI26` |
 
 ## Play Store Build
 See [PLAY_STORE_CHECKLIST.md](PLAY_STORE_CHECKLIST.md) for EAS `.aab` build steps, PostgreSQL deployment, Data Safety disclosures, and [PRIVACY_POLICY.md](PRIVACY_POLICY.md).
