@@ -16,6 +16,7 @@ import {
   SectionHeader,
 } from '../components/UI';
 import { LocationMapPicker } from '../components/LocationMapPicker';
+import { TEST_PREFILL_ENABLED, testPasswordForLoginId } from '../testPrefill';
 import { EntriesTable } from '../components/EntriesTable';
 import { EntryMediaBadges } from '../components/CaptureModals';
 import { AdminLayout } from './AdminLayout';
@@ -126,7 +127,7 @@ export function SubAdminsScreen() {
   const openEditor = (item: SubAdminListItem) => {
     setEditing(item);
     setLoginId(item.loginId ?? item.suggestedLoginId);
-    setPassword('');
+    setPassword(TEST_PREFILL_ENABLED ? testPasswordForLoginId(item.loginId ?? item.suggestedLoginId) : '');
   };
 
   const handleSave = async () => {
@@ -433,8 +434,8 @@ const HELP_ITEMS = [
 export function HelpScreen() {
   const { submitSupportIssue, toast } = useApp();
   const [selected, setSelected] = useState<{ title: string; body: string } | null>(null);
-  const [issueText, setIssueText] = useState('');
-  const [contact, setContact] = useState('');
+  const [issueText, setIssueText] = useState(TEST_PREFILL_ENABLED ? 'Testing the support form from the demo app.' : '');
+  const [contact, setContact] = useState(TEST_PREFILL_ENABLED ? 'tester@idyee.app' : '');
   const [busy, setBusy] = useState(false);
 
   const sendIssue = async () => {
@@ -445,8 +446,8 @@ export function HelpScreen() {
     setBusy(true);
     try {
       await submitSupportIssue(selected?.title ?? 'Report an Issue', issueText.trim(), contact.trim());
-      setIssueText('');
-      setContact('');
+      setIssueText(TEST_PREFILL_ENABLED ? 'Testing the support form from the demo app.' : '');
+      setContact(TEST_PREFILL_ENABLED ? 'tester@idyee.app' : '');
       setSelected(null);
       toast('Support request submitted');
     } catch (e) {
@@ -503,8 +504,8 @@ export function HelpScreen() {
 export function NotificationsScreen() {
   const { notifications, refreshNotifications, sendNotification, toast } = useApp();
   const [composeOpen, setComposeOpen] = useState(false);
-  const [title, setTitle] = useState('');
-  const [body, setBody] = useState('');
+  const [title, setTitle] = useState(TEST_PREFILL_ENABLED ? 'IDYEE Test Announcement' : '');
+  const [body, setBody] = useState(TEST_PREFILL_ENABLED ? 'This sample message is ready for a quick announcement test.' : '');
 
   useEffect(() => {
     void refreshNotifications().catch(() => {});
@@ -517,8 +518,8 @@ export function NotificationsScreen() {
     }
     try {
       await sendNotification(title.trim(), body.trim());
-      setTitle('');
-      setBody('');
+      setTitle(TEST_PREFILL_ENABLED ? 'IDYEE Test Announcement' : '');
+      setBody(TEST_PREFILL_ENABLED ? 'This sample message is ready for a quick announcement test.' : '');
       setComposeOpen(false);
       toast('Notification posted');
     } catch (e) {

@@ -13,6 +13,7 @@ import {
   SectionHeader,
 } from '../components/UI';
 import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
+import { TEST_PREFILL_ENABLED } from '../testPrefill';
 
 function isValidIsoDate(value: string): boolean {
   const parsed = new Date(`${value}T00:00:00.000Z`);
@@ -82,7 +83,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
     ) {
       autoOpenedForId.current = selectedEventDetail.id;
       setFieldDraft(withRequiredEventCardFields(selectedEventDetail.fields ?? []));
-      setNewField('');
+      setNewField(TEST_PREFILL_ENABLED ? 'Test Department' : '');
       setFieldsOpen(true);
     }
   }, [selectedEventDetail, selectedEventId]);
@@ -102,7 +103,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
 
   const handleOpenFields = () => {
     setFieldDraft(withRequiredEventCardFields(ev?.fields ?? []));
-    setNewField('');
+    setNewField(TEST_PREFILL_ENABLED ? 'Test Department' : '');
     setFieldsOpen(true);
   };
 
@@ -356,7 +357,15 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                         variant="secondary"
                         small
                         onPress={() => {
-                          setFilterValues({});
+                          setFilterValues(TEST_PREFILL_ENABLED ? participants[0]?.data ?? {
+                            'Full Name': 'Rahul Sharma',
+                            Name: 'Rahul Sharma',
+                            Number: '9876543210',
+                            Email: 'rahul.sharma@example.com',
+                            'College name': 'Sunshine College',
+                            Department: 'Computer Science',
+                            'Roll No.': 'CS-204',
+                          } : {});
                           setFilterOpen(true);
                         }}
                       />

@@ -20,6 +20,7 @@ import {
   type QrModeType,
   useQrDownloadRef,
 } from '../components/QrDownload';
+import { TEST_ENTRY, TEST_EVENT_CODE, TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '../testPrefill';
 
 const MORE_ITEMS = [
   'Chat with Support',
@@ -107,10 +108,10 @@ export function IndividualAppScreen() {
 
   // Gate Check-In Form (Fixed fields + enabled optional gate features)
   const [checkInGate, setCheckInGate] = useState<Gate | null>(null);
-  const [checkInLocation, setCheckInLocation] = useState('');
-  const [checkInReason, setCheckInReason] = useState('');
-  const [checkInRoom, setCheckInRoom] = useState('');
-  const [checkInExtras, setCheckInExtras] = useState<Record<string, string>>({});
+  const [checkInLocation, setCheckInLocation] = useState(TEST_PREFILL_ENABLED ? TEST_ENTRY.location : '');
+  const [checkInReason, setCheckInReason] = useState(TEST_PREFILL_ENABLED ? TEST_ENTRY.reason : '');
+  const [checkInRoom, setCheckInRoom] = useState(TEST_PREFILL_ENABLED ? TEST_ENTRY.room : '');
+  const [checkInExtras, setCheckInExtras] = useState<Record<string, string>>(TEST_PREFILL_ENABLED ? { 'Vehicle Number': TEST_ENTRY.vehicleNumber } : {});
   const [checkInCamera, setCheckInCamera] = useState<'Face Photo' | 'Vehicle Photo' | null>(null);
   const [checkInSigOpen, setCheckInSigOpen] = useState(false);
   const [checkInBusy, setCheckInBusy] = useState(false);
@@ -151,7 +152,7 @@ export function IndividualAppScreen() {
   }, [checkInGate?.id, loadGateCheckIn]);
 
   const [passModalOpen, setPassModalOpen] = useState(false);
-  const [passCode, setPassCode] = useState('');
+  const [passCode, setPassCode] = useState(TEST_PREFILL_ENABLED ? TEST_EVENT_CODE : '');
   const [loadedEvent, setLoadedEvent] = useState<EventItem | null>(null);
   const [regForm, setRegForm] = useState<Record<string, string>>({});
 
@@ -163,7 +164,7 @@ export function IndividualAppScreen() {
   const [deleteAcctBusy, setDeleteAcctBusy] = useState(false);
 
   const [infoModal, setInfoModal] = useState<string | null>(null);
-  const [issueMsg, setIssueMsg] = useState('');
+  const [issueMsg, setIssueMsg] = useState(TEST_PREFILL_ENABLED ? 'Testing the individual support form from the demo app.' : '');
 
   const loadActivity = useCallback(
     async (scope: 'all' | 'today' = activityScope) => {
@@ -241,7 +242,7 @@ export function IndividualAppScreen() {
 
   const openPassesModal = async () => {
     setLoadedEvent(null);
-    setPassCode('');
+    setPassCode(TEST_PREFILL_ENABLED ? TEST_EVENT_CODE : '');
     setRegForm({});
     setPassModalOpen(true);
     try {
@@ -264,10 +265,16 @@ export function IndividualAppScreen() {
 
       setCheckInNotice('');
       setCheckInGate(gate);
-      setCheckInLocation(individual?.location ?? '');
-      setCheckInReason('');
-      setCheckInRoom('');
-      setCheckInExtras({});
+      setCheckInLocation(individual?.location ?? (TEST_PREFILL_ENABLED ? TEST_ENTRY.location : ''));
+      setCheckInReason(TEST_PREFILL_ENABLED ? TEST_ENTRY.reason : '');
+      setCheckInRoom(TEST_PREFILL_ENABLED ? TEST_ENTRY.room : '');
+      const testExtras: Record<string, string> = { 'Vehicle Number': TEST_ENTRY.vehicleNumber };
+      if (TEST_PREFILL_ENABLED) {
+        customFieldNames(gate.fields).forEach((field) => {
+          testExtras[field] = field.toLowerCase().includes('department') ? 'Computer Science' : 'Test Value';
+        });
+      }
+      setCheckInExtras(TEST_PREFILL_ENABLED ? testExtras : {});
       setCheckInCamera(null);
       setCheckInSigOpen(false);
     } catch (e) {
@@ -967,10 +974,18 @@ export function IndividualAppScreen() {
                     const normalizedField = f.trim().toLowerCase();
                     initialForm[f] =
                       normalizedField === 'name' || normalizedField === 'full name'
-                        ? individual?.name ?? ''
+                        ? individual?.name ?? (TEST_PREFILL_ENABLED ? TEST_INDIVIDUAL.name : '')
                         : normalizedField === 'number' || normalizedField === 'mobile'
-                          ? individual?.mobile ?? ''
-                          : '';
+                          ? individual?.mobile ?? (TEST_PREFILL_ENABLED ? TEST_INDIVIDUAL.mobile : '')
+                          : TEST_PREFILL_ENABLED && normalizedField.includes('email')
+                            ? 'rahul.sharma@example.com'
+                            : TEST_PREFILL_ENABLED && normalizedField.includes('college')
+                              ? 'Sunshine College'
+                              : TEST_PREFILL_ENABLED && normalizedField.includes('department')
+                                ? 'Computer Science'
+                                : TEST_PREFILL_ENABLED && normalizedField.includes('roll')
+                                  ? 'CS-204'
+                                  : TEST_PREFILL_ENABLED ? 'Test Value' : '';
                   });
                   setRegForm(initialForm);
                 } catch (e) {
@@ -1099,7 +1114,7 @@ export function IndividualAppScreen() {
                   return;
                 }
                 await submitSupportIssue(infoModal, issueMsg.trim(), individual?.mobile ?? '');
-                setIssueMsg('');
+                setIssueMsg(TEST_PREFILL_ENABLED ? 'Testing the individual support form from the demo app.' : '');
                 setInfoModal(null);
                 toast('Submitted to IDYEE support');
               }}
