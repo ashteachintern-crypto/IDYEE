@@ -47,7 +47,7 @@ export function GateTableModal({
   gate: Gate | null;
   onClose: () => void;
 }) {
-  const { updateGateTable, toast } = useApp();
+  const { mode, updateGateTable, toast } = useApp();
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
   const [customFields, setCustomFields] = useState<string[]>([]);
   const [newCustom, setNewCustom] = useState('');
@@ -130,6 +130,11 @@ export function GateTableModal({
 
   return (
     <ModalSheet visible={visible} title={`Add Table • ${gate.name}`} onClose={onClose}>
+      {mode === 'demo' ? (
+        <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18, marginBottom: 10 }}>
+          Demo Mode saves this form on this device only. To share columns with QR users and update the admin table across devices, switch both devices to the same Live API.
+        </Text>
+      ) : null}
       <Text style={styles.fieldCaption}>Fixed Table Columns (Always Included)</Text>
       <View style={styles.chipWrap}>
         {FIXED_TABLE_COLUMNS.map((col) => (
