@@ -45,6 +45,40 @@ function parseQrTarget(raw: string): { kind: 'gate'; id: string } | { kind: 'eve
   return null;
 }
 
+const CHECK_IN_REASON_OPTIONS = [...REASON_TO_ENTER_OPTIONS, 'Add manually'];
+
+function CheckInReasonField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+  const [manualEntry, setManualEntry] = useState(false);
+
+  return (
+    <>
+      <SelectField
+        label="Reason to Enter"
+        value={manualEntry ? 'Add manually' : value}
+        onChange={(reason) => {
+          if (reason === 'Add manually') {
+            setManualEntry(true);
+            onChange('');
+          } else {
+            setManualEntry(false);
+            onChange(reason);
+          }
+        }}
+        options={CHECK_IN_REASON_OPTIONS}
+        placeholder="Select a reason"
+      />
+      {manualEntry ? (
+        <Field
+          label="Enter reason manually"
+          value={value}
+          onChangeText={onChange}
+          placeholder="Type your reason"
+        />
+      ) : null}
+    </>
+  );
+}
+
 export function IndividualAppScreen() {
   const {
     individual,
@@ -785,13 +819,7 @@ export function IndividualAppScreen() {
             <Field label="Name" value={individual?.name ?? ''} onChangeText={() => {}} editable={false} />
             <Field label="Number" value={individual?.mobile ?? ''} onChangeText={() => {}} editable={false} />
             <Field label="Location" value={checkInLocation} onChangeText={setCheckInLocation} placeholder="Your city / area" />
-            <SelectField
-              label="Reason to Enter"
-              value={checkInReason}
-              onChange={setCheckInReason}
-              options={REASON_TO_ENTER_OPTIONS}
-              placeholder="Select a reason"
-            />
+            <CheckInReasonField value={checkInReason} onChange={setCheckInReason} />
             <Field label="Room Number / House Number" value={checkInRoom} onChangeText={setCheckInRoom} placeholder="e.g. A-204" />
 
             {(checkInGate.fields || []).includes('Vehicle Number') ? (
