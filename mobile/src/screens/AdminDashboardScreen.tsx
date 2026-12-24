@@ -175,9 +175,9 @@ export function GateTableModal({
         </>
       ) : null}
 
-      <View style={[styles.toggleRow, styles.exitHighlightRow]}>
+      <View style={styles.toggleRow}>
         <View style={{ flex: 1, paddingRight: 10 }}>
-          <Text style={[styles.toggleLabel, { color: colors.navy }]}>Exit</Text>
+          <Text style={styles.toggleLabel}>Exit</Text>
           <Text style={styles.toggleSub}>Show Exit button on Individual screen when leaving</Text>
         </View>
         <ToggleSwitch value={exitEnabled} onToggle={() => setExitEnabled((v) => !v)} />
@@ -1122,13 +1122,6 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: colors.muted,
     marginTop: 1,
-  },
-  exitHighlightRow: {
-    backgroundColor: colors.lavenderSoft,
-    paddingHorizontal: 10,
-    borderRadius: 12,
-    marginTop: 8,
-    borderBottomWidth: 0,
   },
   fixedChip: {
     flexDirection: 'row',
