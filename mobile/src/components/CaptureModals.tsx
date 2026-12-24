@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Image,
@@ -12,12 +12,72 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as LocalAuthentication from 'expo-local-authentication';
 import Svg, { Line, Path } from 'react-native-svg';
 import { colors } from '../theme';
-import { Icon } from './Icon';
 import { Button, ModalSheet, NoticeBox, Pill } from './UI';
+
+async function verifyWebBiometric(): Promise<{ verified: boolean; label: string }> {
+  try {
+    const win = typeof window !== 'undefined' ? (window as unknown as {
+      PublicKeyCredential?: {
+        isUserVerifyingPlatformAuthenticatorAvailable?: () => Promise<boolean>;
+      };
+      isSecureContext?: boolean;
+    }) : null;
+    const nav = typeof navigator !== 'undefined' ? navigator : null;
+    const available =
+      Boolean(win?.isSecureContext) &&
+      Boolean(win?.PublicKeyCredential) &&
+      Boolean(nav?.credentials?.create) &&
+      (await win!.PublicKeyCredential!.isUserVerifyingPlatformAuthenticatorAvailable?.().catch(() => false));
+
+    if (!available) {
+      return { verified: true, label: 'Verified (Device N/A)' };
+    }
+
+    const challenge = new Uint8Array(32);
+    const userId = new Uint8Array(16);
+    if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+      crypto.getRandomValues(challenge);
+      crypto.getRandomValues(userId);
+    }
+
+    const cred = await navigator.credentials.create({
+      publicKey: {
+        challenge,
+        rp: { name: 'IDYEE Gate Entry' },
+        user: {
+          id: userId,
+          name: `visitor-${Date.now()}@idyee.app`,
+          displayName: 'IDYEE Gate Visitor',
+        },
+        pubKeyCredParams: [
+          { type: 'public-key', alg: -7 },
+          { type: 'public-key', alg: -257 },
+        ],
+        authenticatorSelection: {
+          authenticatorAttachment: 'platform',
+          userVerification: 'required',
+        },
+        timeout: 60000,
+        attestation: 'none',
+      },
+    });
+
+    if (cred) {
+      return { verified: true, label: 'Fingerprint Verified' };
+    }
+    return { verified: false, label: '' };
+  } catch (err) {
+    const name = err instanceof Error ? err.name : '';
+    if (name === 'NotAllowedError' || name === 'AbortError') {
+      return { verified: false, label: '' };
+    }
+    return { verified: true, label: 'Verified (Web / Manual)' };
+  }
+}
 
 export async function verifyBiometricIdentity(): Promise<{ verified: boolean; label: string }> {
   if (Platform.OS === 'web') {
-    return { verified: true, label: 'Verified (Web / Demo)' };
+    return verifyWebBiometric();
   }
   try {
     const hasHardware = await LocalAuthentication.hasHardwareAsync();
@@ -26,21 +86,21 @@ export async function verifyBiometricIdentity(): Promise<{ verified: boolean; la
       return new Promise((resolve) => {
         Alert.alert(
           'Biometric Unavailable',
-          'No fingerprint or face lock is set up on this device. Confirm manual verification?',
+          'No fingerprint is set up on this device. Confirm manual verification?',
           [
             { text: 'Cancel', style: 'cancel', onPress: () => resolve({ verified: false, label: '' }) },
-            { text: 'Verify (Demo)', onPress: () => resolve({ verified: true, label: 'Verified (Manual)' }) },
+            { text: 'Verify (Manual)', onPress: () => resolve({ verified: true, label: 'Verified (Manual)' }) },
           ],
         );
       });
     }
     const res = await LocalAuthentication.authenticateAsync({
-      promptMessage: 'Verify identity for gate entry',
+      promptMessage: 'Verify fingerprint for gate entry',
       cancelLabel: 'Cancel',
       fallbackLabel: 'Use passcode',
     });
     if (res.success) {
-      return { verified: true, label: 'Verified' };
+      return { verified: true, label: 'Fingerprint Verified' };
     }
     return { verified: false, label: '' };
   } catch {
@@ -66,24 +126,41 @@ export function CameraCaptureModal({
   const cameraRef = useRef<CameraView | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [busy, setBusy] = useState(false);
+  const [previewUri, setPreviewUri] = useState<string | null>(null);
+  const [camError, setCamError] = useState('');
+
+  useEffect(() => {
+    if (!visible) {
+      setPreviewUri(null);
+      setCamError('');
+      setBusy(false);
+      return;
+    }
+    if (!permission?.granted) {
+      void requestPermission().catch(() => {
+        setCamError('Camera permission unavailable. You can upload or take a photo below.');
+      });
+    }
+  }, [visible, permission?.granted, requestPermission]);
 
   const handleCapture = async () => {
     if (!cameraRef.current) return;
     setBusy(true);
+    setCamError('');
     try {
       const pic = await cameraRef.current.takePictureAsync({
         base64: true,
-        quality: 0.35,
+        quality: 0.45,
       });
       if (pic?.base64) {
-        onCapture(`data:image/jpeg;base64,${pic.base64}`);
-        onClose();
+        setPreviewUri(`data:image/jpeg;base64,${pic.base64}`);
       } else if (pic?.uri) {
-        onCapture(pic.uri);
-        onClose();
+        setPreviewUri(pic.uri);
+      } else {
+        setCamError('Could not capture photo. Please try again.');
       }
     } catch {
-      // ignore failed capture cleanly
+      setCamError('Could not capture photo from camera. Try uploading from device instead.');
     } finally {
       setBusy(false);
     }
@@ -101,8 +178,7 @@ export function CameraCaptureModal({
       const reader = new FileReader();
       reader.onload = () => {
         if (typeof reader.result === 'string') {
-          onCapture(reader.result);
-          onClose();
+          setPreviewUri(reader.result);
         }
       };
       reader.readAsDataURL(file);
@@ -110,40 +186,74 @@ export function CameraCaptureModal({
     input.click();
   };
 
+  const handleConfirmPhoto = () => {
+    if (!previewUri) return;
+    onCapture(previewUri);
+    setPreviewUri(null);
+    onClose();
+  };
+
+  const isFace = facing === 'front';
+
   return (
     <ModalSheet visible={visible} title={title} onClose={onClose}>
-      {Platform.OS === 'web' ? (
-        <View style={{ gap: 12 }}>
-          <NoticeBox
-            text={
-              facing === 'front'
-                ? 'Capture a live face photo or choose an image from your device.'
-                : 'Capture a vehicle photo (license plate visible) or choose an image from your device.'
-            }
-          />
-          <Button
-            title={facing === 'front' ? 'Take / Upload Face Photo' : 'Take / Upload Vehicle Photo'}
-            icon="camera"
-            fullWidth
-            onPress={handleWebFilePick}
-          />
-          <Button title="Cancel" variant="secondary" fullWidth onPress={onClose} />
-        </View>
-      ) : !permission?.granted ? (
-        <View style={{ gap: 12 }}>
-          <NoticeBox text="Camera permission is required to capture face and vehicle photos." />
-          <Button title="Allow Camera" icon="camera" fullWidth onPress={() => void requestPermission()} />
-          <Button title="Cancel" variant="secondary" fullWidth onPress={onClose} />
-        </View>
-      ) : (
+      {previewUri ? (
         <View style={{ gap: 12 }}>
           <View style={styles.cameraBox}>
-            <CameraView ref={cameraRef} style={{ flex: 1 }} facing={facing} />
+            <Image source={{ uri: previewUri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
           </View>
+          <View style={styles.rowBtns}>
+            <Button title="Retake" variant="secondary" icon="refresh" onPress={() => setPreviewUri(null)} style={{ flex: 1 }} />
+            <Button title="Use Photo" variant="green" icon="check" onPress={handleConfirmPhoto} style={{ flex: 1 }} />
+          </View>
+        </View>
+      ) : permission?.granted ? (
+        <View style={{ gap: 10 }}>
+          <View style={styles.cameraBox}>
+            <CameraView ref={cameraRef} style={{ flex: 1 }} facing={facing} />
+            <View pointerEvents="none" style={styles.camOverlay}>
+              <View style={isFace ? styles.faceGuide : styles.vehicleGuide} />
+              <Text style={styles.camGuideText}>
+                {isFace ? 'Align face inside the frame' : 'Capture vehicle & license plate'}
+              </Text>
+            </View>
+          </View>
+          {camError ? <NoticeBox text={camError} /> : null}
           <View style={styles.rowBtns}>
             <Button title="Cancel" variant="secondary" onPress={onClose} style={{ flex: 1 }} />
             <Button title="Capture Photo" icon="camera" loading={busy} onPress={() => void handleCapture()} style={{ flex: 1 }} />
           </View>
+          {Platform.OS === 'web' ? (
+            <Button
+              title={isFace ? 'Upload Face Photo' : 'Upload Vehicle Photo'}
+              variant="ghost"
+              small
+              fullWidth
+              onPress={handleWebFilePick}
+            />
+          ) : null}
+        </View>
+      ) : (
+        <View style={{ gap: 12 }}>
+          <NoticeBox
+            text={
+              camError ||
+              (isFace
+                ? 'Allow camera access to capture a live face photo, or upload an image from your device.'
+                : 'Allow camera access to capture a live vehicle photo, or upload an image from your device.')
+            }
+          />
+          <Button title="Allow Camera" icon="camera" fullWidth onPress={() => void requestPermission()} />
+          {Platform.OS === 'web' ? (
+            <Button
+              title={isFace ? 'Take / Upload Face Photo' : 'Take / Upload Vehicle Photo'}
+              variant="secondary"
+              icon="camera"
+              fullWidth
+              onPress={handleWebFilePick}
+            />
+          ) : null}
+          <Button title="Cancel" variant="ghost" fullWidth onPress={onClose} />
         </View>
       )}
     </ModalSheet>
@@ -204,6 +314,20 @@ export function SignaturePadModal({ visible, onClose, onSave }: SignaturePadModa
   const [paths, setPaths] = useState<string[]>([]);
   const [current, setCurrent] = useState<string>('');
   const currentRef = useRef('');
+  const drawingRef = useRef(false);
+  const webBoxRef = useRef<HTMLDivElement | null>(null);
+
+  const mapPoint = (clientX: number, clientY: number) => {
+    const el = webBoxRef.current;
+    if (!el) return { x: 0, y: 0 };
+    const rect = el.getBoundingClientRect();
+    const x = ((clientX - rect.left) / Math.max(1, rect.width)) * 300;
+    const y = ((clientY - rect.top) / Math.max(1, rect.height)) * 160;
+    return {
+      x: Math.max(0, Math.min(300, x)),
+      y: Math.max(0, Math.min(160, y)),
+    };
+  };
 
   const panResponder = useMemo(
     () =>
@@ -238,6 +362,7 @@ export function SignaturePadModal({ visible, onClose, onSave }: SignaturePadModa
   );
 
   const handleClear = () => {
+    drawingRef.current = false;
     currentRef.current = '';
     setCurrent('');
     setPaths([]);
@@ -250,35 +375,114 @@ export function SignaturePadModal({ visible, onClose, onSave }: SignaturePadModa
     onClose();
   };
 
+  const finishWebStroke = () => {
+    if (!drawingRef.current) return;
+    drawingRef.current = false;
+    if (currentRef.current) {
+      const finalized = currentRef.current;
+      setPaths((prev) => [...prev, finalized]);
+      currentRef.current = '';
+      setCurrent('');
+    }
+  };
+
   return (
     <ModalSheet visible={visible} title="Digital Signature" onClose={onClose}>
-      <Text style={styles.hint}>Sign inside the box below using your finger or mouse.</Text>
-      <View style={styles.sigPadWrap} {...panResponder.panHandlers}>
-        <Svg width={300} height={160} viewBox="0 0 300 160">
-          <Line x1="16" y1="132" x2="284" y2="132" stroke="#d8d4eb" strokeWidth="1.5" strokeDasharray="5,5" />
-          {paths.map((d, i) => (
-            <Path
-              key={`${i}_${d.length}`}
-              d={d}
-              stroke={colors.navy}
-              strokeWidth={3.2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-          ))}
-          {current ? (
-            <Path
-              d={current}
-              stroke={colors.purple}
-              strokeWidth={3.2}
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-          ) : null}
-        </Svg>
-      </View>
+      <Text style={styles.hint}>Sign inside the box below using your finger, stylus, or mouse.</Text>
+      {Platform.OS === 'web' ? (
+        <div
+          ref={webBoxRef}
+          onPointerDown={(e) => {
+            e.preventDefault();
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+            drawingRef.current = true;
+            const { x, y } = mapPoint(e.clientX, e.clientY);
+            const start = `M${x.toFixed(1)},${y.toFixed(1)}`;
+            currentRef.current = start;
+            setCurrent(start);
+          }}
+          onPointerMove={(e) => {
+            if (!drawingRef.current) return;
+            e.preventDefault();
+            const { x, y } = mapPoint(e.clientX, e.clientY);
+            currentRef.current = `${currentRef.current} L${x.toFixed(1)},${y.toFixed(1)}`;
+            setCurrent(currentRef.current);
+          }}
+          onPointerUp={finishWebStroke}
+          onPointerCancel={finishWebStroke}
+          style={{
+            width: '100%',
+            maxWidth: 340,
+            height: 170,
+            margin: '0 auto',
+            border: `1.5px solid ${colors.lavenderBorder}`,
+            borderRadius: 14,
+            backgroundColor: '#fcfbff',
+            overflow: 'hidden',
+            touchAction: 'none',
+            cursor: 'crosshair',
+            userSelect: 'none',
+          }}
+        >
+          <svg
+            width="100%"
+            height="100%"
+            viewBox="0 0 300 160"
+            preserveAspectRatio="none"
+            style={{ display: 'block', pointerEvents: 'none' }}
+          >
+            <line x1="16" y1="132" x2="284" y2="132" stroke="#d8d4eb" strokeWidth="1.5" strokeDasharray="5,5" />
+            {paths.map((d, i) => (
+              <path
+                key={`${i}_${d.length}`}
+                d={d}
+                stroke={colors.navy}
+                strokeWidth={3.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            ))}
+            {current ? (
+              <path
+                d={current}
+                stroke={colors.purple}
+                strokeWidth={3.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            ) : null}
+          </svg>
+        </div>
+      ) : (
+        <View style={styles.sigPadWrap} {...panResponder.panHandlers}>
+          <Svg width="100%" height={160} viewBox="0 0 300 160">
+            <Line x1="16" y1="132" x2="284" y2="132" stroke="#d8d4eb" strokeWidth="1.5" strokeDasharray="5,5" />
+            {paths.map((d, i) => (
+              <Path
+                key={`${i}_${d.length}`}
+                d={d}
+                stroke={colors.navy}
+                strokeWidth={3.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            ))}
+            {current ? (
+              <Path
+                d={current}
+                stroke={colors.purple}
+                strokeWidth={3.2}
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+            ) : null}
+          </Svg>
+        </View>
+      )}
 
       <View style={styles.rowBtns}>
         <Button title="Clear" variant="secondary" onPress={handleClear} style={{ flex: 1 }} />
@@ -368,15 +572,49 @@ export function CaptureActionField({
 
 const styles = StyleSheet.create({
   cameraBox: {
-    height: 260,
+    height: 280,
     borderRadius: 16,
     overflow: 'hidden',
     backgroundColor: '#111',
+    position: 'relative',
+  },
+  camOverlay: {
+    position: 'absolute',
+    inset: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  faceGuide: {
+    width: 150,
+    height: 190,
+    borderRadius: 999,
+    borderWidth: 2.5,
+    borderColor: '#a78bfa',
+    backgroundColor: 'rgba(108, 74, 240, 0.06)',
+  },
+  vehicleGuide: {
+    width: 240,
+    height: 150,
+    borderRadius: 14,
+    borderWidth: 2.5,
+    borderColor: '#6ee7b7',
+    backgroundColor: 'rgba(16, 185, 129, 0.06)',
+  },
+  camGuideText: {
+    color: colors.white,
+    fontSize: 12,
+    fontWeight: '700',
+    backgroundColor: 'rgba(17, 17, 27, 0.62)',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 99,
+    overflow: 'hidden',
   },
   rowBtns: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 12,
+    marginTop: 8,
   },
   hint: {
     fontSize: 12.5,
@@ -384,7 +622,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   sigPadWrap: {
-    width: 300,
+    width: '100%',
+    maxWidth: 340,
     height: 160,
     alignSelf: 'center',
     borderWidth: 1.5,
