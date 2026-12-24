@@ -37,6 +37,7 @@ import {
 import { AdminLayout } from './AdminLayout';
 import { EntriesTable } from '../components/EntriesTable';
 import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
+import { TEST_ENTRY, TEST_PREFILL_ENABLED } from '../testPrefill';
 
 export function GateTableModal({
   visible,
@@ -57,7 +58,7 @@ export function GateTableModal({
     if (visible && gate) {
       setCustomFields(customFieldNames([...gate.customFields, ...gate.fields]));
       setSelectedFields(gate.fields);
-      setNewCustom('');
+      setNewCustom(TEST_PREFILL_ENABLED ? 'Department' : '');
       setExitEnabled(Boolean(gate.exitEnabled));
     }
     // Polling replaces the gate object every five seconds. Keep edits until the modal closes.
@@ -217,23 +218,23 @@ export function ManualEntryModal({
   onClose: () => void;
 }) {
   const { recordManualEntry, toast } = useApp();
-  const [name, setName] = useState('');
-  const [mobile, setMobile] = useState('');
-  const [location, setLocation] = useState('');
-  const [reason, setReason] = useState('');
-  const [roomNo, setRoomNo] = useState('');
-  const [extras, setExtras] = useState<Record<string, string>>({});
+  const [name, setName] = useState(TEST_PREFILL_ENABLED ? TEST_ENTRY.name : '');
+  const [mobile, setMobile] = useState(TEST_PREFILL_ENABLED ? TEST_ENTRY.mobile : '');
+  const [location, setLocation] = useState(TEST_PREFILL_ENABLED ? TEST_ENTRY.location : '');
+  const [reason, setReason] = useState(TEST_PREFILL_ENABLED ? TEST_ENTRY.reason : '');
+  const [roomNo, setRoomNo] = useState(TEST_PREFILL_ENABLED ? TEST_ENTRY.room : '');
+  const [extras, setExtras] = useState<Record<string, string>>(TEST_PREFILL_ENABLED ? { 'Vehicle Number': TEST_ENTRY.vehicleNumber, Department: 'Computer Science' } : {});
   const [cameraTarget, setCameraTarget] = useState<'Face Photo' | 'Vehicle Photo' | null>(null);
   const [sigOpen, setSigOpen] = useState(false);
 
   useEffect(() => {
     if (visible) {
-      setName('');
-      setMobile('');
-      setLocation('');
-      setReason('');
-      setRoomNo('');
-      setExtras({});
+      setName(TEST_PREFILL_ENABLED ? TEST_ENTRY.name : '');
+      setMobile(TEST_PREFILL_ENABLED ? TEST_ENTRY.mobile : '');
+      setLocation(TEST_PREFILL_ENABLED ? TEST_ENTRY.location : '');
+      setReason(TEST_PREFILL_ENABLED ? TEST_ENTRY.reason : '');
+      setRoomNo(TEST_PREFILL_ENABLED ? TEST_ENTRY.room : '');
+      setExtras(TEST_PREFILL_ENABLED ? { 'Vehicle Number': TEST_ENTRY.vehicleNumber, Department: 'Computer Science' } : {});
       setCameraTarget(null);
       setSigOpen(false);
     }
@@ -380,17 +381,17 @@ export function FilterEntriesModal({
 }) {
   const { gates, filter, setFilter, refreshEntries, go } = useApp();
   const [gateId, setGateId] = useState(filter.gateId);
-  const [name, setName] = useState(filter.name ?? '');
-  const [mobile, setMobile] = useState(filter.mobile ?? '');
-  const [location, setLocation] = useState(filter.location ?? '');
-  const [room, setRoom] = useState(filter.room ?? '');
+  const [name, setName] = useState(TEST_PREFILL_ENABLED ? filter.name || 'Rahul Sharma' : filter.name ?? '');
+  const [mobile, setMobile] = useState(TEST_PREFILL_ENABLED ? filter.mobile || '9876543210' : filter.mobile ?? '');
+  const [location, setLocation] = useState(TEST_PREFILL_ENABLED ? filter.location || 'Goregaon East' : filter.location ?? '');
+  const [room, setRoom] = useState(TEST_PREFILL_ENABLED ? filter.room || 'A-204' : filter.room ?? '');
 
   useEffect(() => {
     setGateId(filter.gateId);
-    setName(filter.name ?? '');
-    setMobile(filter.mobile ?? '');
-    setLocation(filter.location ?? '');
-    setRoom(filter.room ?? '');
+    setName(TEST_PREFILL_ENABLED ? filter.name || 'Rahul Sharma' : filter.name ?? '');
+    setMobile(TEST_PREFILL_ENABLED ? filter.mobile || '9876543210' : filter.mobile ?? '');
+    setLocation(TEST_PREFILL_ENABLED ? filter.location || 'Goregaon East' : filter.location ?? '');
+    setRoom(TEST_PREFILL_ENABLED ? filter.room || 'A-204' : filter.room ?? '');
   }, [filter, visible]);
 
   const apply = async () => {
@@ -483,12 +484,12 @@ export function AdminDashboardScreen() {
 
   const [gateSearch, setGateSearch] = useState('');
   const [addGateOpen, setAddGateOpen] = useState(false);
-  const [newGateName, setNewGateName] = useState('');
+  const [newGateName, setNewGateName] = useState(TEST_PREFILL_ENABLED ? 'Test Gate' : '');
   const [tableOpen, setTableOpen] = useState(false);
   const [manualOpen, setManualOpen] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [createEventOpen, setCreateEventOpen] = useState(false);
-  const [evName, setEvName] = useState('');
+  const [evName, setEvName] = useState(TEST_PREFILL_ENABLED ? 'IDYEE Test Event' : '');
   const [evStartDate, setEvStartDate] = useState(todayIso());
   const [evEndDate, setEvEndDate] = useState(todayIso());
   const [evStartTime, setEvStartTime] = useState('09:00');
@@ -519,7 +520,7 @@ export function AdminDashboardScreen() {
     }
     try {
       const g = await createGate(newGateName.trim());
-      setNewGateName('');
+      setNewGateName(TEST_PREFILL_ENABLED ? 'Test Gate' : '');
       setAddGateOpen(false);
       toast(`${g.name} created successfully`);
     } catch (e) {
@@ -544,7 +545,7 @@ export function AdminDashboardScreen() {
         startTime: evStartTime.trim(),
         endTime: evEndTime.trim(),
       });
-      setEvName('');
+      setEvName(TEST_PREFILL_ENABLED ? 'IDYEE Test Event' : '');
       setCreateEventOpen(false);
       toast(`Event created (${ev.eventCode})`);
       go('eventManage');

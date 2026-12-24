@@ -11,6 +11,7 @@ import {
   type DemoDatabase,
 } from '../api/demoStore';
 import { getStoredItem, removeStoredItem, setStoredItem } from '../storage';
+import { TEST_PREFILL_ENABLED } from '../testPrefill';
 import { REQUIRED_EVENT_ID_CARD_FIELDS, timeNowLabel, todayIso } from '../theme';
 import type {
   AdminOrg,
@@ -280,7 +281,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const initialUrl = Platform.OS === 'web' ? window.location.href : await Linking.getInitialURL().catch(() => null);
       const target = initialUrl ? parseQrTarget(initialUrl) : null;
       const gateLink = target?.kind === 'gate' ? target : null;
-      const initialMode = gateLink?.mode ?? savedMode ?? (process.env.EXPO_PUBLIC_API_URL?.trim() ? 'live' : 'demo');
+      const initialMode = TEST_PREFILL_ENABLED
+        ? 'live'
+        : gateLink?.mode ?? savedMode ?? (process.env.EXPO_PUBLIC_API_URL?.trim() ? 'live' : 'demo');
 
       if (savedUrl) setApiUrlState(savedUrl);
       setModeState(initialMode);
