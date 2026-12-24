@@ -1,4 +1,4 @@
-export const TEST_PREFILL_ENABLED = process.env.EXPO_PUBLIC_TEST_PREFILL === 'true';
+export const TEST_PREFILL_ENABLED = process.env.EXPO_PUBLIC_TEST_PREFILL !== 'false';
 
 export const TEST_DEMO_CREDENTIALS = {
   adminId: 'IDY-DEMO01',
