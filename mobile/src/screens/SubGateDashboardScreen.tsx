@@ -48,9 +48,11 @@ export function SubGateDashboardScreen() {
   const gate = gates.find((g) => g.id === gateId) ?? gates[0] ?? null;
 
   useEffect(() => {
-    if (gate) {
-      void refreshEntries({ gateId: gate.id, search: '' }).catch(() => {});
-    }
+    if (!gate) return;
+    const refresh = () => void refreshEntries({ gateId: gate.id, search: '' }).catch(() => {});
+    refresh();
+    const refreshTimer = setInterval(refresh, 5000);
+    return () => clearInterval(refreshTimer);
   }, [gate, refreshEntries]);
 
   const activeFilterCount = [filterName, filterMobile, filterLocation, filterRoom].filter((v) => v.trim()).length;

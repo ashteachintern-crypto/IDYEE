@@ -140,7 +140,6 @@ interface AppContextValue {
   deleteGate: (gateId: string) => Promise<void>;
   updateGateTable: (gateId: string, fields: string[], customFields: string[], exitEnabled: boolean) => Promise<Gate>;
   recordManualEntry: (gateId: string, name: string, mobile: string, details: Record<string, string>) => Promise<EntryRecord>;
-  scanUserQr: (gateId: string, userQrId: string) => Promise<EntryRecord>;
   recordEntryExit: (entryId: string) => Promise<void>;
   saveSubAdminLogin: (kind: 'gate' | 'event', targetId: string, loginId: string, password: string) => Promise<void>;
   createEvent: (payload: { name: string; startDate: string; endDate: string; startTime: string; endTime: string }) => Promise<EventItem>;
@@ -819,38 +818,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [apiUrl, ensureDemo, mode, refreshDashboard, refreshEntries, role, syncFromDemo, token],
   );
 
-  const scanUserQr = useCallback(
-    async (gateId: string, userQrId: string) => {
-      if (mode === 'demo') {
-        const db = await ensureDemo();
-        const gate = db.gates.find((g) => g.id === gateId);
-        if (!gate) throw new Error('Gate not found');
-        const user = db.individual;
-        if (userQrId !== user.id && userQrId !== user.mobile) {
-          throw new Error('IDYEE user not found');
-        }
-        const entry = makeEntryNow(gate, user.name, user.mobile, {
-          Location: user.location,
-          'Check-in Method': 'IDYEE User QR',
-        });
-        db.entries.push(entry);
-        await saveDemoDb(db);
-        syncFromDemo(db);
-        return entry;
-      }
-
-      const data = await apiRequest<{ entry: EntryRecord }>(apiUrl, '/entries/scan-user', {
-        method: 'POST',
-        token,
-        body: { gateId, userQrId },
-      });
-      if (role === 'ADMIN') await refreshDashboard();
-      else await refreshEntries({ gateId, search: '' });
-      return data.entry;
-    },
-    [apiUrl, ensureDemo, mode, refreshDashboard, refreshEntries, role, syncFromDemo, token],
-  );
-
   const recordEntryExit = useCallback(
     async (entryId: string) => {
       if (mode === 'demo') {
@@ -1364,7 +1331,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         deleteGate,
         updateGateTable,
         recordManualEntry,
-        scanUserQr,
         recordEntryExit,
         saveSubAdminLogin,
         createEvent,

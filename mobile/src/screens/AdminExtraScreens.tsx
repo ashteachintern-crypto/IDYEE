@@ -31,6 +31,10 @@ export function EntriesScreen() {
 
   useEffect(() => {
     void refreshEntries().catch((e) => toast(e instanceof Error ? e.message : 'Unable to load entries'));
+    const refreshTimer = setInterval(() => {
+      void refreshEntries().catch(() => {});
+    }, 5000);
+    return () => clearInterval(refreshTimer);
   }, [refreshEntries, toast]);
 
   return (

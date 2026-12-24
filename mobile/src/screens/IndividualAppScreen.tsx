@@ -679,10 +679,6 @@ export function IndividualAppScreen() {
               containerRef={userQrRef}
             />
 
-            <Text style={styles.qrInstruction}>
-              Show this pass to the gate admin to share your registered details and record your entry.
-            </Text>
-
             {individual?.mobile ? (
               <Text style={styles.qrMetaText}>Mobile: {individual.mobile}</Text>
             ) : null}
@@ -1412,14 +1408,6 @@ const styles = StyleSheet.create({
     marginTop: 10,
     fontSize: 12.5,
     fontWeight: '600',
-    color: colors.muted,
-  },
-  qrInstruction: {
-    maxWidth: 270,
-    marginTop: 12,
-    fontSize: 12,
-    lineHeight: 17,
-    textAlign: 'center',
     color: colors.muted,
   },
   cameraWrap: {

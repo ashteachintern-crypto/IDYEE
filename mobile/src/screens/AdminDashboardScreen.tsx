@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Pressable,
   Share,
@@ -8,7 +8,6 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { CameraView, useCameraPermissions } from 'expo-camera';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
 import { colors, FIXED_TABLE_COLUMNS, OPTIONAL_GATE_FIELDS, REASON_TO_ENTER_OPTIONS, todayIso } from '../theme';
@@ -465,7 +464,6 @@ export function AdminDashboardScreen() {
     deleteEvent,
     loadEventDetail,
     recordEntryExit,
-    scanUserQr,
     go,
     toast,
   } = useApp();
@@ -486,72 +484,20 @@ export function AdminDashboardScreen() {
   const [confirmDeleteGate, setConfirmDeleteGate] = useState<Gate | null>(null);
   const [confirmDeleteEvent, setConfirmDeleteEvent] = useState<{ id: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
-  const [userScanOpen, setUserScanOpen] = useState(false);
-  const [userScanError, setUserScanError] = useState('');
-  const userScanLock = useRef(false);
-  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const qrRef = useQrDownloadRef();
 
   useEffect(() => {
     void refreshDashboard().catch((e) => toast(e instanceof Error ? e.message : 'Unable to refresh dashboard'));
+    const refreshTimer = setInterval(() => {
+      void refreshDashboard().catch(() => {});
+    }, 5000);
+    return () => clearInterval(refreshTimer);
   }, [refreshDashboard, toast]);
 
   const activeGate = gates.find((g) => g.id === selectedGateId) ?? gates[0] ?? null;
   const filteredGates = gates.filter((g) => g.name.toLowerCase().includes(gateSearch.trim().toLowerCase()));
   const gateEntries = activeGate ? entries.filter((e) => e.gateId === activeGate.id) : entries;
   const qrPayload = activeGate ? getGateQrPayload(activeGate, qrType) : 'idyee://no-gate';
-
-  const extractUserQrId = (raw: string) => {
-    const match = raw.trim().match(/(?:idyee:\/\/user\/|\/scan\/user\/)([^/?#]+)/i);
-    if (!match) return null;
-    try {
-      return decodeURIComponent(match[1]);
-    } catch {
-      return match[1];
-    }
-  };
-
-  const openUserScanner = async () => {
-    if (!activeGate) {
-      toast('Create or select a gate first');
-      return;
-    }
-    userScanLock.current = false;
-    setUserScanError('');
-    setUserScanOpen(true);
-    try {
-      const permission = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
-      if (!permission.granted) setUserScanError('Allow camera access to scan an IDYEE user QR code.');
-    } catch {
-      setUserScanError('Camera is not available on this device or browser.');
-    }
-  };
-
-  const handleUserQrScan = async (raw: string) => {
-    if (userScanLock.current) return;
-    const userQrId = extractUserQrId(raw);
-    if (!userQrId) {
-      userScanLock.current = true;
-      toast('Scan an IDYEE user QR code');
-      setTimeout(() => {
-        userScanLock.current = false;
-      }, 1200);
-      return;
-    }
-    if (!activeGate) return;
-
-    userScanLock.current = true;
-    try {
-      const entry = await scanUserQr(activeGate.id, userQrId);
-      setUserScanOpen(false);
-      toast(`Entry recorded for ${entry.name} at ${activeGate.name}`);
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to send user data to admin');
-      setTimeout(() => {
-        userScanLock.current = false;
-      }, 1200);
-    }
-  };
 
   const handleAddGate = async () => {
     if (!newGateName.trim()) {
@@ -833,7 +779,6 @@ export function AdminDashboardScreen() {
             <Button title="Filter" icon="filter" variant="secondary" small onPress={() => setFilterOpen(true)} />
             <Button title="Add Table" icon="table" variant="secondary" small onPress={() => setTableOpen(true)} />
             <Button title="Manual entry" icon="plus" small onPress={() => setManualOpen(true)} />
-            <Button title="Scan user QR" icon="camera" variant="green" small onPress={() => void openUserScanner()} />
           </View>
         </View>
 
@@ -873,32 +818,6 @@ export function AdminDashboardScreen() {
       <GateTableModal visible={tableOpen} gate={activeGate} onClose={() => setTableOpen(false)} />
       <ManualEntryModal visible={manualOpen} gate={activeGate} onClose={() => setManualOpen(false)} />
       <FilterEntriesModal visible={filterOpen} onClose={() => setFilterOpen(false)} />
-
-      <ModalSheet
-        visible={userScanOpen}
-        title={`Scan user QR${activeGate ? ` · ${activeGate.name}` : ''}`}
-        onClose={() => {
-          userScanLock.current = false;
-          setUserScanOpen(false);
-        }}
-      >
-        <Text style={styles.detailLine}>
-          Scan the user's IDYEE pass to send their registered name, mobile number, and location to this gate's entry log.
-        </Text>
-        {userScanError ? <Text style={styles.scanError}>{userScanError}</Text> : null}
-        {userScanOpen && cameraPermission?.granted ? (
-          <View style={styles.userQrCamera}>
-            <CameraView
-              style={{ flex: 1 }}
-              facing="back"
-              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-              onBarcodeScanned={({ data }) => void handleUserQrScan(data)}
-            />
-          </View>
-        ) : (
-          <Button title="Enable camera" icon="camera" fullWidth onPress={() => void openUserScanner()} style={{ marginTop: 12 }} />
-        )}
-      </ModalSheet>
 
       <ModalSheet visible={Boolean(confirmDeleteGate)} title="Delete Gate" onClose={() => setConfirmDeleteGate(null)}>
         <Text style={styles.detailLine}>
@@ -1318,17 +1237,5 @@ const styles = StyleSheet.create({
   detailLine: {
     fontSize: 13.5,
     color: colors.ink,
-  },
-  scanError: {
-    color: colors.dangerText,
-    fontSize: 12.5,
-    marginTop: 8,
-  },
-  userQrCamera: {
-    height: 300,
-    borderRadius: 14,
-    overflow: 'hidden',
-    marginTop: 12,
-    backgroundColor: colors.navy,
   },
 });
