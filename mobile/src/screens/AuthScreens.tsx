@@ -82,7 +82,7 @@ export function WelcomeScreen() {
               <Icon name="building" size={23} color={colors.purple} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.roleTitle}>College / Organization</Text>
+              <Text style={styles.roleTitle}>Admin</Text>
               <Text style={styles.roleSub}>Admin, gate staff and event management</Text>
             </View>
             <Icon name="arrow" size={18} color={colors.purple} />
