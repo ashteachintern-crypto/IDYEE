@@ -96,7 +96,7 @@ export function WelcomeScreen() {
               <Icon name="user" size={23} color={colors.emeraldInk} />
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={styles.roleTitle}>Student / Visitor</Text>
+              <Text style={styles.roleTitle}>Individual</Text>
               <Text style={styles.roleSub}>Personal access pass and entry history</Text>
             </View>
             <Icon name="arrow" size={18} color={colors.purple} />
