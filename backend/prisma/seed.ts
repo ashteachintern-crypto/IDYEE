@@ -433,7 +433,7 @@ async function main() {
     await prisma.notification.upsert({
       where: { id: notification.id },
       update: { title: notification.title, body: notification.body },
-      create: { id: notification.id, organizationId: org.id, ...notification },
+      create: { organizationId: org.id, ...notification },
     });
   }
 
