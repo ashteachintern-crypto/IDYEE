@@ -493,7 +493,7 @@ async function main() {
         organizationId: issue.organizationId ?? null,
         individualUserId: issue.individualUserId ?? null,
       },
-      create: issue,
+      create: { ...issue, organizationId: issue.organizationId ?? null, individualUserId: issue.individualUserId ?? null },
     });
   }
 
