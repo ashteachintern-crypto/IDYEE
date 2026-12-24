@@ -10,8 +10,8 @@ export const TEST_DEMO_CREDENTIALS = {
 };
 
 export const TEST_INDIVIDUAL = {
-  name: 'Rahul Sharma',
-  mobile: '9876543210',
+  name: 'Demo Visitor',
+  mobile: '9000000001',
   location: 'Goregaon East',
 };
 

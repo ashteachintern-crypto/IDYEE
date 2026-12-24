@@ -11,7 +11,7 @@ import {
   type DemoDatabase,
 } from '../api/demoStore';
 import { getStoredItem, removeStoredItem, setStoredItem } from '../storage';
-import { TEST_PREFILL_ENABLED } from '../testPrefill';
+import { TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '../testPrefill';
 import { REQUIRED_EVENT_ID_CARD_FIELDS, timeNowLabel, todayIso } from '../theme';
 import type {
   AdminOrg,
@@ -282,7 +282,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const target = initialUrl ? parseQrTarget(initialUrl) : null;
       const gateLink = target?.kind === 'gate' ? target : null;
       const initialMode = TEST_PREFILL_ENABLED
-        ? 'live'
+        ? 'demo'
         : gateLink?.mode ?? savedMode ?? (process.env.EXPO_PUBLIC_API_URL?.trim() ? 'live' : 'demo');
 
       if (savedUrl) setApiUrlState(savedUrl);
@@ -291,22 +291,32 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
       if (initialMode === 'demo') {
         const db = await ensureDemo();
+        if (TEST_PREFILL_ENABLED) {
+          db.individual = { ...db.individual, ...TEST_INDIVIDUAL };
+          await saveDemoDb(db);
+        }
         setIndividual(db.individual);
         syncFromDemo(db);
       }
-      if (gateLink) {
+      if (gateLink && TEST_PREFILL_ENABLED && gateLink.mode === 'live') {
+        toast('This testing build is in Offline Demo Mode. Scan a demo gate QR.');
+      } else if (gateLink) {
         setPendingGateId(gateLink.id);
         setScreen('individualLogin');
       }
       setBooting(false);
     })();
-  }, [ensureDemo, syncFromDemo]);
+  }, [ensureDemo, syncFromDemo, toast]);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const subscription = Linking.addEventListener('url', ({ url }) => {
       const target = parseQrTarget(url);
       if (target?.kind !== 'gate') return;
+      if (TEST_PREFILL_ENABLED && target.mode === 'live') {
+        toast('This testing build is in Offline Demo Mode. Scan a demo gate QR.');
+        return;
+      }
       if (role && role !== 'INDIVIDUAL') {
         toast('Open this gate as an individual to check in.');
         return;
@@ -324,10 +334,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const setMode = useCallback(
     async (m: AppMode) => {
-      setModeState(m);
-      await setStoredItem(MODE_KEY, m);
-      if (m === 'demo') {
+      const nextMode: AppMode = TEST_PREFILL_ENABLED ? 'demo' : m;
+      setModeState(nextMode);
+      await setStoredItem(MODE_KEY, nextMode);
+      if (nextMode === 'demo') {
         const db = await ensureDemo();
+        if (TEST_PREFILL_ENABLED) {
+          db.individual = { ...db.individual, ...TEST_INDIVIDUAL };
+          await saveDemoDb(db);
+        }
         syncFromDemo(db);
         setIndividual(db.individual);
         toast('Switched to Offline Demo Mode');
