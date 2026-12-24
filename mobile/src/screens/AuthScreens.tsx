@@ -77,7 +77,7 @@ export function WelcomeScreen() {
 
           {TEST_PREFILL_ENABLED ? (
             <>
-              <NoticeBox text="Test mode is on. Demo accounts and sample form details are ready to use." />
+              <NoticeBox text="Offline Demo Mode is active. Sample values are ready; demo entries stay on this browser or device." />
               <Button
                 title="Open Main Admin Demo"
                 icon="arrow"
@@ -145,7 +145,9 @@ export function WelcomeScreen() {
       </View>
 
       <ModalSheet visible={settingsOpen} title="Backend Connection Mode" onClose={() => setSettingsOpen(false)}>
-        <NoticeBox text="Offline Demo Mode stores data locally on this device so you can test every flow without starting PostgreSQL. Switch to Live API to connect to your Node.js + Express + PostgreSQL server." />
+        <NoticeBox text={TEST_PREFILL_ENABLED
+          ? 'Offline Demo Mode is active for this temporary test build. Demo data stays on this browser or device.'
+          : 'Offline Demo Mode stores data locally on this device so you can test every flow without starting PostgreSQL. Switch to Live API to connect to your Node.js + Express + PostgreSQL server.'} />
         <View style={styles.rowGap}>
           <Button
             title="Offline Demo"
@@ -156,16 +158,18 @@ export function WelcomeScreen() {
             }}
             style={{ flex: 1 }}
           />
-          <Button
-            title="Live API"
-            variant={mode === 'live' ? 'primary' : 'secondary'}
-            onPress={async () => {
-              await setApiUrl(urlDraft);
-              await setMode('live');
-              setSettingsOpen(false);
-            }}
-            style={{ flex: 1 }}
-          />
+          {!TEST_PREFILL_ENABLED ? (
+            <Button
+              title="Live API"
+              variant={mode === 'live' ? 'primary' : 'secondary'}
+              onPress={async () => {
+                await setApiUrl(urlDraft);
+                await setMode('live');
+                setSettingsOpen(false);
+              }}
+              style={{ flex: 1 }}
+            />
+          ) : null}
         </View>
         <Field
           label="Express API Base URL"

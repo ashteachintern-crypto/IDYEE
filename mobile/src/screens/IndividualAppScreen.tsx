@@ -347,6 +347,11 @@ export function IndividualAppScreen() {
     }
     scannedLock.current = true;
     if (target.kind === 'gate') {
+      if (TEST_PREFILL_ENABLED && target.mode === 'live') {
+        setScanModalOpen(false);
+        toast('This testing build is in Offline Demo Mode. Scan a demo gate QR.');
+        return;
+      }
       if (target.mode && target.mode !== mode) {
         setScanModalOpen(false);
         toast(`Switch to ${target.mode === 'live' ? 'Live API' : 'Demo Mode'} on the welcome screen to scan this gate.`);
