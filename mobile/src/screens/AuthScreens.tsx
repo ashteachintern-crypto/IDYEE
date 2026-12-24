@@ -229,7 +229,7 @@ export function AdminRegisterScreen() {
   const registrationSuffix = React.useMemo(() => `${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 90 + 10)}`, []);
   const [contact, setContact] = useState(TEST_PREFILL_ENABLED ? 'Test Administrator' : '');
   const [mobile, setMobile] = useState(TEST_PREFILL_ENABLED ? `90${registrationSuffix}` : '');
-  const [mobileVerified, setMobileVerified] = useState(false);
+  const [mobileVerified, setMobileVerified] = useState(TEST_PREFILL_ENABLED);
   const [email, setEmail] = useState(TEST_PREFILL_ENABLED ? `tester${registrationSuffix}@idyee.app` : '');
   const [password, setPassword] = useState(TEST_PREFILL_ENABLED ? 'Test@1234' : '');
   const [busy, setBusy] = useState(false);
@@ -557,7 +557,7 @@ export function IndividualLoginScreen() {
   const { go, mode, pendingGateId, individual, individualLogin, sendPhoneOtp, verifyPhoneOtp, toast } = useApp();
   const [name, setName] = useState(individual?.name ?? (TEST_PREFILL_ENABLED ? TEST_INDIVIDUAL.name : ''));
   const [mobile, setMobile] = useState(individual?.mobile ?? (TEST_PREFILL_ENABLED ? TEST_INDIVIDUAL.mobile : ''));
-  const [mobileVerified, setMobileVerified] = useState(false);
+  const [mobileVerified, setMobileVerified] = useState(TEST_PREFILL_ENABLED);
   const [location, setLocation] = useState(individual?.location ?? (TEST_PREFILL_ENABLED ? TEST_INDIVIDUAL.location : ''));
   const [busy, setBusy] = useState(false);
 
