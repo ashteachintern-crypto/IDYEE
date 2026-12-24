@@ -125,6 +125,7 @@ eventsRouter.get('/:id', async (req, res) => {
   });
   if (!event) throw new HttpError(404, 'Event not found');
 
+  res.set('Cache-Control', 'no-store');
   res.json({
     event,
     qrPayload: {

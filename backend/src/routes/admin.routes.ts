@@ -27,6 +27,7 @@ const notificationCreateSchema = z.object({
 
 adminRouter.get('/dashboard', async (req, res) => {
   const orgId = req.auth!.orgId!;
+  const gateId = typeof req.query.gateId === 'string' ? req.query.gateId.trim() : '';
   const today = todayIso();
 
   const [org, totalEntries, todayEntries, activeVisits, eventsCount, gates, events, recentEntries] =
@@ -54,12 +55,13 @@ adminRouter.get('/dashboard', async (req, res) => {
         },
       }),
       prisma.entry.findMany({
-        where: { organizationId: orgId },
+        where: { organizationId: orgId, ...(gateId ? { gateId } : {}) },
         orderBy: { enteredAt: 'desc' },
-        take: 25,
+        take: gateId ? 10 : 25,
       }),
     ]);
 
+  res.set('Cache-Control', 'no-store');
   res.json({
     admin: org,
     stats: {

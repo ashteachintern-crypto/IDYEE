@@ -127,8 +127,8 @@ authRouter.post('/admin/register', async (req, res) => {
         organizationId: org.id,
         name: 'Gate 1',
         exitEnabled: true,
-        fields: ['Mobile No.', 'Company Name'],
-        customFields: [],
+        fields: ['Company Name'],
+        customFields: ['Company Name'],
       },
     }),
     prisma.notification.create({

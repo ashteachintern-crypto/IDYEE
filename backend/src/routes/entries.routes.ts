@@ -27,7 +27,7 @@ entriesRouter.get('/', async (req, res) => {
   const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
   const date = typeof req.query.date === 'string' && req.query.date ? req.query.date : undefined;
 
-  const entries = await prisma.entry.findMany({
+  const entriesQuery = prisma.entry.findMany({
     where: {
       organizationId: auth.orgId!,
       ...(gateId ? { gateId } : {}),
@@ -45,7 +45,19 @@ entriesRouter.get('/', async (req, res) => {
     take: 250,
   });
 
-  res.json({ entries });
+  // Refresh the column definitions along with the rows for open admin screens.
+  const [entries, gates] = await Promise.all([
+    entriesQuery,
+    prisma.gate.findMany({
+      where: {
+        organizationId: auth.orgId!,
+        ...(auth.role === 'GATE_SUBADMIN' ? { id: auth.gateId } : {}),
+      },
+      orderBy: { createdAt: 'asc' },
+    }),
+  ]);
+  res.set('Cache-Control', 'no-store');
+  res.json({ entries, gates });
 });
 
 entriesRouter.post('/', async (req, res) => {

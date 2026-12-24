@@ -17,6 +17,7 @@ const updateProfileSchema = z.object({
 
 const scanGateSchema = z.object({
   gateId: z.string().trim().min(1),
+  formFields: z.array(z.string()).optional(),
   details: z.record(z.string(), z.string()).optional().default({}),
 });
 
@@ -56,24 +57,29 @@ individualRouter.get('/activity', async (req, res) => {
     },
     orderBy: { enteredAt: 'desc' },
     take: 100,
+    include: { gate: { select: { exitEnabled: true } } },
   });
 
+  res.set('Cache-Control', 'no-store');
   res.json({ entries });
 });
 
+const gateFormSelect = {
+  id: true,
+  name: true,
+  exitEnabled: true,
+  fields: true,
+  customFields: true,
+  organization: { select: { id: true, org: true } },
+} as const;
+
 individualRouter.get('/available-gates', async (_req, res) => {
   const gates = await prisma.gate.findMany({
-    select: {
-      id: true,
-      name: true,
-      exitEnabled: true,
-      fields: true,
-      customFields: true,
-      organization: { select: { id: true, org: true } },
-    },
+    select: gateFormSelect,
     orderBy: { name: 'asc' },
     take: 50,
   });
+  res.set('Cache-Control', 'no-store');
   res.json({ gates });
 });
 
@@ -95,44 +101,54 @@ individualRouter.get('/available-events', async (_req, res) => {
   res.json({ events });
 });
 
-individualRouter.post('/scan-gate', async (req, res) => {
-  const { gateId, details } = scanGateSchema.parse(req.body);
-  const user = await prisma.individualUser.findUnique({ where: { id: req.auth!.sub } });
+async function loadCheckIn(userId: string, gateId: string) {
+  const [user, gate] = await Promise.all([
+    prisma.individualUser.findUnique({ where: { id: userId } }),
+    prisma.gate.findUnique({ where: { id: gateId }, select: gateFormSelect }),
+  ]);
   if (!user) throw new HttpError(404, 'User not found');
-
-  const gate = await prisma.gate.findUnique({ where: { id: gateId } });
   if (!gate) throw new HttpError(404, 'Gate QR not recognized');
 
   const today = todayIso();
-  const prior = await prisma.entry.findFirst({
-    where: {
-      mobile: user.mobile,
-      gateId: gate.id,
-      entryDate: today,
-      exitTime: null,
-    },
-    orderBy: { enteredAt: 'desc' },
-  });
+  const openEntry = gate.exitEnabled
+    ? await prisma.entry.findFirst({
+        where: { mobile: user.mobile, gateId, entryDate: today, exitTime: null },
+        orderBy: { enteredAt: 'desc' },
+      })
+    : null;
+  return { user, gate, today, openEntry };
+}
 
-  if (prior && gate.exitEnabled) {
-    res.json({
-      action: 'EXIT_CONFIRMATION_REQUIRED',
-      entry: prior,
-      gate: { id: gate.id, name: gate.name, exitEnabled: gate.exitEnabled },
-    });
+individualRouter.get('/gates/:id', async (req, res) => {
+  const { gate, openEntry } = await loadCheckIn(req.auth!.sub, param(req, 'id'));
+  res.set('Cache-Control', 'no-store');
+  res.json({ gate, openEntry });
+});
+
+individualRouter.post('/scan-gate', async (req, res) => {
+  const { gateId, formFields, details } = scanGateSchema.parse(req.body);
+  const { user, gate, today, openEntry } = await loadCheckIn(req.auth!.sub, gateId);
+  if (openEntry) {
+    res.json({ action: 'EXIT_CONFIRMATION_REQUIRED', entry: openEntry, gate });
+    return;
+  }
+
+  // Keep the visitor's draft open if an admin edited the form during check-in.
+  if (formFields && (formFields.length !== gate.fields.length || gate.fields.some((f) => !formFields.includes(f)))) {
+    res.json({ action: 'FORM_UPDATED', gate });
     return;
   }
 
   const mergedDetails: Record<string, string> = {
+    ...Object.fromEntries(gate.fields.map((field) => [field, Object.hasOwn(details, field) ? details[field].trim() : ''])),
     Location: details.Location?.trim() || user.location || '',
     'Reason to Enter': details['Reason to Enter']?.trim() || '',
     'Room Number / House Number': details['Room Number / House Number']?.trim() || '',
-    ...details,
   };
 
   const entry = await prisma.entry.create({
     data: {
-      organizationId: gate.organizationId,
+      organizationId: gate.organization.id,
       gateId: gate.id,
       gateName: gate.name,
       individualUserId: user.id,
