@@ -16,6 +16,11 @@ const createEntrySchema = z.object({
   details: z.record(z.string(), z.string()).optional().default({}),
 });
 
+const scanUserSchema = z.object({
+  gateId: z.string().trim().min(1),
+  userQrId: z.string().trim().min(1),
+});
+
 entriesRouter.get('/', async (req, res) => {
   const auth = req.auth!;
   const gateId =
@@ -73,6 +78,45 @@ entriesRouter.post('/', async (req, res) => {
       entryDate: todayIso(),
       entryTime: formatTimeNow(),
       details: data.details,
+    },
+  });
+
+  res.status(201).json({ entry });
+});
+
+entriesRouter.post('/scan-user', async (req, res) => {
+  const auth = req.auth!;
+  const data = scanUserSchema.parse(req.body);
+  if (auth.role === 'GATE_SUBADMIN' && auth.gateId !== data.gateId) {
+    throw new HttpError(403, 'You can only scan user passes for your assigned gate');
+  }
+
+  const gate = await prisma.gate.findFirst({
+    where: {
+      id: data.gateId,
+      organizationId: auth.orgId!,
+    },
+  });
+  if (!gate) throw new HttpError(404, 'Gate not found');
+
+  const user = await prisma.individualUser.findFirst({
+    where: {
+      OR: [{ id: data.userQrId }, { mobile: data.userQrId }],
+    },
+  });
+  if (!user) throw new HttpError(404, 'IDYEE user not found');
+
+  const entry = await prisma.entry.create({
+    data: {
+      organizationId: gate.organizationId,
+      gateId: gate.id,
+      gateName: gate.name,
+      individualUserId: user.id,
+      name: user.name,
+      mobile: user.mobile,
+      entryDate: todayIso(),
+      entryTime: formatTimeNow(),
+      details: { Location: user.location, 'Check-in Method': 'IDYEE User QR' },
     },
   });
 

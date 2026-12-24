@@ -157,6 +157,59 @@ export function Field({
   );
 }
 
+export function SelectField({
+  label,
+  value,
+  options,
+  onChange,
+  placeholder = 'Select an option',
+  style,
+}: {
+  label: string;
+  value: string;
+  options: readonly string[];
+  onChange: (value: string) => void;
+  placeholder?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const [open, setOpen] = React.useState(false);
+
+  return (
+    <View style={[styles.field, style]}>
+      <Text style={styles.fieldLabel}>{label}</Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ expanded: open }}
+        onPress={() => setOpen((current) => !current)}
+        style={styles.selectTrigger}
+      >
+        <Text style={[styles.selectValue, !value ? styles.selectPlaceholder : null]}>{value || placeholder}</Text>
+        <Text style={styles.selectChevron}>{open ? '⌃' : '⌄'}</Text>
+      </Pressable>
+      {open ? (
+        <View style={styles.selectOptions}>
+          {options.map((option) => (
+            <Pressable
+              key={option}
+              accessibilityRole="button"
+              accessibilityState={{ selected: value === option }}
+              onPress={() => {
+                onChange(option);
+                setOpen(false);
+              }}
+              style={[styles.selectOption, value === option ? styles.selectOptionActive : null]}
+            >
+              <Text style={[styles.selectOptionText, value === option ? styles.selectOptionTextActive : null]}>
+                {option}
+              </Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 export function ToggleSwitch({ value, onToggle }: { value: boolean; onToggle: () => void }) {
   return (
     <Pressable
@@ -340,6 +393,55 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     fontSize: 14,
     color: colors.ink,
+  },
+  selectTrigger: {
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 13,
+    paddingVertical: 11,
+    minHeight: 42,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  selectValue: {
+    fontSize: 14,
+    color: colors.ink,
+  },
+  selectPlaceholder: {
+    color: colors.subtle,
+  },
+  selectChevron: {
+    fontSize: 18,
+    lineHeight: 20,
+    color: colors.muted,
+  },
+  selectOptions: {
+    marginTop: 5,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    overflow: 'hidden',
+  },
+  selectOption: {
+    paddingHorizontal: 13,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  selectOptionActive: {
+    backgroundColor: colors.lavender,
+  },
+  selectOptionText: {
+    fontSize: 14,
+    color: colors.ink,
+  },
+  selectOptionTextActive: {
+    color: colors.purple,
+    fontWeight: '700',
   },
   toggleTrack: {
     width: 42,

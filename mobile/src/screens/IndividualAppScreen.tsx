@@ -3,10 +3,10 @@ import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, Vi
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
-import { cardShadow, colors } from '../theme';
+import { cardShadow, colors, REASON_TO_ENTER_OPTIONS } from '../theme';
 import type { EntryRecord, EventItem, Gate, IndividualPassSummary } from '../types';
 import { BrandLockup, Icon, type IconName } from '../components/Icon';
-import { Button, Card, EmptyState, Field, ModalSheet, NoticeBox, Pill } from '../components/UI';
+import { Button, Card, EmptyState, Field, ModalSheet, NoticeBox, Pill, SelectField } from '../components/UI';
 import {
   CameraCaptureModal,
   CaptureActionField,
@@ -679,6 +679,10 @@ export function IndividualAppScreen() {
               containerRef={userQrRef}
             />
 
+            <Text style={styles.qrInstruction}>
+              Show this pass to the gate admin to share your registered details and record your entry.
+            </Text>
+
             {individual?.mobile ? (
               <Text style={styles.qrMetaText}>Mobile: {individual.mobile}</Text>
             ) : null}
@@ -785,7 +789,13 @@ export function IndividualAppScreen() {
             <Field label="Name" value={individual?.name ?? ''} onChangeText={() => {}} editable={false} />
             <Field label="Number" value={individual?.mobile ?? ''} onChangeText={() => {}} editable={false} />
             <Field label="Location" value={checkInLocation} onChangeText={setCheckInLocation} placeholder="Your city / area" />
-            <Field label="Reason to Enter" value={checkInReason} onChangeText={setCheckInReason} placeholder="e.g. Delivery, Guest Visit" />
+            <SelectField
+              label="Reason to Enter"
+              value={checkInReason}
+              onChange={setCheckInReason}
+              options={REASON_TO_ENTER_OPTIONS}
+              placeholder="Select a reason"
+            />
             <Field label="Room Number / House Number" value={checkInRoom} onChangeText={setCheckInRoom} placeholder="e.g. A-204" />
 
             {(checkInGate.fields || []).includes('Vehicle Number') ? (
@@ -1402,6 +1412,14 @@ const styles = StyleSheet.create({
     marginTop: 10,
     fontSize: 12.5,
     fontWeight: '600',
+    color: colors.muted,
+  },
+  qrInstruction: {
+    maxWidth: 270,
+    marginTop: 12,
+    fontSize: 12,
+    lineHeight: 17,
+    textAlign: 'center',
     color: colors.muted,
   },
   cameraWrap: {
