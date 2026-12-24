@@ -10,7 +10,7 @@ import {
   type DemoDatabase,
 } from '../api/demoStore';
 import { getStoredItem, removeStoredItem, setStoredItem } from '../storage';
-import { timeNowLabel, todayIso } from '../theme';
+import { REQUIRED_EVENT_ID_CARD_FIELDS, timeNowLabel, todayIso } from '../theme';
 import type {
   AdminOrg,
   AppMode,
@@ -31,6 +31,16 @@ import type {
 const TOKEN_KEY = 'idyee_jwt_token';
 const MODE_KEY = 'idyee_app_mode';
 const API_URL_KEY = 'idyee_api_url';
+
+function withRequiredEventCardFields(fields: string[] = []): string[] {
+  const required = new Set(REQUIRED_EVENT_ID_CARD_FIELDS.map((field) => field.toLowerCase()));
+  const custom = fields.filter((field) => field.trim() && !required.has(field.trim().toLowerCase()));
+  return [...REQUIRED_EVENT_ID_CARD_FIELDS, ...custom];
+}
+
+function withRequiredEventFields(event: EventItem): EventItem {
+  return { ...event, fields: withRequiredEventCardFields(event.fields ?? []) };
+}
 
 export interface EntryFilter {
   gateId: string;
@@ -214,7 +224,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setEntries([...db.entries].reverse());
     setEvents(
       db.events.map((e) => ({
-        ...e,
+        ...withRequiredEventFields(e),
         _count: {
           requests: e.requests.filter((r) => r.status === 'PENDING').length,
           participants: e.participants.length,
@@ -337,7 +347,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setAdmin(data.admin);
     setStats(data.stats);
     setGates(data.gates);
-    setEvents(data.events);
+    setEvents(data.events.map(withRequiredEventFields));
     setEntries(data.recentEntries);
     setSelectedGateId((prev) => prev ?? data.gates[0]?.id ?? null);
   }, [apiUrl, ensureDemo, mode, syncFromDemo, token]);
@@ -370,7 +380,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const db = await ensureDemo();
         const ev = db.events.find((e) => e.id === eventId) ?? null;
         if (ev) {
-          const clone = { ...ev, requests: [...ev.requests], participants: [...ev.participants], scans: [...ev.scans] };
+          const clone = withRequiredEventFields({
+            ...ev,
+            requests: [...ev.requests],
+            participants: [...ev.participants],
+            scans: [...ev.scans],
+          });
           setSelectedEventDetail(clone);
           setSelectedEventId(ev.id);
           return clone;
@@ -378,9 +393,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         return null;
       }
       const data = await apiRequest<{ event: EventItem }>(apiUrl, `/events/${eventId}`, { token });
-      setSelectedEventDetail(data.event);
-      setSelectedEventId(data.event.id);
-      return data.event;
+      const event = withRequiredEventFields(data.event);
+      setSelectedEventDetail(event);
+      setSelectedEventId(event.id);
+      return event;
     },
     [apiUrl, ensureDemo, mode, token],
   );
@@ -855,7 +871,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           id: `ev_${Date.now()}`,
           ...payload,
           eventCode: code,
-          fields: ['Full Name'],
+          fields: withRequiredEventCardFields(),
           requests: [] as EventItem['requests'] & [],
           participants: [] as EventItem['participants'] & [],
           scans: [] as EventItem['scans'] & [],
@@ -873,9 +889,10 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         body: payload,
       });
       await refreshDashboard();
-      setSelectedEventId(data.event.id);
-      setSelectedEventDetail(data.event);
-      return data.event;
+      const event = withRequiredEventFields(data.event);
+      setSelectedEventId(event.id);
+      setSelectedEventDetail(event);
+      return event;
     },
     [apiUrl, ensureDemo, mode, refreshDashboard, syncFromDemo, token],
   );
@@ -886,7 +903,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const db = await ensureDemo();
         const ev = db.events.find((x) => x.id === eventId);
         if (!ev) throw new Error('Event not found');
-        ev.fields = Array.from(new Set(fields));
+        ev.fields = withRequiredEventCardFields(fields);
         await saveDemoDb(db);
         syncFromDemo(db);
         setSelectedEventDetail({ ...ev });
@@ -895,7 +912,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await apiRequest(apiUrl, `/events/${eventId}/fields`, {
         method: 'PUT',
         token,
-        body: { fields },
+        body: { fields: withRequiredEventCardFields(fields) },
       });
       await loadEventDetail(eventId);
     },
@@ -920,14 +937,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setSelectedEventDetail({ ...ev, requests: [...ev.requests], participants: [...ev.participants], scans: [...ev.scans] });
         return;
       }
-      await apiRequest(apiUrl, `/events/${eventId}/schedule`, {
+      const data = await apiRequest<{ event: EventItem }>(apiUrl, `/events/${eventId}/schedule`, {
         method: 'PUT',
         token,
         body: payload,
       });
-      await loadEventDetail(eventId);
+      const event = withRequiredEventFields(data.event);
+      setSelectedEventDetail(event);
+      setEvents((prev) => prev.map((current) => (current.id === eventId ? { ...current, ...event } : current)));
     },
-    [apiUrl, ensureDemo, loadEventDetail, mode, syncFromDemo, token],
+    [apiUrl, ensureDemo, mode, syncFromDemo, token],
   );
 
   const decideEventRequest = useCallback(
@@ -1147,14 +1166,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         const db = await ensureDemo();
         const ev = db.events.find((e) => e.eventCode.toUpperCase() === eventCode.trim().toUpperCase());
         if (!ev) throw new Error('Event ID not found (Demo: UBUNTU26)');
-        return ev;
+        return withRequiredEventFields(ev);
       }
       const data = await apiRequest<{ event: EventItem }>(
         apiUrl,
         `/individual/events/${encodeURIComponent(eventCode.trim().toUpperCase())}`,
         { token },
       );
-      return data.event;
+      return withRequiredEventFields(data.event);
     },
     [apiUrl, ensureDemo, mode, token],
   );

@@ -2,6 +2,7 @@ import React from 'react';
 import {
   ActivityIndicator,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -113,6 +114,7 @@ interface FieldProps {
   secureTextEntry?: boolean;
   keyboardType?: KeyboardTypeOptions;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  webInputType?: 'date' | 'time';
   editable?: boolean;
   multiline?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -126,6 +128,7 @@ export function Field({
   secureTextEntry,
   keyboardType,
   autoCapitalize,
+  webInputType,
   editable = true,
   multiline = false,
   style,
@@ -139,10 +142,11 @@ export function Field({
         placeholder={placeholder}
         placeholderTextColor={colors.subtle}
         secureTextEntry={secureTextEntry}
-        keyboardType={keyboardType}
+        keyboardType={keyboardType ?? (webInputType && Platform.OS !== 'web' ? 'numbers-and-punctuation' : undefined)}
         autoCapitalize={autoCapitalize}
         editable={editable}
         multiline={multiline}
+        {...(Platform.OS === 'web' && webInputType ? ({ type: webInputType } as any) : {})}
         style={[
           styles.input,
           multiline ? { minHeight: 88, textAlignVertical: 'top' } : null,

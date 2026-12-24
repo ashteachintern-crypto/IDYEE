@@ -101,7 +101,7 @@ async function main() {
       startTime: '09:00',
       endTime: '18:00',
       eventCode: 'UBUNTU26',
-      fields: ['Full Name', 'College', 'Department', 'Roll No.'],
+      fields: ['Name', 'Number', 'Email', 'College name', 'Department', 'Roll No.'],
     },
   });
 

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useApp } from '../context/AppContext';
-import { colors } from '../theme';
+import { colors, REQUIRED_EVENT_ID_CARD_FIELDS } from '../theme';
 import { BrandLockup, Icon } from '../components/Icon';
 import {
   Button,
@@ -13,6 +13,17 @@ import {
   SectionHeader,
 } from '../components/UI';
 import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
+
+function isValidIsoDate(value: string): boolean {
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
+function withRequiredEventCardFields(fields: string[] = []) {
+  const required = new Set(REQUIRED_EVENT_ID_CARD_FIELDS.map((field) => field.toLowerCase()));
+  const custom = fields.filter((field) => field.trim() && !required.has(field.trim().toLowerCase()));
+  return [...REQUIRED_EVENT_ID_CARD_FIELDS, ...custom];
+}
 
 export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean }) {
   const { width } = useWindowDimensions();
@@ -66,7 +77,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
       autoOpenedForId.current !== selectedEventDetail.id
     ) {
       autoOpenedForId.current = selectedEventDetail.id;
-      setFieldDraft([...(selectedEventDetail.fields ?? [])]);
+      setFieldDraft(withRequiredEventCardFields(selectedEventDetail.fields ?? []));
       setNewField('');
       setFieldsOpen(true);
     }
@@ -86,7 +97,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   });
 
   const handleOpenFields = () => {
-    setFieldDraft([...(ev?.fields ?? [])]);
+    setFieldDraft(withRequiredEventCardFields(ev?.fields ?? []));
     setNewField('');
     setFieldsOpen(true);
   };
@@ -115,7 +126,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
       return;
     }
     try {
-      await saveEventFields(ev.id, fieldDraft);
+      await saveEventFields(ev.id, withRequiredEventCardFields(fieldDraft));
       setFieldsOpen(false);
       toast('Event ID card fields saved');
     } catch (e) {
@@ -142,12 +153,16 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
       toast('Complete all date and time fields');
       return;
     }
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(sd) || !/^\d{4}-\d{2}-\d{2}$/.test(ed)) {
+    if (!isValidIsoDate(sd) || !isValidIsoDate(ed)) {
       toast('Use YYYY-MM-DD format for dates');
       return;
     }
     if (ed < sd) {
       toast('End date cannot be before start date');
+      return;
+    }
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(st) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(et)) {
+      toast('Use HH:MM format for times');
       return;
     }
     setSchedBusy(true);
@@ -392,6 +407,8 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
             value={schedStartDate}
             onChangeText={setSchedStartDate}
             placeholder="YYYY-MM-DD"
+            webInputType="date"
+            autoCapitalize="none"
             style={{ flex: 1 }}
           />
           <Field
@@ -399,6 +416,8 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
             value={schedEndDate}
             onChangeText={setSchedEndDate}
             placeholder="YYYY-MM-DD"
+            webInputType="date"
+            autoCapitalize="none"
             style={{ flex: 1 }}
           />
         </View>
@@ -408,6 +427,8 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
             value={schedStartTime}
             onChangeText={setSchedStartTime}
             placeholder="09:00"
+            webInputType="time"
+            autoCapitalize="none"
             style={{ flex: 1 }}
           />
           <Field
@@ -415,6 +436,8 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
             value={schedEndTime}
             onChangeText={setSchedEndTime}
             placeholder="18:00"
+            webInputType="time"
+            autoCapitalize="none"
             style={{ flex: 1 }}
           />
         </View>
@@ -442,12 +465,16 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
           fieldDraft.map((f, idx) => (
             <View key={`${f}_${idx}`} style={styles.fieldChip}>
               <Text style={[styles.bold, { flex: 1 }]}>{f}</Text>
-              <Button
-                title="Remove"
-                variant="danger"
-                small
-                onPress={() => setFieldDraft((prev) => prev.filter((_, i) => i !== idx))}
-              />
+              {REQUIRED_EVENT_ID_CARD_FIELDS.some((required) => required.toLowerCase() === f.trim().toLowerCase()) ? (
+                <Pill label="Required" tone="purple" />
+              ) : (
+                <Button
+                  title="Remove"
+                  variant="danger"
+                  small
+                  onPress={() => setFieldDraft((prev) => prev.filter((_, i) => i !== idx))}
+                />
+              )}
             </View>
           ))
         ) : (

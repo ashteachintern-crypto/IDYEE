@@ -56,6 +56,8 @@ export const ORG_TYPES = [
   'Other',
 ] as const;
 
+export const REQUIRED_EVENT_ID_CARD_FIELDS = ['Name', 'Number', 'Email', 'College name'] as const;
+
 export const radius = {
   sm: 12,
   md: 14,

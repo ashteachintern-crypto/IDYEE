@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
@@ -79,11 +79,39 @@ export function IndividualAppScreen() {
   const [cameraError, setCameraError] = useState('');
   const [scannedLock, setScannedLock] = useState(false);
   const [permission, requestPermission] = useCameraPermissions();
+  const scanLineProgress = useRef(new Animated.Value(0)).current;
   const [availableGates, setAvailableGates] = useState<Gate[]>([]);
   const [availableEvents, setAvailableEvents] = useState<EventItem[]>([]);
   const [selectedScanGateId, setSelectedScanGateId] = useState<string>('');
   const [eventScanOpen, setEventScanOpen] = useState(false);
   const [selectedScanEventId, setSelectedScanEventId] = useState<string>('');
+
+  useEffect(() => {
+    if (!scanModalOpen || scanModalTab !== 'camera' || !useCamera) {
+      scanLineProgress.setValue(0);
+      return;
+    }
+
+    const scanAnimation = Animated.loop(
+      Animated.sequence([
+        Animated.timing(scanLineProgress, {
+          toValue: 1,
+          duration: 1400,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+        Animated.timing(scanLineProgress, {
+          toValue: 0,
+          duration: 1400,
+          easing: Easing.inOut(Easing.quad),
+          useNativeDriver: Platform.OS !== 'web',
+        }),
+      ]),
+    );
+    scanAnimation.start();
+
+    return () => scanAnimation.stop();
+  }, [scanLineProgress, scanModalOpen, scanModalTab, useCamera]);
 
   const [exitConfirm, setExitConfirm] = useState<{ entry: EntryRecord; gateName: string } | null>(null);
   const [eventScanResult, setEventScanResult] = useState<{ verified: boolean; participantName?: string; eventName?: string; message: string } | null>(null);
@@ -687,7 +715,23 @@ export function IndividualAppScreen() {
                   onBarcodeScanned={({ data }) => void handleCameraBarcode(data)}
                 />
                 <View pointerEvents="none" style={styles.scanOverlay}>
-                  <View style={styles.scanFrame} />
+                  <View style={styles.scanFrame}>
+                    <Animated.View
+                      style={[
+                        styles.scanLine,
+                        {
+                          transform: [
+                            {
+                              translateY: scanLineProgress.interpolate({
+                                inputRange: [0, 1],
+                                outputRange: [0, 136],
+                              }),
+                            },
+                          ],
+                        },
+                      ]}
+                    />
+                  </View>
                   <Text style={styles.scanOverlayText}>Point camera at QR code</Text>
                 </View>
               </View>
@@ -893,7 +937,13 @@ export function IndividualAppScreen() {
                   setLoadedEvent(ev);
                   const initialForm: Record<string, string> = {};
                   ev.fields.forEach((f) => {
-                    initialForm[f] = f === 'Full Name' ? individual?.name ?? '' : '';
+                    const normalizedField = f.trim().toLowerCase();
+                    initialForm[f] =
+                      normalizedField === 'name' || normalizedField === 'full name'
+                        ? individual?.name ?? ''
+                        : normalizedField === 'number' || normalizedField === 'mobile'
+                          ? individual?.mobile ?? ''
+                          : '';
                   });
                   setRegForm(initialForm);
                 } catch (e) {
@@ -1376,6 +1426,20 @@ const styles = StyleSheet.create({
     borderWidth: 3,
     borderColor: '#a78bfa',
     backgroundColor: 'rgba(108, 74, 240, 0.08)',
+    overflow: 'hidden',
+  },
+  scanLine: {
+    position: 'absolute',
+    top: 10,
+    left: 12,
+    right: 12,
+    height: 2,
+    borderRadius: 2,
+    backgroundColor: '#c4b5fd',
+    shadowColor: '#c4b5fd',
+    shadowOpacity: 0.8,
+    shadowRadius: 6,
+    elevation: 3,
   },
   scanOverlayText: {
     color: colors.white,

@@ -10,6 +10,14 @@ export const eventsRouter = Router();
 
 eventsRouter.use(requireAuth, requireRole('ADMIN', 'EVENT_SUBADMIN'));
 
+const REQUIRED_EVENT_CARD_FIELDS = ['Name', 'Number', 'Email', 'College name'] as const;
+
+function withRequiredEventCardFields(fields: string[]): string[] {
+  const required = new Set(REQUIRED_EVENT_CARD_FIELDS.map((field) => field.toLowerCase()));
+  const custom = fields.filter((field) => field.trim() && !required.has(field.trim().toLowerCase()));
+  return [...REQUIRED_EVENT_CARD_FIELDS, ...custom];
+}
+
 const createEventSchema = z
   .object({
     name: z.string().trim().min(2, 'Event name is required').max(100),
@@ -17,7 +25,7 @@ const createEventSchema = z
     endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD'),
     startTime: z.string().trim().min(3),
     endTime: z.string().trim().min(3),
-    fields: z.array(z.string().trim().min(1)).optional().default(['Full Name']),
+    fields: z.array(z.string().trim().min(1)).optional().default([...REQUIRED_EVENT_CARD_FIELDS]),
   })
   .refine((d) => d.endDate >= d.startDate, {
     message: 'End date cannot be before start date',
@@ -82,7 +90,7 @@ eventsRouter.post('/', requireRole('ADMIN'), async (req, res) => {
       startTime: data.startTime,
       endTime: data.endTime,
       eventCode,
-      fields: Array.from(new Set(data.fields)),
+      fields: withRequiredEventCardFields(data.fields),
     },
     include: {
       requests: true,
@@ -139,7 +147,7 @@ eventsRouter.put('/:id/fields', async (req, res) => {
 
   const event = await prisma.event.update({
     where: { id },
-    data: { fields: Array.from(new Set(fields)) },
+    data: { fields: withRequiredEventCardFields(fields) },
   });
 
   res.json({ event });
