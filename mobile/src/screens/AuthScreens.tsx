@@ -97,7 +97,7 @@ export function WelcomeScreen() {
             </View>
             <View style={{ flex: 1 }}>
               <Text style={styles.roleTitle}>Individual</Text>
-              <Text style={styles.roleSub}>Personal access pass and entry history</Text>
+              <Text style={styles.roleSub}>Personal access pass and entry history for students, visitors and parcel services</Text>
             </View>
             <Icon name="arrow" size={18} color={colors.purple} />
           </Pressable>
