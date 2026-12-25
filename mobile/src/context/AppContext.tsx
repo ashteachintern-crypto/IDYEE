@@ -282,7 +282,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const target = initialUrl ? parseQrTarget(initialUrl) : null;
       const gateLink = target?.kind === 'gate' ? target : null;
       const initialMode = gateLink?.mode
-        ?? (TEST_PREFILL_ENABLED ? 'live' : savedMode ?? (process.env.EXPO_PUBLIC_API_URL?.trim() ? 'live' : 'demo'));
+        ?? (TEST_PREFILL_ENABLED ? 'demo' : savedMode ?? (process.env.EXPO_PUBLIC_API_URL?.trim() ? 'live' : 'demo'));
 
       if (savedUrl) setApiUrlState(savedUrl);
       setModeState(initialMode);
@@ -596,14 +596,25 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (loginId: string, password: string) => {
       if (mode === 'demo') {
         const db = await ensureDemo();
+        const inputLogin = loginId.trim().toLowerCase();
         const found = db.subAdmins.find(
-          (x) => x.kind === 'event' && x.loginId.toLowerCase() === loginId.trim().toLowerCase() && x.password === password,
+          (x) => x.kind === 'event' && x.loginId.toLowerCase() === inputLogin && x.password === password,
         );
-        if (!found) throw new Error('Invalid Event Admin Login (Demo: eventubuntu / Event@1234)');
-        const ev = db.events.find((e) => e.id === found.targetId);
-        setSubAdmin({ id: found.id, kind: 'event', loginId: found.loginId, targetId: found.targetId, targetName: ev?.name ?? '' });
+        const isDefaultDemoEvent = inputLogin === 'eventubuntu' && password === 'Event@1234';
+        if (!found && !isDefaultDemoEvent) {
+          throw new Error('Invalid Event Admin Login (Demo: eventubuntu / Event@1234)');
+        }
+        const targetId = found?.targetId ?? db.events[0]?.id ?? '';
+        const ev = db.events.find((e) => e.id === targetId) ?? db.events[0];
+        setSubAdmin({
+          id: found?.id ?? 'sa_ev_demo',
+          kind: 'event',
+          loginId: found?.loginId ?? 'eventubuntu',
+          targetId: ev?.id ?? targetId,
+          targetName: ev?.name ?? '',
+        });
         setRole('EVENT_SUBADMIN');
-        setSelectedEventId(found.targetId);
+        setSelectedEventId(ev?.id ?? targetId);
         if (ev) setSelectedEventDetail({ ...ev });
         setScreen('subEventDashboard');
         return;
