@@ -627,7 +627,7 @@ export function IndividualLoginScreen() {
 const styles = StyleSheet.create({
   screenBg: {
     flex: 1,
-    backgroundColor: '#f4f2ff',
+    backgroundColor: '#eef4fc',
   },
   welcomeContainer: {
     padding: 20,
@@ -755,7 +755,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 15,
     marginTop: 12,
-    backgroundColor: '#fcfbff',
+    backgroundColor: '#f7fafe',
   },
   rolePressed: {
     borderColor: colors.purpleLight,
@@ -838,7 +838,7 @@ const styles = StyleSheet.create({
     flex: 1,
     borderWidth: 1,
     borderColor: '#ece9f7',
-    backgroundColor: '#fcfbff',
+    backgroundColor: '#f7fafe',
     borderRadius: 18,
     padding: 20,
     gap: 10,

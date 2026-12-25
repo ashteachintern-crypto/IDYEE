@@ -104,7 +104,7 @@ export function SubGateDashboardScreen() {
   return (
     <View style={styles.root}>
       <View style={styles.shell}>
-        <LinearGradient colors={['#2d1e70', colors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.top}>
+        <LinearGradient colors={['#072748', colors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.top}>
           <BrandLockup inverted compact />
           <Button
             title="Logout"
@@ -257,7 +257,7 @@ const styles = StyleSheet.create({
     flex: 1,
     width: '100%',
     maxWidth: 520,
-    backgroundColor: '#faf9ff',
+    backgroundColor: '#f5f9fe',
   },
   top: {
     paddingHorizontal: 18,
