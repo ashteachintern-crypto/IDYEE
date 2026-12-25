@@ -373,7 +373,7 @@ export function IndividualAppScreen() {
     <View style={styles.outer}>
       <View style={styles.phoneShell}>
         {/* Mobile Gradient Header */}
-        <LinearGradient colors={['#2d1e70', colors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mobileTop}>
+        <LinearGradient colors={['#072748', colors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mobileTop}>
           <BrandLockup inverted compact />
           <Pressable onPress={() => toast('No new notifications')} style={styles.bellBtn}>
             <Icon name="bell" size={18} color={colors.white} />
@@ -384,7 +384,7 @@ export function IndividualAppScreen() {
           {mobileTab === 'Home' ? (
             <>
               <LinearGradient
-                colors={['#302070', colors.purple, '#8d7cf4']}
+                colors={['#072748', colors.purple, '#2c6fb0']}
                 start={{ x: 0, y: 0 }}
                 end={{ x: 1, y: 1 }}
                 style={styles.studentHero}
@@ -539,7 +539,7 @@ export function IndividualAppScreen() {
           {mobileTab === 'Profile' ? (
             <>
               <LinearGradient
-                colors={['#302070', colors.purple, '#8d7cf4']}
+                colors={['#072748', colors.purple, '#2c6fb0']}
                 style={[styles.studentHero, { alignItems: 'center', marginBottom: 14 }]}
               >
                 <View style={styles.profileAvatarLg}>
@@ -1140,14 +1140,14 @@ export function IndividualAppScreen() {
 const styles = StyleSheet.create({
   outer: {
     flex: 1,
-    backgroundColor: '#ebe8f7',
+    backgroundColor: '#e4edf7',
     alignItems: 'center',
   },
   phoneShell: {
     flex: 1,
     width: '100%',
     maxWidth: 460,
-    backgroundColor: '#faf9ff',
+    backgroundColor: '#f5f9fe',
     overflow: 'hidden',
   },
   mobileTop: {
@@ -1180,7 +1180,7 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   heroEyebrow: {
-    color: '#dcd5ff',
+    color: '#cde0f6',
     fontSize: 9.5,
     fontWeight: '800',
     letterSpacing: 1.4,
@@ -1192,7 +1192,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   heroSub: {
-    color: '#e3deff',
+    color: '#dbe8f9',
     fontSize: 11.5,
     marginTop: 2,
   },
@@ -1388,7 +1388,7 @@ const styles = StyleSheet.create({
     height: 68,
     backgroundColor: colors.surface,
     borderTopWidth: 1,
-    borderTopColor: '#eeeaf7',
+    borderTopColor: '#e1eaf4',
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-around',
@@ -1419,7 +1419,7 @@ const styles = StyleSheet.create({
   },
   modalTabRow: {
     flexDirection: 'row',
-    backgroundColor: '#f1eefb',
+    backgroundColor: '#ebf3fc',
     borderRadius: 12,
     padding: 4,
     marginBottom: 14,
@@ -1471,7 +1471,7 @@ const styles = StyleSheet.create({
     height: 170,
     borderRadius: 18,
     borderWidth: 3,
-    borderColor: '#a78bfa',
+    borderColor: '#5da0e5',
     backgroundColor: 'rgba(108, 74, 240, 0.08)',
     overflow: 'hidden',
   },

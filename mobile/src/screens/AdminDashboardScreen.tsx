@@ -606,7 +606,7 @@ export function AdminDashboardScreen() {
           <Text style={styles.bannerTitle}>Good day, {admin?.contact || 'Admin'} 👋</Text>
           <Text style={styles.bannerSub}>Here's what's happening across your gates today.</Text>
           <View style={styles.bannerDateRow}>
-            <Icon name="calendar" size={14} color="#e4dfff" />
+            <Icon name="calendar" size={14} color="#cfe2f7" />
             <Text style={styles.bannerDate}>{todayFormatted}</Text>
           </View>
         </View>
@@ -1047,7 +1047,7 @@ const styles = StyleSheet.create({
     borderColor: colors.inputBorder,
     borderRadius: 12,
     paddingHorizontal: 12,
-    backgroundColor: '#faf9ff',
+    backgroundColor: '#f5f9fe',
     marginBottom: 10,
   },
   searchInput: {
@@ -1069,7 +1069,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   listRowSelected: {
-    borderColor: '#b9acff',
+    borderColor: '#9fc3eb',
     backgroundColor: colors.lavenderSoft,
   },
   rowTitle: {

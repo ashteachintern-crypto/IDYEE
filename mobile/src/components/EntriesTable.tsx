@@ -186,7 +186,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
   },
   dataRowAlt: {
-    backgroundColor: '#fcfbff',
+    backgroundColor: '#f7fafe',
   },
   th: {
     fontSize: 11.5,

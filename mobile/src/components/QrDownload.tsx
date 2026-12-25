@@ -123,14 +123,14 @@ export async function downloadQrPosterPng(options: {
     if (!ctx) throw new Error('Canvas not supported');
 
     // Outer background
-    ctx.fillStyle = '#f4f2ff';
+    ctx.fillStyle = '#eef4fc';
     ctx.fillRect(0, 0, W, H);
 
     // Card surface
     ctx.fillStyle = '#ffffff';
     drawRoundedRect(ctx, 48, 44, W - 96, H - 88, 36);
     ctx.fill();
-    ctx.strokeStyle = '#e5e0f8';
+    ctx.strokeStyle = '#d4e2f2';
     ctx.lineWidth = 3;
     ctx.stroke();
 
@@ -139,13 +139,13 @@ export async function downloadQrPosterPng(options: {
     drawRoundedRect(ctx, 48, 44, W - 96, 150, 36);
     ctx.clip();
     const grad = ctx.createLinearGradient(48, 44, W - 48, 194);
-    grad.addColorStop(0, '#24165f');
-    grad.addColorStop(1, '#6c5ce7');
+    grad.addColorStop(0, '#072748');
+    grad.addColorStop(1, '#0b3d70');
     ctx.fillStyle = grad;
     ctx.fillRect(48, 44, W - 96, 150);
     ctx.restore();
     // Square bottom edge of header band
-    ctx.fillStyle = '#6c5ce7';
+    ctx.fillStyle = '#0b3d70';
     ctx.fillRect(48, 156, W - 96, 38);
 
     // Header brand text
@@ -153,12 +153,12 @@ export async function downloadQrPosterPng(options: {
     ctx.font = '900 44px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('IDYEE', W / 2, 118);
-    ctx.fillStyle = '#dcd5ff';
+    ctx.fillStyle = '#cde0f6';
     ctx.font = '700 18px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
     ctx.fillText('SMART ENTRY', W / 2, 154);
 
     // Title & optional subtitle
-    ctx.fillStyle = '#24165f';
+    ctx.fillStyle = '#0a2540';
     ctx.font = '800 38px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
     ctx.fillText(title, W / 2, 260);
     if (subtitle) {
@@ -172,7 +172,7 @@ export async function downloadQrPosterPng(options: {
     const pillH = 54;
     const pillX = (W - pillW) / 2;
     const pillY = 326;
-    ctx.fillStyle = isApp ? '#6c5ce7' : '#10b981';
+    ctx.fillStyle = isApp ? '#0b3d70' : '#10b981';
     drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 27);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
@@ -186,7 +186,7 @@ export async function downloadQrPosterPng(options: {
     ctx.fillStyle = '#ffffff';
     drawRoundedRect(ctx, qrBoxX, qrBoxY, qrBoxSize, qrBoxSize, 24);
     ctx.fill();
-    ctx.strokeStyle = isApp ? '#d8d1ff' : '#a7f3d0';
+    ctx.strokeStyle = isApp ? '#bfd6f2' : '#a7f3d0';
     ctx.lineWidth = 4;
     ctx.stroke();
 
@@ -195,7 +195,7 @@ export async function downloadQrPosterPng(options: {
     ctx.drawImage(img, qrBoxX + qrPad, qrBoxY + qrPad, qrBoxSize - qrPad * 2, qrBoxSize - qrPad * 2);
 
     // Instruction below QR
-    ctx.fillStyle = '#24165f';
+    ctx.fillStyle = '#0a2540';
     ctx.font = '700 22px system-ui, -apple-system, Segoe UI, Arial, sans-serif';
     ctx.fillText(modeInstruction, W / 2, 886);
 

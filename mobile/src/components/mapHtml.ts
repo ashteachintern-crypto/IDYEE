@@ -48,7 +48,7 @@ export function buildLeafletMapHtml(initialCenter: MapCoords, initialPin: MapCoo
   }
   .offline {
     display: none; position: absolute; inset: 0; z-index: 700;
-    background: #f4f3fa; color: #24165f; padding: 20px; text-align: center;
+    background: #f2f6fb; color: #0a2540; padding: 20px; text-align: center;
     align-items: center; justify-content: center; flex-direction: column; gap: 8px; font-size: 13px;
   }
 </style>
@@ -93,7 +93,7 @@ export function buildLeafletMapHtml(initialCenter: MapCoords, initialPin: MapCoo
       iconSize: [34, 42],
       iconAnchor: [17, 40],
       html: '<svg class="idyee-pin" viewBox="0 0 34 42" xmlns="http://www.w3.org/2000/svg">' +
-            '<path d="M17 1C8.2 1 1 8.1 1 16.8c0 11.4 16 24.2 16 24.2s16-12.8 16-24.2C33 8.1 25.8 1 17 1z" fill="#6c5ce7" stroke="#ffffff" stroke-width="2.5"/>' +
+            '<path d="M17 1C8.2 1 1 8.1 1 16.8c0 11.4 16 24.2 16 24.2s16-12.8 16-24.2C33 8.1 25.8 1 17 1z" fill="#0b3d70" stroke="#ffffff" stroke-width="2.5"/>' +
             '<circle cx="17" cy="16.5" r="6" fill="#ffffff"/>' +
             '<circle cx="17" cy="16.5" r="3" fill="#10b981"/>' +
             '</svg>'

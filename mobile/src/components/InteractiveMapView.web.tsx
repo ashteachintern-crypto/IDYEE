@@ -94,7 +94,7 @@ function loadLeaflet(): Promise<LeafletGlobal> {
 
 const PIN_SVG =
   '<svg viewBox="0 0 34 42" width="34" height="42" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 6px 10px rgba(36,22,95,0.35));transform:translate(-2px,-4px)">' +
-  '<path d="M17 1C8.2 1 1 8.1 1 16.8c0 11.4 16 24.2 16 24.2s16-12.8 16-24.2C33 8.1 25.8 1 17 1z" fill="#6c5ce7" stroke="#ffffff" stroke-width="2.5"/>' +
+  '<path d="M17 1C8.2 1 1 8.1 1 16.8c0 11.4 16 24.2 16 24.2s16-12.8 16-24.2C33 8.1 25.8 1 17 1z" fill="#0b3d70" stroke="#ffffff" stroke-width="2.5"/>' +
   '<circle cx="17" cy="16.5" r="6" fill="#ffffff"/>' +
   '<circle cx="17" cy="16.5" r="3" fill="#10b981"/>' +
   '</svg>';

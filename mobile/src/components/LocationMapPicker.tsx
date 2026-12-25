@@ -305,7 +305,7 @@ const styles = StyleSheet.create({
     borderColor: colors.inputBorder,
     borderRadius: 12,
     paddingHorizontal: 12,
-    backgroundColor: '#faf9ff',
+    backgroundColor: '#f5f9fe',
   },
   searchInput: {
     flex: 1,

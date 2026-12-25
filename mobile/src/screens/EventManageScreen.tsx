@@ -642,7 +642,7 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     padding: 12,
     marginVertical: 5,
-    backgroundColor: '#fcfbff',
+    backgroundColor: '#f7fafe',
   },
   scanRow: {
     flexDirection: 'row',
