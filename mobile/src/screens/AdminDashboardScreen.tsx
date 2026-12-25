@@ -58,7 +58,7 @@ export function GateTableModal({
     if (visible && gate) {
       setCustomFields(customFieldNames([...gate.customFields, ...gate.fields]));
       setSelectedFields(gate.fields);
-      setNewCustom(TEST_PREFILL_ENABLED ? 'Department' : '');
+      setNewCustom('');
       setExitEnabled(Boolean(gate.exitEnabled));
     }
     // Polling replaces the gate object every five seconds. Keep edits until the modal closes.
@@ -138,6 +138,7 @@ export function GateTableModal({
           onChangeText={setNewCustom}
           placeholder="e.g. Company Name, Floor No., Blood Group"
           placeholderTextColor={colors.subtle}
+          autoComplete="off"
           returnKeyType="done"
           onSubmitEditing={addCustomField}
           style={styles.inlineInput}
