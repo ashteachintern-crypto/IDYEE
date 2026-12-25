@@ -130,7 +130,17 @@ export function GateTableModal({
   };
 
   return (
-    <ModalSheet visible={visible} title={`Add Table • ${gate.name}`} onClose={onClose}>
+    <ModalSheet
+      visible={visible}
+      title={`Add Table • ${gate.name}`}
+      onClose={onClose}
+      footer={(
+        <View style={styles.modalBtnRow}>
+          <Button title="Cancel" variant="secondary" onPress={onClose} style={{ flex: 1 }} />
+          <Button title="Save fields" onPress={handleSave} style={{ flex: 1 }} />
+        </View>
+      )}
+    >
       <Text style={[styles.fieldCaption, { marginTop: 4 }]}>Add Custom Field</Text>
       <View style={styles.inlineInputRow}>
         <TextInput
@@ -186,10 +196,6 @@ export function GateTableModal({
         <ToggleSwitch value={exitEnabled} onToggle={() => setExitEnabled((v) => !v)} />
       </View>
 
-      <View style={styles.modalBtnRow}>
-        <Button title="Cancel" variant="secondary" onPress={onClose} style={{ flex: 1 }} />
-        <Button title="Save fields" onPress={handleSave} style={{ flex: 1 }} />
-      </View>
     </ModalSheet>
   );
 }

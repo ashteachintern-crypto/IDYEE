@@ -321,22 +321,24 @@ interface ModalSheetProps {
   title: string;
   onClose: () => void;
   children: React.ReactNode;
+  footer?: React.ReactNode;
 }
 
-export function ModalSheet({ visible, title, onClose, children }: ModalSheetProps) {
+export function ModalSheet({ visible, title, onClose, children, footer }: ModalSheetProps) {
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <Pressable style={styles.modalBackdrop} onPress={onClose}>
-        <Pressable style={styles.modalCard} onPress={() => {}}>
+        <Pressable style={[styles.modalCard, footer ? styles.modalCardWithFooter : null]} onPress={() => {}}>
           <View style={styles.modalHead}>
             <Text style={styles.modalTitle}>{title}</Text>
             <Pressable onPress={onClose} style={styles.modalClose}>
               <Icon name="close" size={18} color={colors.navy} />
             </Pressable>
           </View>
-          <ScrollView style={{ maxHeight: 520 }} showsVerticalScrollIndicator={false}>
+          <ScrollView style={footer ? styles.modalBodyWithFooter : { maxHeight: 520 }} showsVerticalScrollIndicator={false}>
             {children}
           </ScrollView>
+          {footer ? <View style={styles.modalFooter}>{footer}</View> : null}
         </Pressable>
       </Pressable>
     </Modal>
@@ -573,6 +575,19 @@ const styles = StyleSheet.create({
     padding: 20,
     borderWidth: 1,
     borderColor: colors.line,
+  },
+  modalCardWithFooter: {
+    maxHeight: '92%',
+  },
+  modalBodyWithFooter: {
+    flexShrink: 1,
+    maxHeight: 520,
+  },
+  modalFooter: {
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+    marginTop: 12,
+    paddingTop: 4,
   },
   modalHead: {
     flexDirection: 'row',
