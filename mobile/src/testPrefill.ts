@@ -1,5 +1,15 @@
-// Keep test data out of the live application and its login forms.
+// Keep sample form data disabled; the live login screens use the credentials below.
 export const TEST_PREFILL_ENABLED = false;
+
+// These credentials go through the live API and require matching seeded accounts.
+export const LIVE_LOGIN_CREDENTIALS = {
+  adminId: 'IDY-DEMO01',
+  adminPassword: 'Demo@1234',
+  gateLoginId: 'gate1demo',
+  gatePassword: 'Gate@1234',
+  eventLoginId: 'eventubuntu',
+  eventPassword: 'Event@1234',
+};
 
 export const TEST_INDIVIDUAL = {
   name: 'Demo Visitor',

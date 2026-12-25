@@ -13,7 +13,7 @@ import { BrandLockup, Icon, type IconName } from '../components/Icon';
 import { Button, Card, Field, ModalSheet, NoticeBox, Pill } from '../components/UI';
 import { LocationMapPicker } from '../components/LocationMapPicker';
 import { PhoneOtpVerification } from '../components/PhoneOtpVerification';
-import { TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '../testPrefill';
+import { LIVE_LOGIN_CREDENTIALS, TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '../testPrefill';
 
 const FEATURES: Array<{ icon: IconName; title: string; subtitle: string }> = [
   { icon: 'scan', title: 'QR based entry & exit', subtitle: 'Fast, secure verification at every gate' },
@@ -317,8 +317,8 @@ export function AdminRegisterScreen() {
 
 export function AdminLoginScreen() {
   const { go, adminLogin, toast } = useApp();
-  const [userId, setUserId] = useState('');
-  const [password, setPassword] = useState('');
+  const [userId, setUserId] = useState(LIVE_LOGIN_CREDENTIALS.adminId);
+  const [password, setPassword] = useState(LIVE_LOGIN_CREDENTIALS.adminPassword);
   const [busy, setBusy] = useState(false);
 
   const handleLogin = async () => {
@@ -354,8 +354,8 @@ export function AdminLoginScreen() {
 
 export function SubAdminLoginScreen() {
   const { go, subAdminLogin, toast } = useApp();
-  const [loginId, setLoginId] = useState('');
-  const [password, setPassword] = useState('');
+  const [loginId, setLoginId] = useState(LIVE_LOGIN_CREDENTIALS.gateLoginId);
+  const [password, setPassword] = useState(LIVE_LOGIN_CREDENTIALS.gatePassword);
   const [busy, setBusy] = useState(false);
 
   const handleLogin = async () => {
@@ -390,8 +390,8 @@ export function SubAdminLoginScreen() {
 
 export function EventAdminLoginScreen() {
   const { go, eventAdminLogin, toast } = useApp();
-  const [loginId, setLoginId] = useState('');
-  const [password, setPassword] = useState('');
+  const [loginId, setLoginId] = useState(LIVE_LOGIN_CREDENTIALS.eventLoginId);
+  const [password, setPassword] = useState(LIVE_LOGIN_CREDENTIALS.eventPassword);
   const [busy, setBusy] = useState(false);
 
   const handleLogin = async () => {

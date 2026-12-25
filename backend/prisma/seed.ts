@@ -15,7 +15,7 @@ async function main() {
 
   const org = await prisma.organization.upsert({
     where: { userId: 'IDY-DEMO01' },
-    update: {},
+    update: { passwordHash },
     create: {
       userId: 'IDY-DEMO01',
       org: 'Sunshine Heights',
@@ -107,7 +107,7 @@ async function main() {
 
   await prisma.subAdmin.upsert({
     where: { loginId: 'gate1demo' },
-    update: {},
+    update: { passwordHash: guardPassHash },
     create: {
       organizationId: org.id,
       kind: SubAdminKind.GATE,
@@ -119,7 +119,7 @@ async function main() {
 
   await prisma.subAdmin.upsert({
     where: { loginId: 'eventubuntu' },
-    update: {},
+    update: { passwordHash: eventPassHash },
     create: {
       organizationId: org.id,
       kind: SubAdminKind.EVENT,
