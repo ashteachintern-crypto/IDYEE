@@ -36,7 +36,7 @@ interface AdminLayoutProps {
 export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutProps) {
   const { width } = useWindowDimensions();
   const isWide = width >= 880;
-  const { screen, go, admin, logout, mode } = useApp();
+  const { screen, go, admin, logout } = useApp();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const initial = (admin?.contact || 'A').slice(0, 1).toUpperCase();
@@ -68,9 +68,7 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
           <Icon name="shield" size={18} color={colors.purple} />
           <View style={{ flex: 1 }}>
             <Text style={styles.secureTitle}>Secure access</Text>
-            <Text style={styles.secureSub}>
-              {mode === 'live' ? 'PostgreSQL connected' : 'Offline demo workspace'}
-            </Text>
+            <Text style={styles.secureSub}>Live API mode</Text>
           </View>
         </View>
         <Button

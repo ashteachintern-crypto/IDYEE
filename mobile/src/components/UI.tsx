@@ -8,6 +8,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  type TextInputProps,
   View,
   type KeyboardTypeOptions,
   type StyleProp,
@@ -114,6 +115,7 @@ interface FieldProps {
   secureTextEntry?: boolean;
   keyboardType?: KeyboardTypeOptions;
   autoCapitalize?: 'none' | 'sentences' | 'words' | 'characters';
+  autoComplete?: TextInputProps['autoComplete'];
   webInputType?: 'date' | 'time';
   editable?: boolean;
   multiline?: boolean;
@@ -128,6 +130,7 @@ export function Field({
   secureTextEntry,
   keyboardType,
   autoCapitalize,
+  autoComplete,
   webInputType,
   editable = true,
   multiline = false,
@@ -144,6 +147,7 @@ export function Field({
         secureTextEntry={secureTextEntry}
         keyboardType={keyboardType ?? (webInputType && Platform.OS !== 'web' ? 'numbers-and-punctuation' : undefined)}
         autoCapitalize={autoCapitalize}
+        autoComplete={autoComplete}
         editable={editable}
         multiline={multiline}
         {...(Platform.OS === 'web' && webInputType ? ({ type: webInputType } as any) : {})}

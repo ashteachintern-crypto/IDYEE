@@ -48,7 +48,7 @@ export function GateTableModal({
   gate: Gate | null;
   onClose: () => void;
 }) {
-  const { mode, updateGateTable, toast } = useApp();
+  const { updateGateTable, toast } = useApp();
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
   const [customFields, setCustomFields] = useState<string[]>([]);
   const [newCustom, setNewCustom] = useState('');
@@ -131,11 +131,6 @@ export function GateTableModal({
 
   return (
     <ModalSheet visible={visible} title={`Add Table • ${gate.name}`} onClose={onClose}>
-      {mode === 'demo' ? (
-        <Text style={{ color: colors.muted, fontSize: 12, lineHeight: 18, marginBottom: 10 }}>
-          Demo Mode saves this form on this device only. To share columns with QR users and update the admin table across devices, switch both devices to the same Live API.
-        </Text>
-      ) : null}
       <Text style={[styles.fieldCaption, { marginTop: 4 }]}>Add Custom Field</Text>
       <View style={styles.inlineInputRow}>
         <TextInput
@@ -450,7 +445,6 @@ export function AdminDashboardScreen() {
   const { width } = useWindowDimensions();
   const isWide = width >= 960;
   const {
-    mode,
     admin,
     stats,
     gates,
@@ -663,9 +657,7 @@ export function AdminDashboardScreen() {
                 {qrType === 'app' ? 'IDYEE App QR (Deep Link)' : 'Browser Registration QR (Web URL)'}
               </Text>
               <Text style={styles.qrSub}>
-                {mode === 'demo'
-                  ? 'Demo entries stay on this device. Use Live API on both devices for visitor check-ins.'
-                  : 'Visitors scan this code and submit the form. Their details appear in Recent entries below.'}
+                Visitors scan this code and submit the form. Their details appear in Recent entries below.
               </Text>
               <View style={styles.actionRow}>
                 <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} />

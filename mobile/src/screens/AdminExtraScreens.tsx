@@ -16,7 +16,7 @@ import {
   SectionHeader,
 } from '../components/UI';
 import { LocationMapPicker } from '../components/LocationMapPicker';
-import { TEST_PREFILL_ENABLED, testPasswordForLoginId } from '../testPrefill';
+import { TEST_PREFILL_ENABLED } from '../testPrefill';
 import { EntriesTable } from '../components/EntriesTable';
 import { EntryMediaBadges } from '../components/CaptureModals';
 import { AdminLayout } from './AdminLayout';
@@ -127,7 +127,7 @@ export function SubAdminsScreen() {
   const openEditor = (item: SubAdminListItem) => {
     setEditing(item);
     setLoginId(item.loginId ?? item.suggestedLoginId);
-    setPassword(TEST_PREFILL_ENABLED ? testPasswordForLoginId(item.loginId ?? item.suggestedLoginId) : '');
+    setPassword('');
   };
 
   const handleSave = async () => {
