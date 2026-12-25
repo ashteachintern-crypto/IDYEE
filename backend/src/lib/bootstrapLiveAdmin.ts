@@ -2,8 +2,8 @@ import { randomInt } from 'node:crypto';
 import { hashSecret } from './auth';
 import { prisma } from './prisma';
 
-const LIVE_ADMIN_USER_ID = 'idyee@2026';
-const LIVE_ADMIN_PASSWORD = 'idyee@2026';
+const LIVE_ADMIN_USER_ID = 'IDY-DEMO01';
+const LIVE_ADMIN_PASSWORD = 'Demo@1234';
 
 export async function bootstrapLiveAdmin(): Promise<void> {
   const passwordHash = await hashSecret(LIVE_ADMIN_PASSWORD);

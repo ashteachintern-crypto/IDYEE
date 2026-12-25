@@ -3,8 +3,8 @@ export const TEST_PREFILL_ENABLED = false;
 
 // These credentials go through the live API and require matching seeded accounts.
 export const LIVE_LOGIN_CREDENTIALS = {
-  adminId: 'idyee@2026',
-  adminPassword: 'idyee@2026',
+  adminId: 'IDY-DEMO01',
+  adminPassword: 'Demo@1234',
   gateLoginId: 'gate1demo',
   gatePassword: 'Gate@1234',
   eventLoginId: 'eventubuntu',
