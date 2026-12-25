@@ -136,17 +136,7 @@ export function GateTableModal({
           Demo Mode saves this form on this device only. To share columns with QR users and update the admin table across devices, switch both devices to the same Live API.
         </Text>
       ) : null}
-      <Text style={styles.fieldCaption}>Fixed Table Columns (Always Included)</Text>
-      <View style={styles.chipWrap}>
-        {FIXED_TABLE_COLUMNS.map((col) => (
-          <View key={col} style={styles.fixedChip}>
-            <Icon name="check" size={12} color={colors.emeraldInk} />
-            <Text style={styles.fixedChipText}>{col}</Text>
-          </View>
-        ))}
-      </View>
-
-      <Text style={[styles.fieldCaption, { marginTop: 10 }]}>Add Custom Field</Text>
+      <Text style={[styles.fieldCaption, { marginTop: 4 }]}>Add Custom Field</Text>
       <View style={styles.inlineInputRow}>
         <TextInput
           value={newCustom}
