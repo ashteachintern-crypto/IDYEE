@@ -11,7 +11,6 @@ import {
   type DemoDatabase,
 } from '../api/demoStore';
 import { getStoredItem, removeStoredItem, setStoredItem } from '../storage';
-import { TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '../testPrefill';
 import { REQUIRED_EVENT_ID_CARD_FIELDS, timeNowLabel, todayIso } from '../theme';
 import type {
   AdminOrg,
@@ -31,7 +30,6 @@ import type {
 } from '../types';
 
 const TOKEN_KEY = 'idyee_jwt_token';
-const MODE_KEY = 'idyee_app_mode';
 const API_URL_KEY = 'idyee_api_url';
 
 function withRequiredEventCardFields(fields: string[] = []): string[] {
@@ -72,7 +70,6 @@ function matchesEntryFilter(entry: EntryRecord, filter: EntryFilter): boolean {
 interface AppContextValue {
   booting: boolean;
   mode: AppMode;
-  setMode: (m: AppMode) => Promise<void>;
   apiUrl: string;
   setApiUrl: (u: string) => Promise<void>;
   screen: AppScreen;
@@ -171,7 +168,7 @@ const AppContext = createContext<AppContextValue | null>(null);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [booting, setBooting] = useState(true);
-  const [mode, setModeState] = useState<AppMode>('demo');
+  const [mode] = useState<AppMode>('live');
   const [apiUrl, setApiUrlState] = useState(getDefaultApiUrl());
   const [screen, setScreen] = useState<AppScreen>('welcome');
   const [mobileTab, setMobileTab] = useState<MobileTab>('Home');
@@ -275,86 +272,36 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      const savedMode = (await getStoredItem(MODE_KEY)) as AppMode | null;
       const savedUrl = await getStoredItem(API_URL_KEY);
       const savedToken = await getStoredItem(TOKEN_KEY);
       const initialUrl = Platform.OS === 'web' ? window.location.href : await Linking.getInitialURL().catch(() => null);
       const target = initialUrl ? parseQrTarget(initialUrl) : null;
       const gateLink = target?.kind === 'gate' ? target : null;
-      const initialMode = gateLink?.mode
-        ?? (TEST_PREFILL_ENABLED ? 'live' : savedMode ?? (process.env.EXPO_PUBLIC_API_URL?.trim() ? 'live' : 'demo'));
-
       if (savedUrl) setApiUrlState(savedUrl);
-      setModeState(initialMode);
       if (savedToken) setToken(savedToken);
 
-      if (initialMode === 'demo') {
-        const db = await ensureDemo();
-        if (TEST_PREFILL_ENABLED) {
-          db.individual = { ...db.individual, ...TEST_INDIVIDUAL };
-          await saveDemoDb(db);
-        }
-        setIndividual(db.individual);
-        syncFromDemo(db);
-      }
-      if (gateLink && TEST_PREFILL_ENABLED && gateLink.mode === 'live') {
-        toast('This testing build is in Offline Demo Mode. Scan a demo gate QR.');
-      } else if (gateLink) {
+      if (gateLink) {
         setPendingGateId(gateLink.id);
         setScreen('individualLogin');
       }
       setBooting(false);
     })();
-  }, [ensureDemo, syncFromDemo, toast]);
+  }, []);
 
   useEffect(() => {
     if (Platform.OS === 'web') return;
     const subscription = Linking.addEventListener('url', ({ url }) => {
       const target = parseQrTarget(url);
       if (target?.kind !== 'gate') return;
-      if (TEST_PREFILL_ENABLED && mode === 'demo' && target.mode === 'live') {
-        toast('This testing build is in Offline Demo Mode. Scan a demo gate QR.');
-        return;
-      }
       if (role && role !== 'INDIVIDUAL') {
         toast('Open this gate as an individual to check in.');
         return;
       }
-      if (role && target.mode && target.mode !== mode) {
-        toast('This QR uses a different connection mode. Switch modes on the welcome screen.');
-        return;
-      }
-      if (target.mode) setModeState(target.mode);
       setPendingGateId(target.id);
       setScreen(role ? 'individualHome' : 'individualLogin');
     });
     return () => subscription.remove();
-  }, [mode, role, toast]);
-
-  const setMode = useCallback(
-    async (m: AppMode) => {
-      const nextMode = m;
-      setModeState(nextMode);
-      await setStoredItem(MODE_KEY, nextMode);
-      if (nextMode === 'demo') {
-        const db = await ensureDemo();
-        if (TEST_PREFILL_ENABLED) {
-          db.individual = { ...db.individual, ...TEST_INDIVIDUAL };
-          await saveDemoDb(db);
-        }
-        syncFromDemo(db);
-        setIndividual(db.individual);
-        toast('Switched to Offline Demo Mode');
-      } else {
-        setIndividual(null);
-        setGates([]);
-        setEntries([]);
-        setSelectedGateId(null);
-        toast(`Live API Mode (${apiUrl})`);
-      }
-    },
-    [apiUrl, ensureDemo, syncFromDemo, toast],
-  );
+  }, [role, toast]);
 
   const setApiUrl = useCallback(async (u: string) => {
     const clean = u.trim().replace(/\/+$/, '');
@@ -1345,7 +1292,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       value={{
         booting,
         mode,
-        setMode,
         apiUrl,
         setApiUrl,
         screen,

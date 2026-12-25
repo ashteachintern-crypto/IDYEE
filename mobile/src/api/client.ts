@@ -50,7 +50,7 @@ export async function apiRequest<T>(
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
   } catch {
-    throw new ApiError(0, `Cannot reach backend server at ${baseUrl}. Start the API or switch to Offline Demo Mode.`);
+    throw new ApiError(0, `Cannot reach the live API at ${baseUrl}. Check the API URL and try again.`);
   }
 
   const contentType = res.headers.get('content-type') ?? '';

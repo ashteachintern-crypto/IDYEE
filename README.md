@@ -54,7 +54,7 @@ npm install
 npm start
 ```
 - Press **`a`** for Android Emulator (`http://10.0.2.2:4000/api`), **`w`** for Web, or scan the QR in **Expo Go** on your phone (set `EXPO_PUBLIC_API_URL` in `mobile/.env` to `http://<YOUR_PC_IP>:4000/api`).
-- You can also tap the **DEMO MODE / LIVE API** pill on the Welcome screen to test every flow immediately offline without starting PostgreSQL!
+- The Welcome screen uses the live API. Tap the **LIVE API** indicator to edit the Express API base URL when needed.
 
 ## Seeded / Demo Accounts
 The demo seed fills the admin dashboards with three gates, visitor check-ins and exits, three events, pending/approved/rejected registrations, participant scans, notifications, and support tickets. Running the seed again updates the stable demo records without deleting other data.

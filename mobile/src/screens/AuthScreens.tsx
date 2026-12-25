@@ -13,7 +13,7 @@ import { BrandLockup, Icon, type IconName } from '../components/Icon';
 import { Button, Card, Field, ModalSheet, NoticeBox, Pill } from '../components/UI';
 import { LocationMapPicker } from '../components/LocationMapPicker';
 import { PhoneOtpVerification } from '../components/PhoneOtpVerification';
-import { TEST_DEMO_CREDENTIALS, TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '../testPrefill';
+import { TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '../testPrefill';
 
 const FEATURES: Array<{ icon: IconName; title: string; subtitle: string }> = [
   { icon: 'scan', title: 'QR based entry & exit', subtitle: 'Fast, secure verification at every gate' },
@@ -25,7 +25,7 @@ const FEATURES: Array<{ icon: IconName; title: string; subtitle: string }> = [
 export function WelcomeScreen() {
   const { width } = useWindowDimensions();
   const isWide = width >= 860;
-  const { go, mode, setMode, apiUrl, setApiUrl, toast, individual, individualLogin } = useApp();
+  const { go, apiUrl, setApiUrl, toast } = useApp();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [urlDraft, setUrlDraft] = useState(apiUrl);
 
@@ -34,8 +34,8 @@ export function WelcomeScreen() {
       <View style={styles.welcomeBrandRow}>
         <BrandLockup showTagline />
         <Pressable onPress={() => { setUrlDraft(apiUrl); setSettingsOpen(true); }} style={styles.modeChip}>
-          <View style={[styles.modeDot, { backgroundColor: mode === 'live' ? colors.emerald : colors.amber }]} />
-          <Text style={styles.modeChipText}>{mode === 'live' ? 'LIVE API' : 'DEMO MODE'}</Text>
+          <View style={[styles.modeDot, { backgroundColor: colors.emerald }]} />
+          <Text style={styles.modeChipText}>LIVE API</Text>
         </Pressable>
       </View>
 
@@ -103,21 +103,6 @@ export function WelcomeScreen() {
             <Icon name="arrow" size={18} color={colors.purple} />
           </Pressable>
 
-          {mode === 'demo' && individual ? (
-            <Pressable
-              onPress={async () => {
-                try {
-                  await individualLogin(individual.name, individual.mobile, individual.location);
-                } catch (e) {
-                  toast(e instanceof Error ? e.message : 'Unable to open saved demo account');
-                }
-              }}
-              style={styles.savedDemoLink}
-            >
-              <Text style={styles.savedDemoText}>Open saved demo account ({individual.name}) →</Text>
-            </Pressable>
-          ) : null}
-
           <View style={styles.welcomeFoot}>
             <Text style={styles.footText}>Secure • Simple • Smart</Text>
             <Text style={styles.footText}>IDYEE © 2026</Text>
@@ -125,29 +110,8 @@ export function WelcomeScreen() {
         </Card>
       </View>
 
-      <ModalSheet visible={settingsOpen} title="Backend Connection Mode" onClose={() => setSettingsOpen(false)}>
-        <NoticeBox text="Offline Demo Mode stores data locally on this device so you can test every flow without starting PostgreSQL. Switch to Live API to connect to your Node.js + Express + PostgreSQL server." />
-        <View style={styles.rowGap}>
-          <Button
-            title="Offline Demo"
-            variant={mode === 'demo' ? 'primary' : 'secondary'}
-            onPress={async () => {
-              await setMode('demo');
-              setSettingsOpen(false);
-            }}
-            style={{ flex: 1 }}
-          />
-          <Button
-            title="Live API"
-            variant={mode === 'live' ? 'primary' : 'secondary'}
-            onPress={async () => {
-              await setApiUrl(urlDraft);
-              await setMode('live');
-              setSettingsOpen(false);
-            }}
-            style={{ flex: 1 }}
-          />
-        </View>
+      <ModalSheet visible={settingsOpen} title="Live API Connection" onClose={() => setSettingsOpen(false)}>
+        <NoticeBox text="IDYEE uses the live API for sign-in and app data." />
         <Field
           label="Express API Base URL"
           value={urlDraft}
@@ -352,9 +316,9 @@ export function AdminRegisterScreen() {
 }
 
 export function AdminLoginScreen() {
-  const { go, adminLogin, toast, mode } = useApp();
-  const [userId, setUserId] = useState(mode === 'demo' || TEST_PREFILL_ENABLED ? TEST_DEMO_CREDENTIALS.adminId : '');
-  const [password, setPassword] = useState(mode === 'demo' || TEST_PREFILL_ENABLED ? TEST_DEMO_CREDENTIALS.adminPassword : '');
+  const { go, adminLogin, toast } = useApp();
+  const [userId, setUserId] = useState('');
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
 
   const handleLogin = async () => {
@@ -377,9 +341,8 @@ export function AdminLoginScreen() {
           <Text style={styles.authHeading}>Admin Login</Text>
           <Text style={styles.authSub}>Sign in with your Admin User ID</Text>
         </View>
-        {mode === 'demo' ? <NoticeBox text="Demo credentials prefilled: IDY-DEMO01 / Demo@1234" /> : null}
-        <Field label="Admin User ID" value={userId} onChangeText={setUserId} placeholder="e.g. IDY-ABC123" autoCapitalize="characters" />
-        <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry />
+        <Field label="Admin User ID" value={userId} onChangeText={setUserId} placeholder="Your Admin User ID" autoCapitalize="characters" autoComplete="off" />
+        <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry autoComplete="off" />
         <Button title="Login" icon="arrow" fullWidth loading={busy} onPress={handleLogin} style={{ marginTop: 10 }} />
         <Pressable onPress={() => go('recovery')} style={styles.savedDemoLink}>
           <Text style={styles.savedDemoText}>Forgot Password? Recover account</Text>
@@ -390,9 +353,9 @@ export function AdminLoginScreen() {
 }
 
 export function SubAdminLoginScreen() {
-  const { go, subAdminLogin, toast, mode } = useApp();
-  const [loginId, setLoginId] = useState(mode === 'demo' || TEST_PREFILL_ENABLED ? TEST_DEMO_CREDENTIALS.gateLoginId : '');
-  const [password, setPassword] = useState(mode === 'demo' || TEST_PREFILL_ENABLED ? TEST_DEMO_CREDENTIALS.gatePassword : '');
+  const { go, subAdminLogin, toast } = useApp();
+  const [loginId, setLoginId] = useState('');
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
 
   const handleLogin = async () => {
@@ -417,9 +380,8 @@ export function SubAdminLoginScreen() {
           <Text style={styles.authHeading}>Sub-Admin Login</Text>
           <Text style={styles.authSub}>Gate Watchman / Security Guard access</Text>
         </View>
-        {mode === 'demo' ? <NoticeBox text="Demo credentials prefilled: gate1demo / Gate@1234" /> : null}
-        <Field label="Login ID" value={loginId} onChangeText={setLoginId} placeholder="Login ID" autoCapitalize="none" />
-        <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry />
+        <Field label="Login ID" value={loginId} onChangeText={setLoginId} placeholder="Login ID" autoCapitalize="none" autoComplete="off" />
+        <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry autoComplete="off" />
         <Button title="Login" variant="green" icon="arrow" fullWidth loading={busy} onPress={handleLogin} style={{ marginTop: 10 }} />
       </Card>
     </ScrollView>
@@ -427,9 +389,9 @@ export function SubAdminLoginScreen() {
 }
 
 export function EventAdminLoginScreen() {
-  const { go, eventAdminLogin, toast, mode } = useApp();
-  const [loginId, setLoginId] = useState(mode === 'demo' || TEST_PREFILL_ENABLED ? TEST_DEMO_CREDENTIALS.eventLoginId : '');
-  const [password, setPassword] = useState(mode === 'demo' || TEST_PREFILL_ENABLED ? TEST_DEMO_CREDENTIALS.eventPassword : '');
+  const { go, eventAdminLogin, toast } = useApp();
+  const [loginId, setLoginId] = useState('');
+  const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
 
   const handleLogin = async () => {
@@ -454,9 +416,8 @@ export function EventAdminLoginScreen() {
           <Text style={styles.authHeading}>Event Admin Login</Text>
           <Text style={styles.authSub}>Manage your assigned fest or event</Text>
         </View>
-        {mode === 'demo' ? <NoticeBox text="Demo credentials prefilled: eventubuntu / Event@1234" /> : null}
-        <Field label="Event Admin Login ID" value={loginId} onChangeText={setLoginId} placeholder="Login ID" autoCapitalize="none" />
-        <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry />
+        <Field label="Event Admin Login ID" value={loginId} onChangeText={setLoginId} placeholder="Login ID" autoCapitalize="none" autoComplete="off" />
+        <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry autoComplete="off" />
         <Button title="Login" icon="arrow" fullWidth loading={busy} onPress={handleLogin} style={{ marginTop: 10 }} />
       </Card>
     </ScrollView>
@@ -465,7 +426,7 @@ export function EventAdminLoginScreen() {
 
 export function RecoveryScreen() {
   const { go, requestRecoveryOtp, resetPasswordWithOtp, toast, role } = useApp();
-  const [userId, setUserId] = useState(TEST_PREFILL_ENABLED ? TEST_DEMO_CREDENTIALS.adminId : '');
+  const [userId, setUserId] = useState('');
   const [step, setStep] = useState<'request' | 'verify'>('request');
   const [hint, setHint] = useState('');
   const [phoneOtp, setPhoneOtp] = useState('');
@@ -536,7 +497,7 @@ export function RecoveryScreen() {
 
         {step === 'request' ? (
           <>
-            <Field label="Admin User ID" value={userId} onChangeText={setUserId} placeholder="e.g. IDY-DEMO01" autoCapitalize="characters" />
+            <Field label="Admin User ID" value={userId} onChangeText={setUserId} placeholder="Your Admin User ID" autoCapitalize="characters" />
             <Button title="Send OTP" icon="arrow" fullWidth loading={busy} onPress={handleRequest} style={{ marginTop: 10 }} />
           </>
         ) : (
@@ -554,7 +515,7 @@ export function RecoveryScreen() {
 }
 
 export function IndividualLoginScreen() {
-  const { go, mode, pendingGateId, individual, individualLogin, sendPhoneOtp, verifyPhoneOtp, toast } = useApp();
+  const { go, pendingGateId, individual, individualLogin, sendPhoneOtp, verifyPhoneOtp, toast } = useApp();
   const [name, setName] = useState(individual?.name ?? (TEST_PREFILL_ENABLED ? TEST_INDIVIDUAL.name : ''));
   const [mobile, setMobile] = useState(individual?.mobile ?? (TEST_PREFILL_ENABLED ? TEST_INDIVIDUAL.mobile : ''));
   const [mobileVerified, setMobileVerified] = useState(TEST_PREFILL_ENABLED);
@@ -594,7 +555,6 @@ export function IndividualLoginScreen() {
             {pendingGateId ? 'Sign in to continue to the scanned gate form.' : 'Visitors, students, delivery, courier & parcel services'}
           </Text>
         </View>
-        {pendingGateId && mode === 'demo' ? <NoticeBox text="This is an offline demo QR. Your entry is only visible in this browser or app on this device." /> : null}
 
         <Field label="Full Name" value={name} onChangeText={setName} placeholder="Your full name" />
         <Field label="Mobile Number" value={mobile} onChangeText={setMobile} placeholder="10-digit mobile number" keyboardType="phone-pad" />
