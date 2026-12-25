@@ -141,6 +141,8 @@ export function GateTableModal({
         </View>
       )}
     >
+      <Text style={[styles.fieldCaption, { marginTop: 4 }]}>Optional Gate Features</Text>
+
       <View style={styles.toggleRow}>
         <View style={{ flex: 1, paddingRight: 10 }}>
           <Text style={styles.toggleLabel}>Exit</Text>
@@ -149,7 +151,17 @@ export function GateTableModal({
         <ToggleSwitch value={exitEnabled} onToggle={() => setExitEnabled((v) => !v)} />
       </View>
 
-      <Text style={[styles.fieldCaption, { marginTop: 4 }]}>Add Custom Field</Text>
+      {OPTIONAL_GATE_FIELDS.map((field) => (
+        <View key={field} style={styles.toggleRow}>
+          <View style={{ flex: 1, paddingRight: 10 }}>
+            <Text style={styles.toggleLabel}>{field}</Text>
+            <Text style={styles.toggleSub}>{DESCRIPTIONS[field]}</Text>
+          </View>
+          <ToggleSwitch value={selectedFields.includes(field)} onToggle={() => toggleField(field)} />
+        </View>
+      ))}
+
+      <Text style={[styles.fieldCaption, { marginTop: 12 }]}>Add Custom Field</Text>
       <View style={styles.inlineInputRow}>
         <TextInput
           value={newCustom}
@@ -163,18 +175,6 @@ export function GateTableModal({
         />
         <Button title="Add" small onPress={addCustomField} />
       </View>
-
-      <Text style={[styles.fieldCaption, { marginTop: 6 }]}>Optional Gate Features</Text>
-
-      {OPTIONAL_GATE_FIELDS.map((field) => (
-        <View key={field} style={styles.toggleRow}>
-          <View style={{ flex: 1, paddingRight: 10 }}>
-            <Text style={styles.toggleLabel}>{field}</Text>
-            <Text style={styles.toggleSub}>{DESCRIPTIONS[field]}</Text>
-          </View>
-          <ToggleSwitch value={selectedFields.includes(field)} onToggle={() => toggleField(field)} />
-        </View>
-      ))}
 
       {customFields.length ? (
         <>
