@@ -141,6 +141,14 @@ export function GateTableModal({
         </View>
       )}
     >
+      <View style={styles.toggleRow}>
+        <View style={{ flex: 1, paddingRight: 10 }}>
+          <Text style={styles.toggleLabel}>Exit</Text>
+          <Text style={styles.toggleSub}>Show Exit button on Individual screen when leaving</Text>
+        </View>
+        <ToggleSwitch value={exitEnabled} onToggle={() => setExitEnabled((v) => !v)} />
+      </View>
+
       <Text style={[styles.fieldCaption, { marginTop: 4 }]}>Add Custom Field</Text>
       <View style={styles.inlineInputRow}>
         <TextInput
@@ -187,14 +195,6 @@ export function GateTableModal({
           ))}
         </>
       ) : null}
-
-      <View style={styles.toggleRow}>
-        <View style={{ flex: 1, paddingRight: 10 }}>
-          <Text style={styles.toggleLabel}>Exit</Text>
-          <Text style={styles.toggleSub}>Show Exit button on Individual screen when leaving</Text>
-        </View>
-        <ToggleSwitch value={exitEnabled} onToggle={() => setExitEnabled((v) => !v)} />
-      </View>
 
     </ModalSheet>
   );
