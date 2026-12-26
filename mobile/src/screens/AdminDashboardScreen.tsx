@@ -8,7 +8,6 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
 import { customFieldNames, entryDetails } from '../gateCheckIn';
 import { colors, FIXED_TABLE_COLUMNS, OPTIONAL_GATE_FIELDS, REASON_TO_ENTER_OPTIONS, todayIso } from '../theme';
@@ -573,39 +572,11 @@ export function AdminDashboardScreen() {
     }
   };
 
-  const todayFormatted = new Date().toLocaleDateString('en-IN', {
-    weekday: 'long',
-    day: 'numeric',
-    month: 'long',
-    year: 'numeric',
-  });
-
   return (
     <AdminLayout
       title="Dashboard"
       subtitle="Your access overview at a glance"
     >
-      {/* Organization Overview Gradient Banner */}
-      <LinearGradient
-        colors={[colors.purpleDark, colors.purple, colors.purpleLight]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-        style={styles.banner}
-      >
-        <View style={{ flex: 1 }}>
-          <Text style={styles.bannerEyebrow}>ORGANIZATION OVERVIEW</Text>
-          <Text style={styles.bannerTitle}>Good day, {admin?.contact || 'Admin'} 👋</Text>
-          <Text style={styles.bannerSub}>Here's what's happening across your gates today.</Text>
-          <View style={styles.bannerDateRow}>
-            <Icon name="calendar" size={14} color="#cfe2f7" />
-            <Text style={styles.bannerDate}>{todayFormatted}</Text>
-          </View>
-        </View>
-        <View style={styles.bannerArt}>
-          <Icon name="building" size={44} color="rgba(255,255,255,0.75)" />
-        </View>
-      </LinearGradient>
-
       {/* Dashboard Stat Cards */}
       <View style={styles.statsGrid}>
         <StatCard
@@ -961,51 +932,6 @@ export function AdminDashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  banner: {
-    borderRadius: 22,
-    padding: 22,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  bannerEyebrow: {
-    color: '#d7d0ff',
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-  },
-  bannerTitle: {
-    color: colors.white,
-    fontSize: 22,
-    fontWeight: '800',
-    marginTop: 6,
-  },
-  bannerSub: {
-    color: '#e2ddff',
-    fontSize: 12.5,
-    marginTop: 3,
-  },
-  bannerDateRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    marginTop: 12,
-  },
-  bannerDate: {
-    color: '#e8e4ff',
-    fontSize: 11.5,
-    fontWeight: '600',
-  },
-  bannerArt: {
-    width: 78,
-    height: 78,
-    borderRadius: 99,
-    backgroundColor: 'rgba(255,255,255,0.16)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: 12,
-  },
   statsGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
