@@ -29,6 +29,7 @@ export async function apiRequest<T>(
     method?: string;
     token?: string | null;
     body?: unknown;
+    cache?: RequestCache;
   } = {},
 ): Promise<T> {
   const url = `${baseUrl.replace(/\/+$/, '')}${path}`;
@@ -48,6 +49,7 @@ export async function apiRequest<T>(
       method: options.method ?? 'GET',
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+      cache: options.cache ?? (options.method && options.method !== 'GET' ? undefined : 'no-store'),
     });
   } catch {
     throw new ApiError(0, `Cannot reach the live API at ${baseUrl}. Check the API URL and try again.`);

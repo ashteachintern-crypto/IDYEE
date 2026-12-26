@@ -60,9 +60,18 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
         toast(e instanceof Error ? e.message : 'Unable to load event'),
       );
     };
+    const refreshWhenVisible = () => {
+      if (document.visibilityState === 'visible') refresh();
+    };
     refresh();
     const refreshTimer = setInterval(refresh, 5000);
-    return () => clearInterval(refreshTimer);
+    if (typeof window !== 'undefined') window.addEventListener('focus', refresh);
+    if (typeof document !== 'undefined') document.addEventListener('visibilitychange', refreshWhenVisible);
+    return () => {
+      clearInterval(refreshTimer);
+      if (typeof window !== 'undefined') window.removeEventListener('focus', refresh);
+      if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', refreshWhenVisible);
+    };
   }, [selectedEventId, loadEventDetail, toast]);
 
   useEffect(() => {
@@ -81,7 +90,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   }, [eventManageEntryKey, isSubAdmin, selectedEventDetail, selectedEventId]);
 
   const ev = selectedEventDetail;
-  const pending = (ev?.requests ?? []).filter((r) => r.status === 'PENDING');
+  const pending = (ev?.requests ?? []).filter((r) => String(r.status).toUpperCase() === 'PENDING');
   const participants = ev?.participants ?? [];
   const scans = ev?.scans ?? [];
 
