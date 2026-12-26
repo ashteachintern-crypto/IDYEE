@@ -823,12 +823,44 @@ export function AdminDashboardScreen() {
       <ModalSheet visible={createEventOpen} title="Create Event" onClose={() => setCreateEventOpen(false)}>
         <Field label="Event Name" value={evName} onChangeText={setEvName} placeholder="e.g. Ubuntu Fest" />
         <View style={styles.twoInputRow}>
-          <Field label="Start Date" value={evStartDate} onChangeText={setEvStartDate} placeholder="YYYY-MM-DD" style={{ flex: 1 }} />
-          <Field label="End Date" value={evEndDate} onChangeText={setEvEndDate} placeholder="YYYY-MM-DD" style={{ flex: 1 }} />
+          <Field
+            label="Start Date"
+            value={evStartDate}
+            onChangeText={setEvStartDate}
+            placeholder="YYYY-MM-DD"
+            webInputType="date"
+            autoCapitalize="none"
+            style={{ flex: 1 }}
+          />
+          <Field
+            label="End Date"
+            value={evEndDate}
+            onChangeText={setEvEndDate}
+            placeholder="YYYY-MM-DD"
+            webInputType="date"
+            autoCapitalize="none"
+            style={{ flex: 1 }}
+          />
         </View>
         <View style={styles.twoInputRow}>
-          <Field label="Start Time" value={evStartTime} onChangeText={setEvStartTime} placeholder="09:00" style={{ flex: 1 }} />
-          <Field label="End Time" value={evEndTime} onChangeText={setEvEndTime} placeholder="18:00" style={{ flex: 1 }} />
+          <Field
+            label="Start Time"
+            value={evStartTime}
+            onChangeText={setEvStartTime}
+            placeholder="09:00"
+            webInputType="time"
+            autoCapitalize="none"
+            style={{ flex: 1 }}
+          />
+          <Field
+            label="End Time"
+            value={evEndTime}
+            onChangeText={setEvEndTime}
+            placeholder="18:00"
+            webInputType="time"
+            autoCapitalize="none"
+            style={{ flex: 1 }}
+          />
         </View>
         <Button title="Create Event" fullWidth onPress={handleCreateEvent} style={{ marginTop: 10 }} />
       </ModalSheet>
