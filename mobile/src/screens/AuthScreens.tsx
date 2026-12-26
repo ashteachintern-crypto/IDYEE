@@ -151,7 +151,7 @@ export function AdminChoicesScreen() {
         </View>
 
         <View style={[styles.choiceGrid, isWide ? { flexDirection: 'row' } : null]}>
-          <View style={styles.choiceCard}>
+          <View style={[styles.choiceCard, !isWide ? styles.choiceCardMobile : null]}>
             <View style={[styles.roleIcon, { backgroundColor: colors.lavender }]}>
               <Icon name="building" size={23} color={colors.purple} />
             </View>
@@ -171,11 +171,11 @@ export function AdminChoicesScreen() {
               small
               fullWidth
               onPress={() => go('adminLogin')}
-              style={[{ marginTop: 8 }, !isWide ? { height: 28, paddingVertical: 4, marginBottom: 12 } : null]}
+              style={[{ marginTop: 8 }, !isWide ? { minHeight: 38, marginBottom: 6 } : null]}
             />
           </View>
 
-          <View style={styles.choiceCard}>
+          <View style={[styles.choiceCard, !isWide ? styles.choiceCardMobile : null]}>
             <View style={[styles.roleIcon, { backgroundColor: colors.emeraldSoft }]}>
               <Icon name="shield" size={23} color={colors.emeraldInk} />
             </View>
@@ -184,7 +184,7 @@ export function AdminChoicesScreen() {
             <Button title="Security login" variant="green" icon="arrow" fullWidth onPress={() => go('subAdminLogin')} />
           </View>
 
-          <View style={styles.choiceCard}>
+          <View style={[styles.choiceCard, !isWide ? styles.choiceCardMobile : null]}>
             <View style={[styles.roleIcon, { backgroundColor: colors.amberSoft }]}>
               <Icon name="calendar" size={23} color={colors.amberInk} />
             </View>
@@ -816,6 +816,10 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     padding: 20,
     gap: 10,
+  },
+  choiceCardMobile: {
+    flex: 0,
+    paddingBottom: 24,
   },
   choiceTitle: {
     fontSize: 18,
