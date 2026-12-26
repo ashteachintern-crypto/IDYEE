@@ -15,6 +15,11 @@ import {
 import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
 import { TEST_PREFILL_ENABLED } from '../testPrefill';
 
+function isValidIsoDate(value: string): boolean {
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 function withRequiredEventCardFields(fields: string[] = []) {
   const required = new Set(REQUIRED_EVENT_ID_CARD_FIELDS.map((field) => field.toLowerCase()));
   const custom = fields.filter((field) => field.trim() && !required.has(field.trim().toLowerCase()));
@@ -29,6 +34,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
     selectedEventDetail,
     loadEventDetail,
     saveEventFields,
+    updateEventSchedule,
     deleteEvent,
     decideEventRequest,
     getEventQrPayload,
@@ -45,6 +51,12 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [filteredResultsOpen, setFilteredResultsOpen] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [schedStartDate, setSchedStartDate] = useState('');
+  const [schedEndDate, setSchedEndDate] = useState('');
+  const [schedStartTime, setSchedStartTime] = useState('');
+  const [schedEndTime, setSchedEndTime] = useState('');
+  const [schedBusy, setSchedBusy] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const autoOpenedForId = useRef<string | null>(null);
@@ -127,6 +139,54 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
     }
   };
 
+  const handleOpenSchedule = () => {
+    if (!ev) return;
+    setSchedStartDate(ev.startDate);
+    setSchedEndDate(ev.endDate);
+    setSchedStartTime(ev.startTime);
+    setSchedEndTime(ev.endTime);
+    setScheduleOpen(true);
+  };
+
+  const handleSaveSchedule = async () => {
+    if (!ev) return;
+    const sd = schedStartDate.trim();
+    const ed = schedEndDate.trim();
+    const st = schedStartTime.trim();
+    const et = schedEndTime.trim();
+    if (!sd || !ed || !st || !et) {
+      toast('Complete all date and time fields');
+      return;
+    }
+    if (!isValidIsoDate(sd) || !isValidIsoDate(ed)) {
+      toast('Use YYYY-MM-DD format for dates');
+      return;
+    }
+    if (ed < sd) {
+      toast('End date cannot be before start date');
+      return;
+    }
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(st) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(et)) {
+      toast('Use HH:MM format for times');
+      return;
+    }
+    setSchedBusy(true);
+    try {
+      await updateEventSchedule(ev.id, {
+        startDate: sd,
+        endDate: ed,
+        startTime: st,
+        endTime: et,
+      });
+      setScheduleOpen(false);
+      toast('Event schedule updated');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Unable to update schedule');
+    } finally {
+      setSchedBusy(false);
+    }
+  };
+
   const shareEventQr = async () => {
     if (!ev) return;
     const payload = getEventQrPayload(ev.eventCode, qrType);
@@ -191,6 +251,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                 <SectionHeader
                   eyebrow="SCHEDULE"
                   title="Event Details"
+                  right={<Button title="Edit Time" icon="clock" variant="secondary" small onPress={handleOpenSchedule} />}
                 />
                 <Text style={styles.line}>
                   Start: <Text style={styles.bold}>{ev.startDate} • {ev.startTime}</Text>
@@ -350,6 +411,54 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
           </>
         )}
       </ScrollView>
+
+      {/* Edit Event Date & Time Modal */}
+      <ModalSheet visible={scheduleOpen} title="Edit Event Date & Time" onClose={() => setScheduleOpen(false)}>
+        <View style={styles.inlineRow}>
+          <Field
+            label="Start Date"
+            value={schedStartDate}
+            onChangeText={setSchedStartDate}
+            placeholder="YYYY-MM-DD"
+            webInputType="date"
+            autoCapitalize="none"
+            style={{ flex: 1 }}
+          />
+          <Field
+            label="End Date"
+            value={schedEndDate}
+            onChangeText={setSchedEndDate}
+            placeholder="YYYY-MM-DD"
+            webInputType="date"
+            autoCapitalize="none"
+            style={{ flex: 1 }}
+          />
+        </View>
+        <View style={styles.inlineRow}>
+          <Field
+            label="Start Time"
+            value={schedStartTime}
+            onChangeText={setSchedStartTime}
+            placeholder="09:00"
+            webInputType="time"
+            autoCapitalize="none"
+            style={{ flex: 1 }}
+          />
+          <Field
+            label="End Time"
+            value={schedEndTime}
+            onChangeText={setSchedEndTime}
+            placeholder="18:00"
+            webInputType="time"
+            autoCapitalize="none"
+            style={{ flex: 1 }}
+          />
+        </View>
+        <View style={styles.actions}>
+          <Button title="Cancel" variant="secondary" onPress={() => setScheduleOpen(false)} style={{ flex: 1 }} />
+          <Button title="Save Schedule" loading={schedBusy} onPress={() => void handleSaveSchedule()} style={{ flex: 1 }} />
+        </View>
+      </ModalSheet>
 
       {/* Edit Event ID Card Modal */}
       <ModalSheet visible={fieldsOpen} title="Create / Edit Event ID Card" onClose={() => setFieldsOpen(false)}>
