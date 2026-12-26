@@ -60,6 +60,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const [schedBusy, setSchedBusy] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
+  const [pendingDecisionId, setPendingDecisionId] = useState<string | null>(null);
   const lastHandledManageEntry = useRef(0);
   const eventQrRef = useQrDownloadRef();
 
@@ -138,6 +139,19 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
       toast('Event ID card fields saved');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Unable to save fields');
+    }
+  };
+
+  const handleDecideRequest = async (requestId: string, approve: boolean) => {
+    if (!ev || pendingDecisionId) return;
+    setPendingDecisionId(requestId);
+    try {
+      await decideEventRequest(ev.id, requestId, approve);
+      toast(approve ? 'Participant approved' : 'Request rejected');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Unable to update request');
+    } finally {
+      setPendingDecisionId(null);
     }
   };
 
@@ -311,7 +325,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                 {pending.length ? (
                   pending.map((r) => (
                     <View key={r.id} style={styles.activityItem}>
-                      <Text style={styles.bold}>{r.data?.['Full Name'] || 'Participant'}</Text>
+                      <Text style={styles.bold}>{r.data?.['Full Name'] || r.data?.Name || 'Participant'}</Text>
                       <Text style={styles.sub}>
                         {Object.entries(r.data || {})
                           .map(([k, v]) => `${k}: ${v}`)
@@ -319,24 +333,22 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                       </Text>
                       <View style={styles.actions}>
                         <Button
-                          title="Accept"
+                          title="Approve"
                           variant="green"
                           small
                           icon="check"
-                          onPress={async () => {
-                            await decideEventRequest(ev.id, r.id, true);
-                            toast('Participant approved');
-                          }}
+                          loading={pendingDecisionId === r.id}
+                          disabled={pendingDecisionId !== null && pendingDecisionId !== r.id}
+                          onPress={() => void handleDecideRequest(r.id, true)}
                         />
                         <Button
                           title="Reject"
                           variant="danger"
                           small
                           icon="close"
-                          onPress={async () => {
-                            await decideEventRequest(ev.id, r.id, false);
-                            toast('Request rejected');
-                          }}
+                          loading={pendingDecisionId === r.id}
+                          disabled={pendingDecisionId !== null && pendingDecisionId !== r.id}
+                          onPress={() => void handleDecideRequest(r.id, false)}
                         />
                       </View>
                     </View>
@@ -377,7 +389,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                 {participants.length ? (
                   participants.map((p) => (
                     <View key={p.id} style={styles.activityItem}>
-                      <Text style={styles.bold}>{p.data?.['Full Name'] || 'Participant'}</Text>
+                      <Text style={styles.bold}>{p.data?.['Full Name'] || p.data?.Name || 'Participant'}</Text>
                       <Text style={styles.sub}>
                         {Object.entries(p.data || {})
                           .map(([k, v]) => `${k}: ${v}`)
@@ -397,15 +409,28 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                 title={`Event Entry Scans (${scans.length})`}
               />
               {scans.length ? (
-                scans.map((s) => (
-                  <View key={s.id} style={styles.scanRow}>
-                    <Icon name="check" size={16} color={colors.emeraldInk} />
-                    <Text style={[styles.bold, { flex: 1 }]}>{s.name}</Text>
-                    <Text style={styles.sub}>
-                      {s.scanDate} • {s.scanTime}
-                    </Text>
-                  </View>
-                ))
+                scans.map((s) => {
+                  const participant = participants.find((p) => p.mobile === s.mobile);
+                  const participantData = participant?.data ?? {};
+                  return (
+                    <View key={s.id} style={styles.activityItem}>
+                      <View style={styles.scanRow}>
+                        <Icon name="check" size={16} color={colors.emeraldInk} />
+                        <Text style={[styles.bold, { flex: 1 }]}>
+                          {participantData['Full Name'] || participantData.Name || s.name || 'Participant'}
+                        </Text>
+                        <Text style={styles.sub}>{s.scanDate} · {s.scanTime}</Text>
+                      </View>
+                      {Object.entries(participantData).length ? (
+                        <Text style={styles.sub}>
+                          {Object.entries(participantData)
+                            .map(([k, v]) => `${k}: ${v}`)
+                            .join(' · ')}
+                        </Text>
+                      ) : null}
+                    </View>
+                  );
+                })
               ) : (
                 <EmptyState text="Verified event QR scans will appear here." />
               )}
