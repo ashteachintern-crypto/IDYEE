@@ -171,7 +171,7 @@ export function AdminChoicesScreen() {
               small
               fullWidth
               onPress={() => go('adminLogin')}
-              style={[{ marginTop: 8 }, !isWide ? { height: 28, paddingVertical: 4 } : null]}
+              style={[{ marginTop: 8 }, !isWide ? { height: 28, paddingVertical: 4, marginBottom: 12 } : null]}
             />
           </View>
 
