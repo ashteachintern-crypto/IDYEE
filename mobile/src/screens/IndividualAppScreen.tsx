@@ -457,7 +457,6 @@ export function IndividualAppScreen() {
                             {e.entryDate} · {e.entryTime}
                           </Text>
                         </View>
-                        <Pill label={e.exitTime ? 'Exited' : 'Inside'} tone={e.exitTime ? 'gray' : 'green'} />
                       </View>
                       {canExit ? (
                         <Button
@@ -519,7 +518,6 @@ export function IndividualAppScreen() {
                         ) : null}
                       </View>
                       <View style={{ alignItems: 'flex-end', gap: 5 }}>
-                        <Pill label={e.exitTime ? 'Exited' : 'Inside'} tone={e.exitTime ? 'gray' : 'green'} />
                         {canExit ? (
                           <Button
                             title="Exit"
