@@ -801,6 +801,7 @@ export function AdminDashboardScreen() {
 
         <EntriesTable
           entries={gateEntries.slice(0, 10)}
+          maxVisibleRows={5}
           extraColumns={activeGate?.fields ?? []}
           showExit={Boolean(activeGate?.exitEnabled)}
           onView={setViewEntry}

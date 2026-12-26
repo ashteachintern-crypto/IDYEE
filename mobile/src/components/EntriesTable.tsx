@@ -8,6 +8,7 @@ import { Button, EmptyState, Pill } from './UI';
 
 interface EntriesTableProps {
   entries: EntryRecord[];
+  maxVisibleRows?: number;
   extraColumns?: string[];
   showExit?: boolean;
   onView: (entry: EntryRecord) => void;
@@ -16,6 +17,7 @@ interface EntriesTableProps {
 
 export function EntriesTable({
   entries,
+  maxVisibleRows,
   extraColumns = [],
   showExit = true,
   onView,
@@ -51,6 +53,12 @@ export function EntriesTable({
           <Text style={[styles.th, styles.colAction]}>Action</Text>
         </View>
 
+        <ScrollView
+          nestedScrollEnabled
+          scrollEnabled={Boolean(maxVisibleRows && entries.length > maxVisibleRows)}
+          style={[styles.rowsViewport, maxVisibleRows ? { maxHeight: maxVisibleRows * 49 } : null]}
+          showsVerticalScrollIndicator={Boolean(maxVisibleRows && entries.length > maxVisibleRows)}
+        >
         {entries.length ? (
           entries.map((entry, idx) => (
             <View
@@ -150,6 +158,7 @@ export function EntriesTable({
             <EmptyState text={emptyText} />
           </View>
         )}
+        </ScrollView>
       </View>
     </ScrollView>
   );
@@ -166,6 +175,9 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     overflow: 'hidden',
     backgroundColor: colors.surface,
+  },
+  rowsViewport: {
+    flexGrow: 0,
   },
   headerRow: {
     flexDirection: 'row',
