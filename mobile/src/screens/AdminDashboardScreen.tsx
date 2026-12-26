@@ -606,30 +606,14 @@ export function AdminDashboardScreen() {
         </View>
       </LinearGradient>
 
-      {/* 4 Stat Cards */}
+      {/* Dashboard Stat Cards */}
       <View style={styles.statsGrid}>
-        <StatCard
-          icon="users"
-          tone="purple"
-          label="Total Entries"
-          value={stats.totalEntries}
-          hint="All recorded visits"
-          style={isWide ? styles.statItem4 : styles.statItem2}
-        />
         <StatCard
           icon="activity"
           tone="teal"
           label="Today's Entries"
           value={stats.todayEntries}
           hint="Entries recorded today"
-          style={isWide ? styles.statItem4 : styles.statItem2}
-        />
-        <StatCard
-          icon="door"
-          tone="amber"
-          label="Active Visits"
-          value={stats.activeVisits}
-          hint="Currently inside"
           style={isWide ? styles.statItem4 : styles.statItem2}
         />
         <StatCard
