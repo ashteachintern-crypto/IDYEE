@@ -156,7 +156,8 @@ interface AppContextValue {
   deleteAccount: () => Promise<void>;
   sendNotification: (title: string, body: string) => Promise<void>;
   exportReportCsv: (from: string, to: string, gateId: string) => Promise<string>;
-  updateIndividualProfile: (name: string, mobile: string, location: string) => Promise<void>;
+  updateIndividualProfile: (name: string, mobile: string, location: string, reasonToEnter: string, roomNumber: string) => Promise<void>;
+  saveIndividualEntryDefaults: (reasonToEnter: string, roomNumber: string) => Promise<void>;
   scanGateQr: (gate: Gate, details: Record<string, string>) => Promise<GateScanResult>;
   confirmIndividualExit: (entryId: string) => Promise<void>;
   lookupEventByCode: (eventCode: string) => Promise<EventItem>;
@@ -582,7 +583,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     async (name: string, mobile: string, location: string) => {
       if (mode === 'demo') {
         const db = await ensureDemo();
-        db.individual = { id: 'ind_demo', name: name.trim(), mobile: mobile.trim(), location: location.trim(), isVerified: true };
+        db.individual = {
+          ...db.individual,
+          id: 'ind_demo',
+          name: name.trim(),
+          mobile: mobile.trim(),
+          location: location.trim(),
+          isVerified: true,
+        };
         await saveDemoDb(db);
         setIndividual({ ...db.individual });
         setRole('INDIVIDUAL');
@@ -1122,10 +1130,17 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [apiUrl, ensureDemo, mode, token]);
 
   const updateIndividualProfile = useCallback(
-    async (name: string, mobile: string, location: string) => {
+    async (name: string, mobile: string, location: string, reasonToEnter: string, roomNumber: string) => {
       if (mode === 'demo') {
         const db = await ensureDemo();
-        db.individual = { ...db.individual, name: name.trim(), mobile: mobile.trim(), location: location.trim() };
+        db.individual = {
+          ...db.individual,
+          name: name.trim(),
+          mobile: mobile.trim(),
+          location: location.trim(),
+          reasonToEnter: reasonToEnter.trim(),
+          roomNumber: roomNumber.trim(),
+        };
         await saveDemoDb(db);
         setIndividual({ ...db.individual });
         return;
@@ -1133,7 +1148,30 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const data = await apiRequest<{ user: IndividualUser }>(apiUrl, '/individual/profile', {
         method: 'PUT',
         token,
-        body: { name, mobile, location },
+        body: { name, mobile, location, reasonToEnter, roomNumber },
+      });
+      setIndividual(data.user);
+    },
+    [apiUrl, ensureDemo, mode, token],
+  );
+
+  const saveIndividualEntryDefaults = useCallback(
+    async (reasonToEnter: string, roomNumber: string) => {
+      if (mode === 'demo') {
+        const db = await ensureDemo();
+        db.individual = {
+          ...db.individual,
+          reasonToEnter: reasonToEnter.trim(),
+          roomNumber: roomNumber.trim(),
+        };
+        await saveDemoDb(db);
+        setIndividual({ ...db.individual });
+        return;
+      }
+      const data = await apiRequest<{ user: IndividualUser }>(apiUrl, '/individual/profile', {
+        method: 'PUT',
+        token,
+        body: { reasonToEnter, roomNumber },
       });
       setIndividual(data.user);
     },
@@ -1365,6 +1403,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         sendNotification,
         exportReportCsv,
         updateIndividualProfile,
+        saveIndividualEntryDefaults,
         scanGateQr,
         confirmIndividualExit,
         lookupEventByCode,

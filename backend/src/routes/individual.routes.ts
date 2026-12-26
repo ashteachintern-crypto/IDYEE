@@ -10,9 +10,13 @@ export const individualRouter = Router();
 individualRouter.use(requireAuth, requireRole('INDIVIDUAL'));
 
 const updateProfileSchema = z.object({
-  name: z.string().trim().min(2, 'Name is required'),
-  mobile: z.string().trim().min(6, 'Mobile number is required'),
-  location: z.string().trim().optional().default(''),
+  name: z.string().trim().min(2, 'Name is required').optional(),
+  mobile: z.string().trim().min(6, 'Mobile number is required').optional(),
+  location: z.string().trim().optional(),
+  reasonToEnter: z.string().trim().optional(),
+  roomNumber: z.string().trim().optional(),
+}).refine((data) => Object.values(data).some((value) => value !== undefined), {
+  message: 'Provide at least one profile field to update',
 });
 
 const scanGateSchema = z.object({
@@ -40,7 +44,13 @@ individualRouter.put('/profile', async (req, res) => {
   const data = updateProfileSchema.parse(req.body);
   const user = await prisma.individualUser.update({
     where: { id: req.auth!.sub },
-    data: { name: data.name, mobile: data.mobile, location: data.location },
+    data: {
+      ...(data.name !== undefined ? { name: data.name } : {}),
+      ...(data.mobile !== undefined ? { mobile: data.mobile } : {}),
+      ...(data.location !== undefined ? { location: data.location } : {}),
+      ...(data.reasonToEnter !== undefined ? { reasonToEnter: data.reasonToEnter } : {}),
+      ...(data.roomNumber !== undefined ? { roomNumber: data.roomNumber } : {}),
+    },
   });
   res.json({ user });
 });

@@ -51,6 +51,7 @@ export function IndividualAppScreen() {
     sendEventRequest,
     scanEventQr,
     updateIndividualProfile,
+    saveIndividualEntryDefaults,
     deleteAccount,
     submitSupportIssue,
     logout,
@@ -159,6 +160,8 @@ export function IndividualAppScreen() {
   const [editName, setEditName] = useState('');
   const [editMobile, setEditMobile] = useState('');
   const [editLocation, setEditLocation] = useState('');
+  const [editReasonToEnter, setEditReasonToEnter] = useState('');
+  const [editRoomNumber, setEditRoomNumber] = useState('');
   const [deleteAcctOpen, setDeleteAcctOpen] = useState(false);
   const [deleteAcctBusy, setDeleteAcctBusy] = useState(false);
 
@@ -269,8 +272,8 @@ export function IndividualAppScreen() {
       setCheckInNotice('');
       setCheckInGate(gate);
       setCheckInLocation(individual?.location ?? (TEST_PREFILL_ENABLED ? TEST_ENTRY.location : ''));
-      setCheckInReason(TEST_PREFILL_ENABLED ? TEST_ENTRY.reason : '');
-      setCheckInRoom(TEST_PREFILL_ENABLED ? TEST_ENTRY.room : '');
+      setCheckInReason(individual?.reasonToEnter ?? (TEST_PREFILL_ENABLED ? TEST_ENTRY.reason : ''));
+      setCheckInRoom(individual?.roomNumber ?? (TEST_PREFILL_ENABLED ? TEST_ENTRY.room : ''));
       const testExtras: Record<string, string> = { 'Vehicle Number': TEST_ENTRY.vehicleNumber };
       if (TEST_PREFILL_ENABLED) {
         customFieldNames(gate.fields).forEach((field) => {
@@ -283,7 +286,7 @@ export function IndividualAppScreen() {
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Scan failed');
     }
-  }, [individual?.location, loadGateCheckIn, toast]);
+  }, [individual?.location, individual?.reasonToEnter, individual?.roomNumber, loadGateCheckIn, toast]);
 
   useEffect(() => {
     if (!pendingGateId) return;
@@ -305,11 +308,21 @@ export function IndividualAppScreen() {
         setCheckInNotice('The gate fields changed. Review the updated form and submit again.');
         return;
       }
+      let defaultsSaved = true;
+      if (res.action === 'ENTRY_RECORDED') {
+        try {
+          await saveIndividualEntryDefaults(checkInReason, checkInRoom);
+        } catch {
+          defaultsSaved = false;
+        }
+      }
       setCheckInGate(null);
       if (res.action === 'EXIT_CONFIRMATION_REQUIRED') {
         setExitConfirm({ entry: res.entry, gateName: res.gate.name });
       } else {
-        toast(`Entry recorded at ${res.gate.name}`);
+        toast(defaultsSaved
+          ? `Entry recorded at ${res.gate.name}`
+          : 'Entry recorded, but Room Number and Reason were not saved to your profile');
         setMobileTab('Home');
         await loadActivity(activityScope);
       }
@@ -544,6 +557,12 @@ export function IndividualAppScreen() {
                 <Text style={styles.detailRow}>Name: <Text style={styles.bold}>{individual?.name}</Text></Text>
                 <Text style={styles.detailRow}>Mobile: <Text style={styles.bold}>{individual?.mobile}</Text></Text>
                 <Text style={styles.detailRow}>Location: <Text style={styles.bold}>{individual?.location || '—'}</Text></Text>
+                <Text style={styles.detailRow}>
+                  Reason to Enter: <Text style={styles.bold}>{individual?.reasonToEnter || '—'}</Text>
+                </Text>
+                <Text style={styles.detailRow}>
+                  Room Number / House Number: <Text style={styles.bold}>{individual?.roomNumber || '—'}</Text>
+                </Text>
                 <Button
                   title="Edit profile"
                   variant="green"
@@ -552,6 +571,8 @@ export function IndividualAppScreen() {
                     setEditName(individual?.name ?? '');
                     setEditMobile(individual?.mobile ?? '');
                     setEditLocation(individual?.location ?? '');
+                    setEditReasonToEnter(individual?.reasonToEnter ?? '');
+                    setEditRoomNumber(individual?.roomNumber ?? '');
                     setEditProfileOpen(true);
                   }}
                   style={{ marginTop: 14 }}
@@ -1055,12 +1076,27 @@ export function IndividualAppScreen() {
         <Field label="Name" value={editName} onChangeText={setEditName} />
         <Field label="Mobile Number" value={editMobile} onChangeText={setEditMobile} keyboardType="phone-pad" />
         <Field label="Location" value={editLocation} onChangeText={setEditLocation} />
+        <SelectField
+          label="Default Reason to Enter"
+          value={editReasonToEnter}
+          onChange={setEditReasonToEnter}
+          options={REASON_TO_ENTER_OPTIONS}
+          placeholder="Select a reason"
+          allowCustom
+          customPlaceholder="Type a custom reason"
+        />
+        <Field
+          label="Room Number / House Number"
+          value={editRoomNumber}
+          onChangeText={setEditRoomNumber}
+          placeholder="e.g. A-204"
+        />
         <NoticeBox text="Changing mobile requires OTP verification in production." />
         <Button
           title="Save Changes"
           fullWidth
           onPress={async () => {
-            await updateIndividualProfile(editName, editMobile, editLocation);
+            await updateIndividualProfile(editName, editMobile, editLocation, editReasonToEnter, editRoomNumber);
             setEditProfileOpen(false);
             toast('Profile updated');
           }}

@@ -87,6 +87,8 @@ export function createSeedDemoDb(): DemoDatabase {
       name: 'Rahul Sharma',
       mobile: '9876543210',
       location: 'Goregaon East',
+      reasonToEnter: 'Delivery',
+      roomNumber: 'A-204',
       isVerified: true,
     },
     events: [

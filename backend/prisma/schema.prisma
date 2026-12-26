@@ -84,6 +84,8 @@ model IndividualUser {
   name       String
   mobile     String   @unique
   location   String   @default("")
+  reasonToEnter String @default("")
+  roomNumber String   @default("")
   isVerified Boolean  @default(true)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt

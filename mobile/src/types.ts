@@ -69,6 +69,8 @@ export interface IndividualUser {
   name: string;
   mobile: string;
   location: string;
+  reasonToEnter?: string;
+  roomNumber?: string;
   isVerified?: boolean;
 }
 
