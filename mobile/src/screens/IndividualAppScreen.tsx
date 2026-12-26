@@ -180,7 +180,11 @@ export function IndividualAppScreen() {
     void loadActivity(activityScope);
   }, [activityScope, loadActivity]);
 
-  const activeExitEntry = activity.find((e) => !e.exitTime && e.gate?.exitEnabled) ?? null;
+  const activeExitEntry = activity.find((entry) => !entry.exitTime && entry.gate?.exitEnabled) ?? null;
+  const recentActivity = activity.slice(0, 3);
+  const recentActivityWithOpenExit = activeExitEntry && !recentActivity.some((entry) => entry.id === activeExitEntry.id)
+    ? [activeExitEntry, ...recentActivity.slice(0, 2)]
+    : recentActivity;
 
   const startCameraScanner = async () => {
     setCameraError('');
@@ -403,24 +407,6 @@ export function IndividualAppScreen() {
                 <Text style={styles.sectionHint}>Everything you need</Text>
               </View>
 
-              {activeExitEntry ? (
-                <View style={styles.activeExitCard}>
-                  <View style={{ flex: 1 }}>
-                    <Pill label="CURRENTLY INSIDE" tone="green" />
-                    <Text style={styles.activeExitTitle}>{activeExitEntry.gateName}</Text>
-                    <Text style={styles.activitySub}>
-                      Entered {activeExitEntry.entryDate} • {activeExitEntry.entryTime}
-                    </Text>
-                  </View>
-                  <Button
-                    title="Exit"
-                    variant="green"
-                    icon="logout"
-                    onPress={() => setExitConfirm({ entry: activeExitEntry, gateName: activeExitEntry.gateName })}
-                  />
-                </View>
-              ) : null}
-
               <View style={styles.quickGrid}>
                 <Pressable onPress={() => void openScanner('qr')} style={styles.quickBtn}>
                   <View style={[styles.quickIcon, { backgroundColor: colors.lavender }]}>
@@ -444,20 +430,35 @@ export function IndividualAppScreen() {
               </View>
 
               {activity.length ? (
-                activity.slice(0, 3).map((e) => (
-                  <View key={e.id} style={styles.activityCard}>
-                    <View style={styles.activityIcon}>
-                      <Icon name={e.exitTime ? 'logout' : 'login'} size={17} color={colors.emeraldInk} />
+                recentActivityWithOpenExit.map((e) => {
+                  const canExit = !e.exitTime && e.gate?.exitEnabled;
+                  return (
+                    <View key={e.id} style={[styles.activityCard, canExit ? styles.activityCardWithExit : null]}>
+                      <View style={styles.recentActivityRow}>
+                        <View style={styles.activityIcon}>
+                          <Icon name={e.exitTime ? 'logout' : 'login'} size={17} color={colors.emeraldInk} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.activityTitle}>{e.gateName}</Text>
+                          <Text style={styles.activitySub}>
+                            {e.entryDate} · {e.entryTime}
+                          </Text>
+                        </View>
+                        <Pill label={e.exitTime ? 'Exited' : 'Inside'} tone={e.exitTime ? 'gray' : 'green'} />
+                      </View>
+                      {canExit ? (
+                        <Button
+                          title="Exit"
+                          variant="green"
+                          icon="logout"
+                          fullWidth
+                          onPress={() => setExitConfirm({ entry: e, gateName: e.gateName })}
+                          style={{ marginTop: 9 }}
+                        />
+                      ) : null}
                     </View>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.activityTitle}>{e.gateName}</Text>
-                      <Text style={styles.activitySub}>
-                        {e.entryDate} · {e.entryTime}
-                      </Text>
-                    </View>
-                    <Pill label={e.exitTime ? 'Exited' : 'Inside'} tone={e.exitTime ? 'gray' : 'green'} />
-                  </View>
-                ))
+                  );
+                })
               ) : (
                 <EmptyState text="Your gate activity will appear here." />
               )}
@@ -1294,6 +1295,16 @@ const styles = StyleSheet.create({
     padding: 12,
     marginVertical: 4,
   },
+  activityCardWithExit: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
+  },
+  recentActivityRow: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+  },
   activityIcon: {
     width: 36,
     height: 36,
@@ -1486,23 +1497,5 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 99,
     overflow: 'hidden',
-  },
-  activeExitCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: '#ecfdf5',
-    borderWidth: 1,
-    borderColor: '#a7f3d0',
-    borderRadius: 16,
-    padding: 14,
-    marginBottom: 12,
-    ...cardShadow,
-  },
-  activeExitTitle: {
-    fontSize: 16,
-    fontWeight: '800',
-    color: colors.navy,
-    marginTop: 6,
   },
 });
