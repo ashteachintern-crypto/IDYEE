@@ -14,12 +14,6 @@ import {
   SignaturePadModal,
   verifyBiometricIdentity,
 } from '../components/CaptureModals';
-import {
-  downloadQrPosterPng,
-  QrLabeledFrame,
-  type QrModeType,
-  useQrDownloadRef,
-} from '../components/QrDownload';
 import { TEST_ENTRY, TEST_EVENT_CODE, TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '../testPrefill';
 
 const MORE_ITEMS = [
@@ -64,9 +58,7 @@ export function IndividualAppScreen() {
 
   const [scanModalOpen, setScanModalOpen] = useState(false);
   const [scanModalTab, setScanModalTab] = useState<'qr' | 'camera'>('qr');
-  const [qrMode, setQrMode] = useState<QrModeType>('app');
-  const [qrDownloading, setQrDownloading] = useState(false);
-  const userQrRef = useQrDownloadRef();
+  const [passesLoading, setPassesLoading] = useState(false);
   const [useCamera, setUseCamera] = useState(false);
   const [cameraError, setCameraError] = useState('');
   const scannedLock = useRef(false);
@@ -210,10 +202,16 @@ export function IndividualAppScreen() {
     setCameraError('');
     setScanModalTab(initialTab);
     setUseCamera(initialTab === 'camera');
+    setPasses({ approvedPasses: [], requests: [] });
+    setPassesLoading(true);
     setScanModalOpen(true);
     if (initialTab === 'camera') {
       void startCameraScanner();
     }
+    const passLoad = loadIndividualPasses()
+      .then(setPasses)
+      .catch(() => setPasses({ approvedPasses: [], requests: [] }))
+      .finally(() => setPassesLoading(false));
     try {
       const eList = await loadAvailableEventsForScanner();
       setAvailableEvents(eList);
@@ -221,29 +219,7 @@ export function IndividualAppScreen() {
     } catch {
       // ignore loader error cleanly
     }
-  };
-
-  const userQrValue =
-    qrMode === 'app'
-      ? `idyee://user/${encodeURIComponent(individual?.id || individual?.mobile || 'demo')}`
-      : `https://idyee.vercel.app/scan/user/${encodeURIComponent(individual?.id || individual?.mobile || 'demo')}`;
-
-  const handleDownloadUserQr = async () => {
-    setQrDownloading(true);
-    try {
-      await downloadQrPosterPng({
-        containerRef: userQrRef,
-        value: userQrValue,
-        title: individual?.name || 'IDYEE User',
-        subtitle: individual?.mobile ? `Mobile: ${individual.mobile}` : 'Verified IDYEE Pass',
-        qrType: qrMode,
-      });
-      toast(`QR downloaded (${qrMode === 'app' ? 'For IDYEE App' : 'For Browser'})`);
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Could not download QR');
-    } finally {
-      setQrDownloading(false);
-    }
+    await passLoad;
   };
 
   const openPassesModal = async () => {
@@ -655,7 +631,7 @@ export function IndividualAppScreen() {
       {/* QR Pass & Scanner Modal */}
       <ModalSheet
         visible={scanModalOpen}
-        title={scanModalTab === 'qr' ? 'My QR Code' : 'Scan QR Code'}
+        title={scanModalTab === 'qr' ? 'Approved Passes' : 'Scan QR Code'}
         onClose={() => {
           setUseCamera(false);
           setCameraError('');
@@ -671,7 +647,7 @@ export function IndividualAppScreen() {
             style={[styles.modalTabBtn, scanModalTab === 'qr' ? styles.modalTabBtnActive : null]}
           >
             <Text style={[styles.modalTabText, scanModalTab === 'qr' ? styles.modalTabTextActive : null]}>
-              QR Code
+              Approved Passes
             </Text>
           </Pressable>
           <Pressable
@@ -688,57 +664,37 @@ export function IndividualAppScreen() {
         </View>
 
         {scanModalTab === 'qr' ? (
-          <View style={styles.qrPanel}>
-            <View style={[styles.scopeRow, { justifyContent: 'center', marginBottom: 12 }]}>
-              <Pressable
-                onPress={() => setQrMode('app')}
-                style={[styles.scopeChip, qrMode === 'app' ? styles.scopeChipActive : null]}
-              >
-                <Text style={[styles.scopeText, qrMode === 'app' ? styles.scopeTextActive : null]}>
-                  For App
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setQrMode('browser')}
-                style={[styles.scopeChip, qrMode === 'browser' ? styles.scopeChipActive : null]}
-              >
-                <Text style={[styles.scopeText, qrMode === 'browser' ? styles.scopeTextActive : null]}>
-                  For Browser
-                </Text>
-              </Pressable>
-            </View>
-
-            <QrLabeledFrame
-              value={userQrValue}
-              size={180}
-              qrType={qrMode}
-              label={individual?.name || 'IDYEE User'}
-              containerRef={userQrRef}
-            />
-
-            {individual?.mobile ? (
-              <Text style={styles.qrMetaText}>Mobile: {individual.mobile}</Text>
-            ) : null}
-
+          <View>
+            {passesLoading ? (
+              <Text style={styles.activitySub}>Loading approved passes…</Text>
+            ) : passes.approvedPasses.length ? (
+              passes.approvedPasses.map((pass) => (
+                <View key={pass.id} style={styles.approvedPassCard}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.activityTitle}>{pass.event.name}</Text>
+                    <Text style={styles.activitySub}>Event ID: {pass.event.eventCode}</Text>
+                    <Text style={styles.activitySub}>
+                      {pass.event.startDate === pass.event.endDate
+                        ? pass.event.startDate
+                        : `${pass.event.startDate} – ${pass.event.endDate}`}
+                    </Text>
+                  </View>
+                  <Pill label="Approved" tone="green" />
+                </View>
+              ))
+            ) : (
+              <EmptyState text="No approved event passes yet." />
+            )}
             <Button
-              title="Download QR"
-              variant="green"
-              icon="download"
-              fullWidth
-              loading={qrDownloading}
-              onPress={() => void handleDownloadUserQr()}
-              style={{ marginTop: 14 }}
-            />
-            <Button
-              title="Open Camera Scanner"
+              title="Request an event pass"
               variant="secondary"
-              icon="camera"
+              icon="ticket"
               fullWidth
               onPress={() => {
-                setScanModalTab('camera');
-                void startCameraScanner();
+                setScanModalOpen(false);
+                void openPassesModal();
               }}
-              style={{ marginTop: 8 }}
+              style={{ marginTop: 10 }}
             />
           </View>
         ) : (
@@ -1329,6 +1285,17 @@ const styles = StyleSheet.create({
     padding: 12,
     marginVertical: 4,
   },
+  approvedPassCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#f7fafe',
+    borderWidth: 1,
+    borderColor: '#dce8f5',
+    borderRadius: 14,
+    padding: 12,
+    marginVertical: 5,
+  },
   activityCardWithExit: {
     flexDirection: 'column',
     alignItems: 'stretch',
@@ -1475,15 +1442,6 @@ const styles = StyleSheet.create({
   },
   modalTabTextActive: {
     color: colors.white,
-  },
-  qrPanel: {
-    alignItems: 'center',
-  },
-  qrMetaText: {
-    marginTop: 10,
-    fontSize: 12.5,
-    fontWeight: '600',
-    color: colors.muted,
   },
   cameraWrap: {
     height: 280,
