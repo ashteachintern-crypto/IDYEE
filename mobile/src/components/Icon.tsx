@@ -40,6 +40,8 @@ export type IconName =
   | 'trash'
   | 'camera'
   | 'share'
+  | 'eye'
+  | 'eyeOff'
   | 'help';
 
 interface IconProps {
@@ -245,6 +247,20 @@ export function Icon({ name, size = 20, color = colors.purple, strokeWidth = 1.9
             <Circle cx="6" cy="12" r="3" {...p} />
             <Circle cx="18" cy="19" r="3" {...p} />
             <Path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" {...p} />
+          </>
+        );
+      case 'eye':
+        return (
+          <>
+            <Path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" {...p} />
+            <Circle cx="12" cy="12" r="3" {...p} />
+          </>
+        );
+      case 'eyeOff':
+        return (
+          <>
+            <Path d="m3 3 18 18" {...p} />
+            <Path d="M10.6 6.2A10.7 10.7 0 0 1 12 6c6.4 0 10 6 10 6a17.3 17.3 0 0 1-3.1 3.8M6.2 6.2C3.6 7.8 2 12 2 12s3.6 6 10 6c1.5 0 2.9-.3 4.1-.9M9.9 9.9a3 3 0 0 0 4.2 4.2" {...p} />
           </>
         );
       case 'help':

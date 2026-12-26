@@ -136,27 +136,47 @@ export function Field({
   multiline = false,
   style,
 }: FieldProps) {
+  const [passwordVisible, setPasswordVisible] = React.useState(false);
+
+  const input = (
+    <TextInput
+      value={value}
+      onChangeText={onChangeText}
+      placeholder={placeholder}
+      placeholderTextColor={colors.subtle}
+      secureTextEntry={secureTextEntry ? !passwordVisible : false}
+      keyboardType={keyboardType ?? (webInputType && Platform.OS !== 'web' ? 'numbers-and-punctuation' : undefined)}
+      autoCapitalize={autoCapitalize}
+      autoComplete={autoComplete}
+      editable={editable}
+      multiline={multiline}
+      {...(Platform.OS === 'web' && webInputType ? ({ type: webInputType } as any) : {})}
+      style={[
+        styles.input,
+        secureTextEntry ? styles.secureInput : null,
+        multiline ? { minHeight: 88, textAlignVertical: 'top' } : null,
+        !editable ? { backgroundColor: '#f5f4fa', color: colors.muted } : null,
+      ]}
+    />
+  );
+
   return (
     <View style={[styles.field, style]}>
       <Text style={styles.fieldLabel}>{label}</Text>
-      <TextInput
-        value={value}
-        onChangeText={onChangeText}
-        placeholder={placeholder}
-        placeholderTextColor={colors.subtle}
-        secureTextEntry={secureTextEntry}
-        keyboardType={keyboardType ?? (webInputType && Platform.OS !== 'web' ? 'numbers-and-punctuation' : undefined)}
-        autoCapitalize={autoCapitalize}
-        autoComplete={autoComplete}
-        editable={editable}
-        multiline={multiline}
-        {...(Platform.OS === 'web' && webInputType ? ({ type: webInputType } as any) : {})}
-        style={[
-          styles.input,
-          multiline ? { minHeight: 88, textAlignVertical: 'top' } : null,
-          !editable ? { backgroundColor: '#f5f4fa', color: colors.muted } : null,
-        ]}
-      />
+      {secureTextEntry ? (
+        <View style={styles.secureInputWrap}>
+          {input}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={passwordVisible ? 'Hide password' : 'Show password'}
+            onPress={() => setPasswordVisible((visible) => !visible)}
+            hitSlop={8}
+            style={styles.passwordToggle}
+          >
+            <Icon name={passwordVisible ? 'eyeOff' : 'eye'} size={18} color={colors.muted} />
+          </Pressable>
+        </View>
+      ) : input}
     </View>
   );
 }
@@ -415,6 +435,21 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     fontSize: 14,
     color: colors.ink,
+  },
+  secureInput: {
+    paddingRight: 44,
+  },
+  secureInputWrap: {
+    position: 'relative',
+  },
+  passwordToggle: {
+    position: 'absolute',
+    top: 0,
+    right: 2,
+    bottom: 0,
+    width: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   selectTrigger: {
     borderWidth: 1,
