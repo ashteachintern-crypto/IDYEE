@@ -1,5 +1,5 @@
 import React from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { colors, OPTIONAL_GATE_FIELDS } from '../theme';
 import { customFieldNames } from '../gateCheckIn';
 import type { EntryRecord } from '../types';
@@ -23,9 +23,103 @@ export function EntriesTable({
   onView,
   emptyText = 'No entries recorded yet.',
 }: EntriesTableProps) {
+  const { width } = useWindowDimensions();
+  const isMobile = width < 700;
   const optionalCols = OPTIONAL_GATE_FIELDS.filter((col) => extraColumns.includes(col));
   const customCols = customFieldNames(extraColumns);
   const dynamicCols = [...optionalCols, ...customCols];
+
+  if (isMobile) {
+    return (
+      <ScrollView
+        nestedScrollEnabled
+        scrollEnabled={Boolean(maxVisibleRows && entries.length > maxVisibleRows)}
+        style={maxVisibleRows ? { maxHeight: maxVisibleRows * 166 } : null}
+        showsVerticalScrollIndicator={Boolean(maxVisibleRows && entries.length > maxVisibleRows)}
+      >
+        {entries.length ? (
+          entries.map((entry, idx) => (
+            <View key={entry.id} style={[styles.mobileEntryCard, idx % 2 ? styles.mobileEntryCardAlt : null]}>
+              <View style={styles.mobileEntryHeader}>
+                <View style={styles.mobileNameCell}>
+                  <View style={styles.avatar}>
+                    <Text style={styles.avatarText}>{(entry.name || '?').slice(0, 1).toUpperCase()}</Text>
+                  </View>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.mobileFactLabel}>Name</Text>
+                    <Text style={styles.nameText} numberOfLines={1}>{entry.name}</Text>
+                  </View>
+                </View>
+                <Button title="View" variant="secondary" small onPress={() => onView(entry)} />
+              </View>
+
+              <View style={styles.mobileFacts}>
+                <View style={styles.mobileFact}>
+                  <Text style={styles.mobileFactLabel}>Number</Text>
+                  <Text style={styles.mobileFactValue} numberOfLines={1}>{entry.mobile}</Text>
+                </View>
+                <View style={styles.mobileFact}>
+                  <Text style={styles.mobileFactLabel}>Date</Text>
+                  <Text style={styles.mobileFactValue} numberOfLines={1}>{entry.entryDate}</Text>
+                </View>
+                <View style={styles.mobileFact}>
+                  <Text style={styles.mobileFactLabel}>Time</Text>
+                  <Text style={styles.mobileFactValue} numberOfLines={1}>{entry.entryTime}</Text>
+                </View>
+              </View>
+
+              {showExit ? (
+                <View style={styles.mobileExitRow}>
+                  <Text style={styles.mobileFactLabel}>Exit</Text>
+                  {entry.exitTime ? <Text style={styles.mobileFactValue}>{entry.exitTime}</Text> : <Pill label="Inside" tone="green" />}
+                </View>
+              ) : null}
+
+              <View style={styles.mobileDetails}>
+                <Text style={styles.mobileDetailText}>Location: {entry.details?.Location || '—'}</Text>
+                <Text style={styles.mobileDetailText}>Reason to Enter: {entry.details?.['Reason to Enter'] || '—'}</Text>
+                <Text style={styles.mobileDetailText}>Room / House No.: {entry.details?.['Room Number / House Number'] || '—'}</Text>
+                {dynamicCols.map((col) => {
+                  const val = typeof entry.details?.[col] === 'string' ? entry.details[col] : '';
+                  if (col === 'Face Photo' || col === 'Vehicle Photo') {
+                    return (
+                      <View key={col} style={styles.mobileDetailRow}>
+                        <Text style={styles.mobileDetailText}>{col}:</Text>
+                        {val.startsWith('data:') || val.startsWith('file:') ? (
+                          <Image source={{ uri: val }} style={styles.photoThumb} resizeMode="cover" />
+                        ) : <Text style={styles.mobileDetailText}>—</Text>}
+                      </View>
+                    );
+                  }
+                  if (col === 'Signature') {
+                    return (
+                      <View key={col} style={styles.mobileDetailRow}>
+                        <Text style={styles.mobileDetailText}>{col}:</Text>
+                        {val ? <SignaturePreview value={val} width={88} height={32} /> : <Text style={styles.mobileDetailText}>—</Text>}
+                      </View>
+                    );
+                  }
+                  if (col === 'Biometric') {
+                    return (
+                      <View key={col} style={styles.mobileDetailRow}>
+                        <Text style={styles.mobileDetailText}>{col}:</Text>
+                        {val ? <Pill label="Verified" tone="green" /> : <Text style={styles.mobileDetailText}>—</Text>}
+                      </View>
+                    );
+                  }
+                  return <Text key={col} style={styles.mobileDetailText}>{col}: {val || '—'}</Text>;
+                })}
+              </View>
+            </View>
+          ))
+        ) : (
+          <View style={styles.emptyWrap}>
+            <EmptyState text={emptyText} />
+          </View>
+        )}
+      </ScrollView>
+    );
+  }
 
   return (
     <ScrollView
@@ -165,6 +259,75 @@ export function EntriesTable({
 }
 
 const styles = StyleSheet.create({
+  mobileEntryCard: {
+    backgroundColor: colors.surface,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 14,
+    padding: 12,
+    marginVertical: 5,
+  },
+  mobileEntryCardAlt: {
+    backgroundColor: '#f7fafe',
+  },
+  mobileEntryHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+  },
+  mobileNameCell: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  mobileFacts: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+    marginTop: 10,
+  },
+  mobileFact: {
+    width: '47%',
+    minWidth: 110,
+  },
+  mobileFactLabel: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: colors.subtle,
+  },
+  mobileFactValue: {
+    marginTop: 2,
+    fontSize: 12,
+    fontWeight: '600',
+    color: colors.navy,
+  },
+  mobileExitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 10,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  mobileDetails: {
+    gap: 4,
+    marginTop: 8,
+    paddingTop: 8,
+    borderTopWidth: 1,
+    borderTopColor: colors.line,
+  },
+  mobileDetailRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  mobileDetailText: {
+    fontSize: 11.5,
+    color: colors.muted,
+  },
   scrollContent: {
     minWidth: '100%',
   },
