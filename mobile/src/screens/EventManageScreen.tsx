@@ -291,15 +291,15 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
 
               <Card style={isWide ? { flex: 1 } : null}>
                 <SectionHeader eyebrow="COMMON QR" title="Common Event QR" />
-                <View style={styles.qrRow}>
+                <View style={[styles.qrRow, !isWide && styles.qrRowMobile]}>
                   <QrLabeledFrame
                     containerRef={eventQrRef}
                     value={getEventQrPayload(ev.eventCode, qrType)}
-                    size={130}
+                    size={isWide ? 130 : 164}
                     qrType={qrType}
                     label={ev.eventCode}
                   />
-                  <View style={{ flex: 1, minWidth: 160 }}>
+                  <View style={isWide ? { flex: 1, minWidth: 160 } : styles.qrInfoMobile}>
                     <Text style={styles.sub}>
                       {qrType === 'app'
                         ? 'Labelled "FOR IDYEE APP" on download. Valid for repeated entry during the event.'
@@ -656,6 +656,15 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: 16,
     alignItems: 'center',
+  },
+  qrRowMobile: {
+    width: '100%',
+    flexDirection: 'column',
+    alignItems: 'center',
+  },
+  qrInfoMobile: {
+    width: '100%',
+    alignSelf: 'stretch',
   },
   actions: {
     flexDirection: 'row',
