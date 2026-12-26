@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
 import { ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { colors, REQUIRED_EVENT_ID_CARD_FIELDS } from '../theme';
@@ -216,6 +217,16 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
     }
   };
 
+  const copyEventCode = async () => {
+    if (!ev) return;
+    try {
+      await Clipboard.setStringAsync(ev.eventCode);
+      toast('Event ID copied');
+    } catch {
+      toast('Unable to copy Event ID');
+    }
+  };
+
   const downloadEventQr = async () => {
     if (!ev) return;
     const payload = getEventQrPayload(ev.eventCode, qrType);
@@ -275,9 +286,12 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                 <Text style={styles.line}>
                   End: <Text style={styles.bold}>{ev.endDate} • {ev.endTime}</Text>
                 </Text>
-                <Text style={styles.line}>
-                  Event ID Code: <Text style={[styles.bold, { color: colors.purple }]}>{ev.eventCode}</Text>
-                </Text>
+                <View style={styles.eventCodeRow}>
+                  <Text style={[styles.line, { flex: 1 }]}>
+                    Event ID Code: <Text style={[styles.bold, { color: colors.purple }]}>{ev.eventCode}</Text>
+                  </Text>
+                  <Button title="Copy ID" variant="secondary" small onPress={() => void copyEventCode()} />
+                </View>
                 <Text style={[styles.line, { marginTop: 8, marginBottom: 12 }]}>
                   Required ID Card Fields: {ev.fields.join(', ') || 'None yet'}
                 </Text>
@@ -645,6 +659,12 @@ const styles = StyleSheet.create({
   line: {
     fontSize: 13.5,
     color: colors.ink,
+    marginVertical: 3,
+  },
+  eventCodeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
     marginVertical: 3,
   },
   bold: {
