@@ -137,9 +137,24 @@ export function Field({
   style,
 }: FieldProps) {
   const [passwordVisible, setPasswordVisible] = React.useState(false);
+  const pickerInputRef = React.useRef<TextInput>(null);
+  const openDateTimePicker = () => {
+    const input = pickerInputRef.current as unknown as { showPicker?: () => void; focus?: () => void } | null;
+    if (!input) return;
+    try {
+      if (input.showPicker) {
+        input.showPicker();
+        return;
+      }
+    } catch {
+      // Fall back to focus when the browser does not allow opening the native picker.
+    }
+    input.focus?.();
+  };
 
   const input = (
     <TextInput
+      ref={webInputType ? pickerInputRef : undefined}
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}
@@ -153,6 +168,7 @@ export function Field({
       {...(Platform.OS === 'web' && webInputType ? ({ type: webInputType } as any) : {})}
       style={[
         styles.input,
+        webInputType ? styles.pickerInput : null,
         secureTextEntry ? styles.secureInput : null,
         multiline ? { minHeight: 88, textAlignVertical: 'top' } : null,
         !editable ? { backgroundColor: '#f5f4fa', color: colors.muted } : null,
@@ -174,6 +190,19 @@ export function Field({
             style={styles.passwordToggle}
           >
             <Icon name={passwordVisible ? 'eyeOff' : 'eye'} size={18} color={colors.muted} />
+          </Pressable>
+        </View>
+      ) : webInputType && Platform.OS === 'web' ? (
+        <View style={styles.pickerInputWrap}>
+          {input}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={webInputType === 'date' ? 'Open calendar' : 'Open clock'}
+            onPress={openDateTimePicker}
+            hitSlop={8}
+            style={styles.inputPickerButton}
+          >
+            <Icon name={webInputType === 'date' ? 'calendar' : 'clock'} size={18} color={colors.muted} />
           </Pressable>
         </View>
       ) : input}
@@ -438,6 +467,21 @@ const styles = StyleSheet.create({
   },
   secureInput: {
     paddingRight: 44,
+  },
+  pickerInput: {
+    paddingRight: 44,
+  },
+  pickerInputWrap: {
+    position: 'relative',
+  },
+  inputPickerButton: {
+    position: 'absolute',
+    top: 0,
+    right: 2,
+    bottom: 0,
+    width: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   secureInputWrap: {
     position: 'relative',
