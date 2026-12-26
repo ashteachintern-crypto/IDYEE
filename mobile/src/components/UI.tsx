@@ -232,13 +232,13 @@ export function SelectField({
   const [open, setOpen] = React.useState(false);
 
   return (
-    <View style={[styles.field, style]}>
+    <View style={[styles.field, style, open ? styles.selectFieldOpen : null]}>
       <Text style={styles.fieldLabel}>{label}</Text>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
         onPress={() => setOpen((current) => !current)}
-        style={styles.selectTrigger}
+        style={[styles.selectTrigger, open ? styles.selectTriggerOpen : null]}
       >
         <Text style={[styles.selectValue, !value ? styles.selectPlaceholder : null]}>{value || placeholder}</Text>
         <Text style={styles.selectChevron}>{open ? '⌃' : '⌄'}</Text>
@@ -257,7 +257,7 @@ export function SelectField({
               style={styles.selectCustomInput}
             />
           ) : null}
-          {options.map((option) => (
+          {options.map((option, index) => (
             <Pressable
               key={option}
               accessibilityRole="button"
@@ -266,7 +266,11 @@ export function SelectField({
                 onChange(option);
                 setOpen(false);
               }}
-              style={[styles.selectOption, value === option ? styles.selectOptionActive : null]}
+              style={[
+                styles.selectOption,
+                index === options.length - 1 ? styles.selectOptionLast : null,
+                value === option ? styles.selectOptionActive : null,
+              ]}
             >
               <Text style={[styles.selectOptionText, value === option ? styles.selectOptionTextActive : null]}>
                 {option}
@@ -501,13 +505,21 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     paddingHorizontal: 13,
-    paddingVertical: 11,
-    minHeight: 42,
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  selectFieldOpen: {
+    zIndex: 10,
+    elevation: 4,
+  },
+  selectTriggerOpen: {
+    borderColor: colors.purpleMid,
+  },
   selectValue: {
+    flex: 1,
+    minWidth: 0,
     fontSize: 14,
     color: colors.ink,
   },
@@ -515,23 +527,30 @@ const styles = StyleSheet.create({
     color: colors.subtle,
   },
   selectChevron: {
-    fontSize: 18,
-    lineHeight: 20,
+    fontSize: 16,
+    lineHeight: 18,
     color: colors.muted,
+    marginLeft: 10,
   },
   selectOptions: {
-    marginTop: 5,
+    marginTop: 7,
     borderWidth: 1,
     borderColor: colors.inputBorder,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     overflow: 'hidden',
+    elevation: 4,
   },
   selectOption: {
     paddingHorizontal: 13,
     paddingVertical: 10,
+    minHeight: 36,
+    justifyContent: 'center',
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
+  },
+  selectOptionLast: {
+    borderBottomWidth: 0,
   },
   selectOptionActive: {
     backgroundColor: colors.lavender,
@@ -545,6 +564,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   selectCustomInput: {
+    minHeight: 40,
     borderBottomWidth: 1,
     borderBottomColor: colors.line,
     backgroundColor: colors.surface,
