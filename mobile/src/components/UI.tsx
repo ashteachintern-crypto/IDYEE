@@ -137,24 +137,24 @@ export function Field({
   style,
 }: FieldProps) {
   const [passwordVisible, setPasswordVisible] = React.useState(false);
-  const pickerInputRef = React.useRef<TextInput>(null);
+  const pickerInputRef = React.useRef<HTMLInputElement>(null);
   const openDateTimePicker = () => {
-    const input = pickerInputRef.current as unknown as { showPicker?: () => void; focus?: () => void } | null;
+    const input = pickerInputRef.current;
     if (!input) return;
     try {
-      if (input.showPicker) {
+      if (typeof input.showPicker === 'function') {
         input.showPicker();
         return;
       }
+      input.click();
     } catch {
-      // Fall back to focus when the browser does not allow opening the native picker.
+      input.focus();
+      input.click();
     }
-    input.focus?.();
   };
 
-  const input = (
+  const nativeInput = (
     <TextInput
-      ref={webInputType ? pickerInputRef : undefined}
       value={value}
       onChangeText={onChangeText}
       placeholder={placeholder}
@@ -165,16 +165,38 @@ export function Field({
       autoComplete={autoComplete}
       editable={editable}
       multiline={multiline}
-      {...(Platform.OS === 'web' && webInputType ? ({ type: webInputType } as any) : {})}
       style={[
         styles.input,
-        webInputType ? styles.pickerInput : null,
         secureTextEntry ? styles.secureInput : null,
         multiline ? { minHeight: 88, textAlignVertical: 'top' } : null,
         !editable ? { backgroundColor: '#f5f4fa', color: colors.muted } : null,
       ]}
     />
   );
+  const webDateTimeInput = webInputType && Platform.OS === 'web' ? (
+    <input
+      ref={pickerInputRef}
+      aria-label={label}
+      type={webInputType}
+      value={value}
+      placeholder={placeholder}
+      disabled={!editable}
+      onChange={(event) => onChangeText(event.currentTarget.value)}
+      style={{
+        boxSizing: 'border-box',
+        width: '100%',
+        minHeight: 44,
+        border: `1px solid ${colors.inputBorder}`,
+        borderRadius: radius.md,
+        backgroundColor: colors.surface,
+        color: colors.ink,
+        padding: '10px 44px 10px 13px',
+        fontSize: 14,
+        fontFamily: 'inherit',
+      }}
+    />
+  ) : null;
+  const input = webDateTimeInput ?? nativeInput;
 
   return (
     <View style={[styles.field, style]}>
@@ -470,9 +492,6 @@ const styles = StyleSheet.create({
     color: colors.ink,
   },
   secureInput: {
-    paddingRight: 44,
-  },
-  pickerInput: {
     paddingRight: 44,
   },
   pickerInputWrap: {
