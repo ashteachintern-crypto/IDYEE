@@ -11,14 +11,15 @@ export function formatTimeNow(): string {
   });
 }
 
-export function generateAdminUserId(): string {
+export function generateAdminUserId(organizationName: string): string {
+  const organizationCode = organizationName.replace(/[^a-z]/gi, '').slice(0, 5).toUpperCase() || 'ORG';
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let suffix = '';
   const bytes = crypto.randomBytes(6);
   for (let i = 0; i < 6; i += 1) {
     suffix += chars[bytes[i] % chars.length];
   }
-  return `IDY-${suffix}`;
+  return `IDY-${organizationCode}-${suffix}`;
 }
 
 export function generateEventCode(name: string): string {

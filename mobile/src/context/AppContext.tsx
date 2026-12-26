@@ -447,7 +447,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }) => {
       if (mode === 'demo') {
         const db = await ensureDemo();
-        const userId = `IDY-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
+        const organizationCode = payload.org.replace(/[^a-z]/gi, '').slice(0, 5).toUpperCase() || 'ORG';
+        const suffix = Math.random().toString(36).slice(2, 8).toUpperCase();
+        const userId = `IDY-${organizationCode}-${suffix}`;
         db.admin = { id: 'org_demo', userId, ...payload, plan: 'Coming Soon' };
         db.notifications.unshift({
           id: `n_${Date.now()}`,

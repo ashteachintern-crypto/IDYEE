@@ -99,9 +99,9 @@ authRouter.post('/admin/register', async (req, res) => {
     throw new HttpError(409, 'An organization with this email or mobile number already exists');
   }
 
-  let userId = generateAdminUserId();
+  let userId = generateAdminUserId(data.org);
   while (await prisma.organization.findUnique({ where: { userId } })) {
-    userId = generateAdminUserId();
+    userId = generateAdminUserId(data.org);
   }
 
   const passwordHash = await hashSecret(data.password);
