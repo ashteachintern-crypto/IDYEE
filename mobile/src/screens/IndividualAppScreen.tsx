@@ -462,7 +462,7 @@ export function IndividualAppScreen() {
                       {canExit ? (
                         <Button
                           title="Exit"
-                          variant="green"
+                          variant="danger"
                           icon="logout"
                           fullWidth
                           onPress={() => setExitConfirm({ entry: e, gateName: e.gateName })}
@@ -523,7 +523,7 @@ export function IndividualAppScreen() {
                         {canExit ? (
                           <Button
                             title="Exit"
-                            variant="green"
+                            variant="danger"
                             small
                             icon="logout"
                             onPress={() => setExitConfirm({ entry: e, gateName: e.gateName })}
@@ -941,7 +941,7 @@ export function IndividualAppScreen() {
             <Text style={styles.detailRow}>Entry time: {exitConfirm.entry.entryTime}</Text>
             <Button
               title="Confirm Exit"
-              variant="green"
+              variant="danger"
               fullWidth
               onPress={async () => {
                 await confirmIndividualExit(exitConfirm.entry.id);
