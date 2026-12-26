@@ -157,8 +157,22 @@ export function AdminChoicesScreen() {
             </View>
             <Text style={styles.choiceTitle}>Main Admin</Text>
             <Text style={styles.choiceSub}>Manage your organization, gates, users and reports.</Text>
-            <Button title="Create admin account" icon="arrow" fullWidth onPress={() => go('adminRegister')} />
-            <Button title="Existing admin login" variant="ghost" small fullWidth onPress={() => go('adminLogin')} style={{ marginTop: 8 }} />
+            <Button
+              title="Create admin account"
+              icon="arrow"
+              small={!isWide}
+              fullWidth
+              onPress={() => go('adminRegister')}
+              style={!isWide ? { minHeight: 36 } : undefined}
+            />
+            <Button
+              title="Existing admin login"
+              variant="ghost"
+              small
+              fullWidth
+              onPress={() => go('adminLogin')}
+              style={[{ marginTop: 8 }, !isWide ? { height: 28, paddingVertical: 4 } : null]}
+            />
           </View>
 
           <View style={styles.choiceCard}>

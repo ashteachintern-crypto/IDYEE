@@ -666,10 +666,37 @@ export function AdminDashboardScreen() {
               <Text style={styles.qrSub}>
                 Visitors scan this code and submit the form. Their details appear in Recent entries below.
               </Text>
-              <View style={styles.actionRow}>
-                <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} />
-                <Button title="Share QR" icon="share" variant="secondary" small onPress={shareQr} />
-                <Button title="Switch QR" icon="refresh" variant="ghost" small onPress={toggleQrType} />
+              <View style={isWide ? styles.actionRow : styles.actionStackMobile}>
+                {isWide ? (
+                  <>
+                    <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} />
+                    <Button title="Share QR" icon="share" variant="secondary" small onPress={shareQr} />
+                    <Button title="Switch QR" icon="refresh" variant="ghost" small onPress={toggleQrType} />
+                  </>
+                ) : (
+                  <>
+                    <View style={styles.actionRow}>
+                      <Button
+                        title="Download QR"
+                        icon="download"
+                        small
+                        onPress={() => void downloadQr()}
+                        style={{ flex: 1 }}
+                      />
+                      <Button
+                        title="Switch QR"
+                        icon="refresh"
+                        variant="ghost"
+                        small
+                        onPress={toggleQrType}
+                        style={{ flex: 1 }}
+                      />
+                    </View>
+                    <View style={styles.actionRow}>
+                      <Button title="Share QR" icon="share" variant="secondary" small onPress={shareQr} />
+                    </View>
+                  </>
+                )}
               </View>
             </View>
           </View>
@@ -1026,6 +1053,9 @@ const styles = StyleSheet.create({
   actionRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
+    gap: 8,
+  },
+  actionStackMobile: {
     gap: 8,
   },
   searchBox: {
