@@ -666,14 +666,24 @@ export function AdminDashboardScreen() {
               <Text style={styles.qrSub}>
                 Visitors scan this code and submit the form. Their details appear in Recent entries below.
               </Text>
-              <View style={styles.actionStack}>
-                <View style={styles.actionRow}>
-                  <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} />
-                  <Button title="Switch QR" icon="refresh" variant="ghost" small onPress={toggleQrType} />
-                </View>
-                <View style={styles.actionRow}>
-                  <Button title="Share QR" icon="share" variant="secondary" small onPress={shareQr} />
-                </View>
+              <View style={isWide ? styles.actionRow : styles.actionStack}>
+                {isWide ? (
+                  <>
+                    <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} />
+                    <Button title="Switch QR" icon="refresh" variant="ghost" small onPress={toggleQrType} />
+                    <Button title="Share QR" icon="share" variant="secondary" small onPress={shareQr} />
+                  </>
+                ) : (
+                  <>
+                    <View style={styles.actionRow}>
+                      <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} />
+                      <Button title="Switch QR" icon="refresh" variant="ghost" small onPress={toggleQrType} />
+                    </View>
+                    <View style={styles.actionRow}>
+                      <Button title="Share QR" icon="share" variant="secondary" small onPress={shareQr} />
+                    </View>
+                  </>
+                )}
               </View>
             </View>
           </View>
