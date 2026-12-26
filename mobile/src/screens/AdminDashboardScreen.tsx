@@ -577,6 +577,51 @@ export function AdminDashboardScreen() {
       title="Dashboard"
       subtitle="Your access overview at a glance"
     >
+      <Card style={{ marginBottom: 16 }}>
+        <SectionHeader
+          eyebrow="GATE ACCESS"
+          title="Gate QR code"
+          right={<Pill label="● Active" tone="green" />}
+        />
+        <View style={[styles.qrWrap, !isWide && styles.qrWrapMobile]}>
+          <QrLabeledFrame
+            containerRef={qrRef}
+            value={qrPayload}
+            size={164}
+            qrType={qrType}
+            label={activeGate?.name || 'No Gate'}
+          />
+          <View style={{ flex: 1, minWidth: 180 }}>
+            <Text style={styles.qrTitle}>{activeGate?.name || 'No Gate Selected'}</Text>
+            <Text style={styles.qrModeLabel}>
+              {qrType === 'app' ? 'IDYEE App QR (Deep Link)' : 'Browser Registration QR (Web URL)'}
+            </Text>
+            <Text style={styles.qrSub}>
+              Visitors scan this code and submit the form. Their details appear in Recent entries below.
+            </Text>
+            <View style={isWide ? styles.actionRow : styles.actionStack}>
+              {isWide ? (
+                <>
+                  <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} />
+                  <Button title="Switch QR" icon="refresh" variant="ghost" small onPress={toggleQrType} />
+                  <Button title="Share QR" icon="share" variant="secondary" small onPress={shareQr} />
+                </>
+              ) : (
+                <>
+                  <View style={styles.actionRow}>
+                    <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} />
+                    <Button title="Switch QR" icon="refresh" variant="ghost" small onPress={toggleQrType} />
+                  </View>
+                  <View style={styles.actionRow}>
+                    <Button title="Share QR" icon="share" variant="secondary" small onPress={shareQr} />
+                  </View>
+                </>
+              )}
+            </View>
+          </View>
+        </View>
+      </Card>
+
       {/* Dashboard Stat Cards */}
       <View style={styles.statsGrid}>
         <StatCard
@@ -597,54 +642,8 @@ export function AdminDashboardScreen() {
         />
       </View>
 
-      {/* QR Code + Gates & Events */}
-      <View style={[styles.twoCol, isWide ? { flexDirection: 'row', alignItems: 'flex-start' } : null]}>
-        <Card style={isWide ? { flex: 1.05 } : null}>
-          <SectionHeader
-            eyebrow="GATE ACCESS"
-            title="Gate QR code"
-            right={<Pill label="● Active" tone="green" />}
-          />
-          <View style={[styles.qrWrap, !isWide && styles.qrWrapMobile]}>
-            <QrLabeledFrame
-              containerRef={qrRef}
-              value={qrPayload}
-              size={164}
-              qrType={qrType}
-              label={activeGate?.name || 'No Gate'}
-            />
-            <View style={{ flex: 1, minWidth: 180 }}>
-              <Text style={styles.qrTitle}>{activeGate?.name || 'No Gate Selected'}</Text>
-              <Text style={styles.qrModeLabel}>
-                {qrType === 'app' ? 'IDYEE App QR (Deep Link)' : 'Browser Registration QR (Web URL)'}
-              </Text>
-              <Text style={styles.qrSub}>
-                Visitors scan this code and submit the form. Their details appear in Recent entries below.
-              </Text>
-              <View style={isWide ? styles.actionRow : styles.actionStack}>
-                {isWide ? (
-                  <>
-                    <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} />
-                    <Button title="Switch QR" icon="refresh" variant="ghost" small onPress={toggleQrType} />
-                    <Button title="Share QR" icon="share" variant="secondary" small onPress={shareQr} />
-                  </>
-                ) : (
-                  <>
-                    <View style={styles.actionRow}>
-                      <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} />
-                      <Button title="Switch QR" icon="refresh" variant="ghost" small onPress={toggleQrType} />
-                    </View>
-                    <View style={styles.actionRow}>
-                      <Button title="Share QR" icon="share" variant="secondary" small onPress={shareQr} />
-                    </View>
-                  </>
-                )}
-              </View>
-            </View>
-          </View>
-        </Card>
-
-        <Card style={isWide ? { flex: 0.95 } : null}>
+      <View style={styles.twoCol}>
+        <Card>
           <SectionHeader
             eyebrow="YOUR LOCATIONS"
             title="Manage gates"
