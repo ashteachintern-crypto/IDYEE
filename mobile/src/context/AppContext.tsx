@@ -73,6 +73,7 @@ interface AppContextValue {
   apiUrl: string;
   setApiUrl: (u: string) => Promise<void>;
   screen: AppScreen;
+  eventManageEntryKey: number;
   go: (s: AppScreen) => void;
   mobileTab: MobileTab;
   setMobileTab: (t: MobileTab) => void;
@@ -171,6 +172,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [mode] = useState<AppMode>('live');
   const [apiUrl, setApiUrlState] = useState(getDefaultApiUrl());
   const [screen, setScreen] = useState<AppScreen>('welcome');
+  const [eventManageEntryKey, setEventManageEntryKey] = useState(0);
   const [mobileTab, setMobileTab] = useState<MobileTab>('Home');
   const [role, setRole] = useState<UserRole | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -311,6 +313,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const go = useCallback((s: AppScreen) => {
     if (s === 'welcome') setPendingGateId(null);
+    if (s === 'eventManage') setEventManageEntryKey((key) => key + 1);
     setScreen(s);
   }, []);
 
@@ -1297,6 +1300,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         apiUrl,
         setApiUrl,
         screen,
+        eventManageEntryKey,
         go,
         mobileTab,
         setMobileTab,

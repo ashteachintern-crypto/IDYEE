@@ -32,6 +32,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const {
     selectedEventId,
     selectedEventDetail,
+    eventManageEntryKey,
     loadEventDetail,
     saveEventFields,
     updateEventSchedule,
@@ -59,7 +60,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const [schedBusy, setSchedBusy] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
-  const autoOpenedForId = useRef<string | null>(null);
+  const lastHandledManageEntry = useRef(0);
   const eventQrRef = useQrDownloadRef();
 
   useEffect(() => {
@@ -76,17 +77,18 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
 
   useEffect(() => {
     if (
+      !isSubAdmin &&
       selectedEventDetail &&
       selectedEventId &&
       selectedEventDetail.id === selectedEventId &&
-      autoOpenedForId.current !== selectedEventDetail.id
+      eventManageEntryKey > lastHandledManageEntry.current
     ) {
-      autoOpenedForId.current = selectedEventDetail.id;
+      lastHandledManageEntry.current = eventManageEntryKey;
       setFieldDraft(withRequiredEventCardFields(selectedEventDetail.fields ?? []));
       setNewField(TEST_PREFILL_ENABLED ? 'Test Department' : '');
       setFieldsOpen(true);
     }
-  }, [selectedEventDetail, selectedEventId]);
+  }, [eventManageEntryKey, isSubAdmin, selectedEventDetail, selectedEventId]);
 
   const ev = selectedEventDetail;
   const pending = (ev?.requests ?? []).filter((r) => r.status === 'PENDING');
