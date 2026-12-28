@@ -7,6 +7,7 @@ import { Button, Pill } from './UI';
 interface PhoneOtpVerificationProps {
   mobile: string;
   purpose: 'REGISTER' | 'INDIVIDUAL_LOGIN';
+  required?: boolean;
   verified: boolean;
   onVerifiedChange: (verified: boolean) => void;
   onSendOtp: (mobile: string, purpose: 'REGISTER' | 'INDIVIDUAL_LOGIN') => Promise<{ devOtp?: string; resendCooldownSeconds?: number }>;
@@ -17,6 +18,7 @@ interface PhoneOtpVerificationProps {
 export function PhoneOtpVerification({
   mobile,
   purpose,
+  required = false,
   verified,
   onVerifiedChange,
   onSendOtp,
@@ -115,7 +117,9 @@ export function PhoneOtpVerification({
       <View style={styles.headerRow}>
         <View style={styles.labelRow}>
           <Icon name="shield" size={14} color={colors.purple} />
-          <Text style={styles.label}>Mobile OTP Verification</Text>
+          <Text style={styles.label}>
+            Mobile OTP Verification{required ? <Text style={styles.requiredMark}> *</Text> : null}
+          </Text>
         </View>
         <Button
           title={cooldown > 0 ? `Resend (${cooldown}s)` : sent ? 'Resend OTP' : 'Send OTP'}
@@ -205,6 +209,10 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: colors.navy,
     flexShrink: 1,
+  },
+  requiredMark: {
+    color: '#d93025',
+    fontWeight: '800',
   },
   smsBanner: {
     flexDirection: 'row',

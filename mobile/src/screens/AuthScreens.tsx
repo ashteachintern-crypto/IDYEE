@@ -574,18 +574,19 @@ export function IndividualLoginScreen() {
           </Text>
         </View>
 
-        <Field label="Full Name" value={name} onChangeText={setName} placeholder="Your full name" />
-        <Field label="Mobile Number" value={mobile} onChangeText={setMobile} placeholder="10-digit mobile number" keyboardType="phone-pad" />
+        <Field label="Full Name" required value={name} onChangeText={setName} placeholder="Your full name" />
+        <Field label="Mobile Number" required value={mobile} onChangeText={setMobile} placeholder="10-digit mobile number" keyboardType="phone-pad" />
         <PhoneOtpVerification
           mobile={mobile}
           purpose="INDIVIDUAL_LOGIN"
+          required
           verified={mobileVerified}
           onVerifiedChange={setMobileVerified}
           onSendOtp={sendPhoneOtp}
           onVerifyOtp={verifyPhoneOtp}
           onToast={toast}
         />
-        <Field label="Location *" value={location} onChangeText={setLocation} placeholder="e.g. Goregaon East" />
+        <Field label="Location" required value={location} onChangeText={setLocation} placeholder="e.g. Goregaon East" />
 
         <Button
           title="Login / Continue"

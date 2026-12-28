@@ -109,6 +109,7 @@ export function Pill({
 
 interface FieldProps {
   label: string;
+  required?: boolean;
   value: string;
   onChangeText: (text: string) => void;
   placeholder?: string;
@@ -124,6 +125,7 @@ interface FieldProps {
 
 export function Field({
   label,
+  required = false,
   value,
   onChangeText,
   placeholder,
@@ -200,7 +202,9 @@ export function Field({
 
   return (
     <View style={[styles.field, style]}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={styles.fieldLabel}>
+        {label}{required ? <Text style={styles.requiredMark}> *</Text> : null}
+      </Text>
       {secureTextEntry ? (
         <View style={styles.secureInputWrap}>
           {input}
@@ -480,6 +484,10 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: '#615d79',
+  },
+  requiredMark: {
+    color: '#d93025',
+    fontWeight: '800',
   },
   input: {
     borderWidth: 1,
