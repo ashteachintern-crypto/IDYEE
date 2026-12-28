@@ -31,6 +31,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
     eventManageEntryKey,
     loadEventDetail,
     saveEventFields,
+    updateEventSchedule,
     deleteEvent,
     decideEventRequest,
     getEventQrPayload,
@@ -44,6 +45,12 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const [fieldsOpen, setFieldsOpen] = useState(false);
   const [fieldDraft, setFieldDraft] = useState<string[]>([]);
   const [newField, setNewField] = useState('');
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [scheduleStartDate, setScheduleStartDate] = useState('');
+  const [scheduleEndDate, setScheduleEndDate] = useState('');
+  const [scheduleStartTime, setScheduleStartTime] = useState('');
+  const [scheduleEndTime, setScheduleEndTime] = useState('');
+  const [scheduleBusy, setScheduleBusy] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
   const [filteredResultsOpen, setFilteredResultsOpen] = useState(false);
@@ -106,6 +113,59 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
     setFieldDraft(withRequiredEventCardFields(ev?.fields ?? []));
     setNewField(TEST_PREFILL_ENABLED ? 'Test Department' : '');
     setFieldsOpen(true);
+  };
+
+  const handleOpenSchedule = () => {
+    if (!ev) return;
+    setScheduleStartDate(ev.startDate);
+    setScheduleEndDate(ev.endDate);
+    setScheduleStartTime(ev.startTime);
+    setScheduleEndTime(ev.endTime);
+    setScheduleOpen(true);
+  };
+
+  const handleSaveSchedule = async () => {
+    if (!ev || scheduleBusy) return;
+    const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+    const timePattern = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+    const isCalendarDate = (value: string) => {
+      if (!datePattern.test(value)) return false;
+      const [year, month, day] = value.split('-').map(Number);
+      const parsed = new Date(Date.UTC(year, month - 1, day));
+      return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
+    };
+    if (!isCalendarDate(scheduleStartDate) || !isCalendarDate(scheduleEndDate)) {
+      toast('Enter valid dates in YYYY-MM-DD format');
+      return;
+    }
+    if (scheduleEndDate < scheduleStartDate) {
+      toast('End date cannot be before start date');
+      return;
+    }
+    if (!timePattern.test(scheduleStartTime) || !timePattern.test(scheduleEndTime)) {
+      toast('Enter valid times in HH:MM format');
+      return;
+    }
+    if (scheduleEndDate === scheduleStartDate && scheduleEndTime <= scheduleStartTime) {
+      toast('End time must be after start time when both dates match');
+      return;
+    }
+
+    setScheduleBusy(true);
+    try {
+      await updateEventSchedule(ev.id, {
+        startDate: scheduleStartDate,
+        endDate: scheduleEndDate,
+        startTime: scheduleStartTime,
+        endTime: scheduleEndTime,
+      });
+      setScheduleOpen(false);
+      toast('Event schedule updated');
+    } catch (e) {
+      toast(e instanceof Error ? e.message : 'Unable to update event schedule');
+    } finally {
+      setScheduleBusy(false);
+    }
   };
 
   const handleAddField = () => {
@@ -244,6 +304,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                   Required ID Card Fields: {ev.fields.join(', ') || 'None yet'}
                 </Text>
                 <View style={styles.actions}>
+                  <Button title="Edit Schedule" icon="clock" variant="secondary" onPress={handleOpenSchedule} />
                   <Button title="Create / Edit Event ID Card" icon="edit" variant="secondary" onPress={handleOpenFields} />
                   {!isSubAdmin ? (
                     <Button title="Delete Event" icon="trash" variant="danger" onPress={() => setDeleteOpen(true)} />
@@ -437,6 +498,58 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
         <Button title="Save Fields" fullWidth onPress={handleSaveFields} style={{ marginTop: 12 }} />
       </ModalSheet>
 
+      <ModalSheet visible={scheduleOpen} title="Edit Event Schedule" onClose={() => setScheduleOpen(false)}>
+        <Text style={[styles.sub, { marginBottom: 10 }]}>Update when this event starts and ends.</Text>
+        <View style={styles.scheduleRow}>
+          <Field
+            label="Start Date"
+            value={scheduleStartDate}
+            onChangeText={setScheduleStartDate}
+            placeholder="YYYY-MM-DD"
+            webInputType="date"
+            autoCapitalize="none"
+            style={{ flex: 1 }}
+          />
+          <Field
+            label="Start Time"
+            value={scheduleStartTime}
+            onChangeText={setScheduleStartTime}
+            placeholder="HH:MM"
+            webInputType="time"
+            autoCapitalize="none"
+            style={{ flex: 1 }}
+          />
+        </View>
+        <View style={styles.scheduleRow}>
+          <Field
+            label="End Date"
+            value={scheduleEndDate}
+            onChangeText={setScheduleEndDate}
+            placeholder="YYYY-MM-DD"
+            webInputType="date"
+            autoCapitalize="none"
+            style={{ flex: 1 }}
+          />
+          <Field
+            label="End Time"
+            value={scheduleEndTime}
+            onChangeText={setScheduleEndTime}
+            placeholder="HH:MM"
+            webInputType="time"
+            autoCapitalize="none"
+            style={{ flex: 1 }}
+          />
+        </View>
+        <Button
+          title="Save Schedule"
+          icon="check"
+          fullWidth
+          loading={scheduleBusy}
+          onPress={() => void handleSaveSchedule()}
+          style={{ marginTop: 10 }}
+        />
+      </ModalSheet>
+
       {/* Delete Event Confirmation Modal */}
       <ModalSheet visible={deleteOpen} title="Delete Event" onClose={() => setDeleteOpen(false)}>
         <Text style={styles.line}>
@@ -624,6 +737,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 9,
     color: colors.ink,
+  },
+  scheduleRow: {
+    flexDirection: 'row',
+    gap: 10,
   },
   fieldChip: {
     flexDirection: 'row',

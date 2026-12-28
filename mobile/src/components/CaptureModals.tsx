@@ -116,6 +116,35 @@ interface CameraCaptureModalProps {
   onCapture: (dataUri: string) => void;
 }
 
+function prepareWebPhoto(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new window.Image();
+    image.onload = () => {
+      try {
+        const maxDimension = 1600;
+        const scale = Math.min(1, maxDimension / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext('2d');
+        if (!context) throw new Error('Photo could not be processed. Please choose another image.');
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.76));
+      } catch (error) {
+        reject(error);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
+    };
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error('Photo could not be opened. Please try another image.'));
+    };
+    image.src = objectUrl;
+  });
+}
+
 export function CameraCaptureModal({
   visible,
   title,
@@ -128,6 +157,7 @@ export function CameraCaptureModal({
   const [busy, setBusy] = useState(false);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
   const [camError, setCamError] = useState('');
+  const isFace = facing === 'front';
 
   useEffect(() => {
     if (!visible) {
@@ -136,15 +166,18 @@ export function CameraCaptureModal({
       setBusy(false);
       return;
     }
-    if (!permission?.granted) {
+    if (Platform.OS !== 'web' && !permission?.granted) {
       void requestPermission().catch(() => {
-        setCamError('Camera permission unavailable. You can upload or take a photo below.');
+        setCamError('Camera permission unavailable. Check app permissions and try again.');
       });
     }
   }, [visible, permission?.granted, requestPermission]);
 
   const handleCapture = async () => {
-    if (!cameraRef.current) return;
+    if (!cameraRef.current) {
+      setCamError('Camera is still starting. Please wait a moment and try again.');
+      return;
+    }
     setBusy(true);
     setCamError('');
     try {
@@ -166,24 +199,62 @@ export function CameraCaptureModal({
     }
   };
 
-  const handleWebFilePick = () => {
+  const handleWebFilePick = (useCamera: boolean) => {
     if (Platform.OS !== 'web' || typeof document === 'undefined') return;
     const input = document.createElement('input');
     input.type = 'file';
     input.accept = 'image/*';
-    input.setAttribute('capture', facing === 'front' ? 'user' : 'environment');
+    if (useCamera) input.setAttribute('capture', facing === 'front' ? 'user' : 'environment');
+    input.setAttribute('aria-label', isFace ? 'Take face photo' : 'Take vehicle photo');
+    input.style.position = 'fixed';
+    input.style.left = '-10000px';
+    document.body.appendChild(input);
+    let cleanedUp = false;
+    const cleanup = () => {
+      if (cleanedUp) return;
+      cleanedUp = true;
+      window.removeEventListener('focus', handleWindowFocus);
+      input.remove();
+    };
+    const handleWindowFocus = () => {
+      window.setTimeout(() => {
+        if (!input.files?.length) {
+          cleanup();
+          setBusy(false);
+        }
+      }, 500);
+    };
+    window.addEventListener('focus', handleWindowFocus, { once: true });
+    input.addEventListener('cancel', () => {
+      cleanup();
+      setBusy(false);
+    }, { once: true });
     input.onchange = () => {
       const file = input.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (typeof reader.result === 'string') {
-          setPreviewUri(reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
+      cleanup();
+      if (!file) {
+        setBusy(false);
+        return;
+      }
+      void prepareWebPhoto(file)
+        .then((photo) => {
+          setPreviewUri(photo);
+          setCamError('');
+        })
+        .catch((error: unknown) => {
+          setCamError(error instanceof Error ? error.message : 'Photo could not be processed. Please try again.');
+        })
+        .finally(() => setBusy(false));
     };
-    input.click();
+    setBusy(true);
+    setCamError('');
+    try {
+      input.click();
+    } catch {
+      cleanup();
+      setBusy(false);
+      setCamError('Could not open the camera or photo gallery. Please try again.');
+    }
   };
 
   const handleConfirmPhoto = () => {
@@ -192,8 +263,6 @@ export function CameraCaptureModal({
     setPreviewUri(null);
     onClose();
   };
-
-  const isFace = facing === 'front';
 
   return (
     <ModalSheet visible={visible} title={title} onClose={onClose}>
@@ -206,6 +275,29 @@ export function CameraCaptureModal({
             <Button title="Retake" variant="secondary" icon="refresh" onPress={() => setPreviewUri(null)} style={{ flex: 1 }} />
             <Button title="Use Photo" variant="green" icon="check" onPress={handleConfirmPhoto} style={{ flex: 1 }} />
           </View>
+        </View>
+      ) : Platform.OS === 'web' ? (
+        <View style={{ gap: 12 }}>
+          <NoticeBox text={isFace
+            ? 'Take a face photo with your phone camera, or choose an existing image.'
+            : 'Take a vehicle photo with your phone camera, or choose an existing image.'} />
+          {camError ? <NoticeBox text={camError} /> : null}
+          <Button
+            title={isFace ? 'Take Face Photo' : 'Take Vehicle Photo'}
+            icon="camera"
+            fullWidth
+            loading={busy}
+            disabled={busy}
+            onPress={() => handleWebFilePick(true)}
+          />
+          <Button
+            title="Choose from Gallery"
+            variant="secondary"
+            fullWidth
+            disabled={busy}
+            onPress={() => handleWebFilePick(false)}
+          />
+          <Button title="Cancel" variant="ghost" fullWidth onPress={onClose} />
         </View>
       ) : permission?.granted ? (
         <View style={{ gap: 10 }}>
@@ -223,36 +315,13 @@ export function CameraCaptureModal({
             <Button title="Cancel" variant="secondary" onPress={onClose} style={{ flex: 1 }} />
             <Button title="Capture Photo" icon="camera" loading={busy} onPress={() => void handleCapture()} style={{ flex: 1 }} />
           </View>
-          {Platform.OS === 'web' ? (
-            <Button
-              title={isFace ? 'Upload Face Photo' : 'Upload Vehicle Photo'}
-              variant="ghost"
-              small
-              fullWidth
-              onPress={handleWebFilePick}
-            />
-          ) : null}
         </View>
       ) : (
         <View style={{ gap: 12 }}>
           <NoticeBox
-            text={
-              camError ||
-              (isFace
-                ? 'Allow camera access to capture a live face photo, or upload an image from your device.'
-                : 'Allow camera access to capture a live vehicle photo, or upload an image from your device.')
-            }
+            text={camError || 'Allow camera access to capture a live photo.'}
           />
           <Button title="Allow Camera" icon="camera" fullWidth onPress={() => void requestPermission()} />
-          {Platform.OS === 'web' ? (
-            <Button
-              title={isFace ? 'Take / Upload Face Photo' : 'Take / Upload Vehicle Photo'}
-              variant="secondary"
-              icon="camera"
-              fullWidth
-              onPress={handleWebFilePick}
-            />
-          ) : null}
           <Button title="Cancel" variant="ghost" fullWidth onPress={onClose} />
         </View>
       )}
