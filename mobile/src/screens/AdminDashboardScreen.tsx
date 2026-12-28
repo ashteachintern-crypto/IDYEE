@@ -34,7 +34,7 @@ import {
   ToggleSwitch,
 } from '../components/UI';
 import { AdminLayout } from './AdminLayout';
-import { EntriesTable } from '../components/EntriesTable';
+import { EntriesTable, FIXED_GATE_DETAIL_COLUMNS } from '../components/EntriesTable';
 import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
 import { TEST_ENTRY, TEST_PREFILL_ENABLED } from '../testPrefill';
 
@@ -786,6 +786,9 @@ export function AdminDashboardScreen() {
           entries={gateEntries.slice(0, 10)}
           maxVisibleRows={5}
           extraColumns={activeGate?.fields ?? []}
+          enabledFixedDetails={activeGate
+            ? FIXED_GATE_DETAIL_COLUMNS.filter((field) => isGateFieldEnabled(activeGate, field))
+            : []}
           showExit={Boolean(activeGate?.exitEnabled)}
           onView={setViewEntry}
           emptyText="No entries for this gate yet."

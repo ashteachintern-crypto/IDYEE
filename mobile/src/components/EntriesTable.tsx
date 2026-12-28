@@ -6,10 +6,17 @@ import type { EntryRecord } from '../types';
 import { SignaturePreview } from './CaptureModals';
 import { Button, EmptyState, Pill } from './UI';
 
+export const FIXED_GATE_DETAIL_COLUMNS = [
+  'Location',
+  'Reason to Enter',
+  'Room Number / House Number',
+] as const;
+
 interface EntriesTableProps {
   entries: EntryRecord[];
   maxVisibleRows?: number;
   extraColumns?: string[];
+  enabledFixedDetails?: string[];
   showExit?: boolean;
   onView: (entry: EntryRecord) => void;
   emptyText?: string;
@@ -19,6 +26,7 @@ export function EntriesTable({
   entries,
   maxVisibleRows,
   extraColumns = [],
+  enabledFixedDetails = [...FIXED_GATE_DETAIL_COLUMNS],
   showExit = true,
   onView,
   emptyText = 'No entries recorded yet.',
@@ -34,14 +42,14 @@ export function EntriesTable({
       contentContainerStyle={styles.scrollContent}
     >
       <View style={styles.table}>
-        {/* Fixed 7 Columns + Enabled Optional Columns */}
+        {/* Core columns plus enabled gate fields */}
         <View style={styles.headerRow}>
           <Text style={[styles.th, styles.colIndex]}>#</Text>
           <Text style={[styles.th, styles.colName]}>Name</Text>
           <Text style={[styles.th, styles.colNumber]}>Number</Text>
-          <Text style={[styles.th, styles.colLocation]}>Location</Text>
-          <Text style={[styles.th, styles.colReason]}>Reason to Enter</Text>
-          <Text style={[styles.th, styles.colRoom]}>Room / House No.</Text>
+          {enabledFixedDetails.includes('Location') ? <Text style={[styles.th, styles.colLocation]}>Location</Text> : null}
+          {enabledFixedDetails.includes('Reason to Enter') ? <Text style={[styles.th, styles.colReason]}>Reason to Enter</Text> : null}
+          {enabledFixedDetails.includes('Room Number / House Number') ? <Text style={[styles.th, styles.colRoom]}>Room / House No.</Text> : null}
           <Text style={[styles.th, styles.colDate]}>Date</Text>
           <Text style={[styles.th, styles.colTime]}>Time</Text>
           {dynamicCols.map((col) => (
@@ -82,17 +90,23 @@ export function EntriesTable({
                 {entry.mobile}
               </Text>
 
-              <Text style={[styles.td, styles.colLocation]} numberOfLines={1}>
-                {entry.details?.Location || '—'}
-              </Text>
+              {enabledFixedDetails.includes('Location') ? (
+                <Text style={[styles.td, styles.colLocation]} numberOfLines={1}>
+                  {entry.details?.Location || '—'}
+                </Text>
+              ) : null}
 
-              <Text style={[styles.td, styles.colReason]} numberOfLines={1}>
-                {entry.details?.['Reason to Enter'] || '—'}
-              </Text>
+              {enabledFixedDetails.includes('Reason to Enter') ? (
+                <Text style={[styles.td, styles.colReason]} numberOfLines={1}>
+                  {entry.details?.['Reason to Enter'] || '—'}
+                </Text>
+              ) : null}
 
-              <Text style={[styles.td, styles.colRoom]} numberOfLines={1}>
-                {entry.details?.['Room Number / House Number'] || '—'}
-              </Text>
+              {enabledFixedDetails.includes('Room Number / House Number') ? (
+                <Text style={[styles.td, styles.colRoom]} numberOfLines={1}>
+                  {entry.details?.['Room Number / House Number'] || '—'}
+                </Text>
+              ) : null}
 
               <Text style={[styles.td, styles.colDate]} numberOfLines={1}>
                 {entry.entryDate}

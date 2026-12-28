@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Platform, Pressable, Share, StyleSheet, Text, View } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { colors, OPTIONAL_GATE_FIELDS, todayIso } from '../theme';
-import { customFieldNames } from '../gateCheckIn';
+import { customFieldNames, isGateFieldEnabled } from '../gateCheckIn';
 import type { EntryRecord, SubAdminListItem } from '../types';
 import { Icon } from '../components/Icon';
 import {
@@ -17,7 +17,7 @@ import {
 } from '../components/UI';
 import { LocationMapPicker } from '../components/LocationMapPicker';
 import { TEST_PREFILL_ENABLED } from '../testPrefill';
-import { EntriesTable } from '../components/EntriesTable';
+import { EntriesTable, FIXED_GATE_DETAIL_COLUMNS } from '../components/EntriesTable';
 import { EntryMediaBadges } from '../components/CaptureModals';
 import { AdminLayout } from './AdminLayout';
 import { FilterEntriesModal } from './AdminDashboardScreen';
@@ -31,6 +31,10 @@ export function EntriesScreen() {
     ...gates.filter((g) => filter.gateId === 'ALL' || g.id === filter.gateId).flatMap((g) => g.fields),
     ...entries.flatMap((entry) => Object.keys(entry.details ?? {})),
   ]);
+  const selectedGate = gates.find((gate) => gate.id === filter.gateId);
+  const enabledFixedDetails = filter.gateId === 'ALL'
+    ? FIXED_GATE_DETAIL_COLUMNS.filter((field) => gates.some((gate) => isGateFieldEnabled(gate, field)))
+    : FIXED_GATE_DETAIL_COLUMNS.filter((field) => selectedGate && isGateFieldEnabled(selectedGate, field));
 
   useEffect(() => {
     void refreshEntries().catch((e) => toast(e instanceof Error ? e.message : 'Unable to load entries'));
@@ -54,6 +58,7 @@ export function EntriesScreen() {
         <EntriesTable
           entries={entries}
           extraColumns={[...OPTIONAL_GATE_FIELDS, ...customColumns]}
+          enabledFixedDetails={enabledFixedDetails}
           showExit
           onView={setViewEntry}
           emptyText="No records found matching your filter."

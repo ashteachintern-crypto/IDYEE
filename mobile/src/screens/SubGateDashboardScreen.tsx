@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
+import { isGateFieldEnabled } from '../gateCheckIn';
 import { colors } from '../theme';
 import type { EntryRecord } from '../types';
 import { BrandLockup } from '../components/Icon';
@@ -16,7 +17,7 @@ import {
 } from '../components/UI';
 import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
 import { ManualEntryModal, GateTableModal } from './AdminDashboardScreen';
-import { EntriesTable } from '../components/EntriesTable';
+import { EntriesTable, FIXED_GATE_DETAIL_COLUMNS } from '../components/EntriesTable';
 import { EntryMediaBadges } from '../components/CaptureModals';
 
 export function SubGateDashboardScreen() {
@@ -162,6 +163,9 @@ export function SubGateDashboardScreen() {
             <EntriesTable
               entries={rows}
               extraColumns={gate?.fields ?? []}
+              enabledFixedDetails={gate
+                ? FIXED_GATE_DETAIL_COLUMNS.filter((field) => isGateFieldEnabled(gate, field))
+                : []}
               showExit={Boolean(gate?.exitEnabled)}
               onView={setViewEntry}
               emptyText="No entries for this gate yet."
