@@ -494,6 +494,7 @@ export function AdminDashboardScreen() {
     createEvent,
     deleteEvent,
     loadEventDetail,
+    openEventCardEditor,
     recordEntryExit,
     go,
     toast,
@@ -565,6 +566,7 @@ export function AdminDashboardScreen() {
       setEvName(TEST_PREFILL_ENABLED ? 'IDYEE Test Event' : '');
       setCreateEventOpen(false);
       toast(`Event created (${ev.eventCode})`);
+      openEventCardEditor(ev.id);
       go('eventManage');
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Unable to create event');
@@ -747,6 +749,7 @@ export function AdminDashboardScreen() {
                     small
                     onPress={async () => {
                       await loadEventDetail(ev.id);
+                      openEventCardEditor(ev.id);
                       go('eventManage');
                     }}
                   />

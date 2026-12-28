@@ -46,6 +46,8 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const {
     selectedEventId,
     selectedEventDetail,
+    eventCardEditorRequestId,
+    clearEventCardEditorRequest,
     loadEventDetail,
     saveEventFields,
     updateEventSchedule,
@@ -103,12 +105,18 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   }, [selectedEventId, loadEventDetail, toast]);
 
   useEffect(() => {
-    if (!isSubAdmin && selectedEventDetail && selectedEventId && selectedEventDetail.id === selectedEventId) {
+    if (
+      !isSubAdmin &&
+      eventCardEditorRequestId &&
+      selectedEventId === eventCardEditorRequestId &&
+      selectedEventDetail?.id === eventCardEditorRequestId
+    ) {
       setFieldDraft(withRequiredEventCardFields(selectedEventDetail.fields ?? []));
       setNewField(TEST_PREFILL_ENABLED ? 'Test Department' : '');
       setFieldsOpen(true);
+      clearEventCardEditorRequest();
     }
-  }, [isSubAdmin, selectedEventDetail?.id, selectedEventId]);
+  }, [clearEventCardEditorRequest, eventCardEditorRequestId, isSubAdmin, selectedEventDetail, selectedEventId]);
 
   const ev = selectedEventDetail;
   const pending = (ev?.requests ?? []).filter((r) => String(r.status).toUpperCase() === 'PENDING');

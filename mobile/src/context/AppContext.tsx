@@ -74,6 +74,9 @@ interface AppContextValue {
   setApiUrl: (u: string) => Promise<void>;
   screen: AppScreen;
   go: (s: AppScreen) => void;
+  eventCardEditorRequestId: string | null;
+  openEventCardEditor: (eventId: string) => void;
+  clearEventCardEditorRequest: () => void;
   mobileTab: MobileTab;
   setMobileTab: (t: MobileTab) => void;
   role: UserRole | null;
@@ -172,6 +175,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [mode] = useState<AppMode>('live');
   const [apiUrl, setApiUrlState] = useState(getDefaultApiUrl());
   const [screen, setScreen] = useState<AppScreen>('welcome');
+  const [eventCardEditorRequestId, setEventCardEditorRequestId] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<MobileTab>('Home');
   const [role, setRole] = useState<UserRole | null>(null);
   const [token, setToken] = useState<string | null>(null);
@@ -313,6 +317,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const go = useCallback((s: AppScreen) => {
     if (s === 'welcome') setPendingGateId(null);
     setScreen(s);
+  }, []);
+
+  const openEventCardEditor = useCallback((eventId: string) => {
+    setEventCardEditorRequestId(eventId);
+  }, []);
+
+  const clearEventCardEditorRequest = useCallback(() => {
+    setEventCardEditorRequestId(null);
   }, []);
 
   const toggleQrType = useCallback(() => {
@@ -1336,6 +1348,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setApiUrl,
         screen,
         go,
+        eventCardEditorRequestId,
+        openEventCardEditor,
+        clearEventCardEditorRequest,
         mobileTab,
         setMobileTab,
         role,
