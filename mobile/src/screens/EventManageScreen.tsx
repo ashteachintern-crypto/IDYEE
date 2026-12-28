@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useApp } from '../context/AppContext';
@@ -46,7 +46,6 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const {
     selectedEventId,
     selectedEventDetail,
-    eventManageEntryKey,
     loadEventDetail,
     saveEventFields,
     updateEventSchedule,
@@ -80,7 +79,6 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [pendingDecisionId, setPendingDecisionId] = useState<string | null>(null);
-  const lastHandledManageEntry = useRef(0);
   const eventQrRef = useQrDownloadRef();
 
   useEffect(() => {
@@ -105,19 +103,12 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   }, [selectedEventId, loadEventDetail, toast]);
 
   useEffect(() => {
-    if (
-      !isSubAdmin &&
-      selectedEventDetail &&
-      selectedEventId &&
-      selectedEventDetail.id === selectedEventId &&
-      eventManageEntryKey > lastHandledManageEntry.current
-    ) {
-      lastHandledManageEntry.current = eventManageEntryKey;
+    if (!isSubAdmin && selectedEventDetail && selectedEventId && selectedEventDetail.id === selectedEventId) {
       setFieldDraft(withRequiredEventCardFields(selectedEventDetail.fields ?? []));
       setNewField(TEST_PREFILL_ENABLED ? 'Test Department' : '');
       setFieldsOpen(true);
     }
-  }, [eventManageEntryKey, isSubAdmin, selectedEventDetail, selectedEventId]);
+  }, [isSubAdmin, selectedEventDetail?.id, selectedEventId]);
 
   const ev = selectedEventDetail;
   const pending = (ev?.requests ?? []).filter((r) => String(r.status).toUpperCase() === 'PENDING');
