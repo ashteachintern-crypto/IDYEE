@@ -148,6 +148,23 @@ export function IndividualAppScreen() {
   const recentActivityWithOpenExit = activeExitEntry && !recentActivity.some((entry) => entry.id === activeExitEntry.id)
     ? [activeExitEntry, ...recentActivity.slice(0, 2)]
     : recentActivity;
+  const profileAdditionalDetails = new Map<string, string>();
+  activity.forEach((entry) => {
+    Object.entries(entry.details ?? {}).forEach(([field, rawValue]) => {
+      if (
+        ['Location', 'Reason to Enter', 'Room Number / House Number'].includes(field)
+        || profileAdditionalDetails.has(field)
+        || !rawValue?.trim()
+      ) return;
+
+      const value = field === 'Face Photo' || field === 'Vehicle Photo'
+        ? 'Captured'
+        : field === 'Signature'
+          ? 'Signed'
+          : rawValue.trim();
+      profileAdditionalDetails.set(field, value);
+    });
+  });
 
   const openApprovedPasses = async () => {
     setPasses({ approvedPasses: [], requests: [] });
@@ -472,13 +489,12 @@ export function IndividualAppScreen() {
                 <Text style={styles.cardHeading}>Personal details</Text>
                 <Text style={styles.detailRow}>Name: <Text style={styles.bold}>{individual?.name}</Text></Text>
                 <Text style={styles.detailRow}>Mobile: <Text style={styles.bold}>{individual?.mobile}</Text></Text>
-                <Text style={styles.detailRow}>Location: <Text style={styles.bold}>{individual?.location || '—'}</Text></Text>
-                <Text style={styles.detailRow}>
-                  Reason to Enter: <Text style={styles.bold}>{individual?.reasonToEnter || '—'}</Text>
-                </Text>
-                <Text style={styles.detailRow}>
-                  Room Number / House Number: <Text style={styles.bold}>{individual?.roomNumber || '—'}</Text>
-                </Text>
+                <Text style={styles.detailRow}>Location: <Text style={styles.bold}>{individual?.location || '\u2014'}</Text></Text>
+                {Array.from(profileAdditionalDetails.entries()).map(([field, value]) => (
+                  <Text key={field} style={styles.detailRow}>
+                    {field}: <Text style={styles.bold}>{value}</Text>
+                  </Text>
+                ))}
                 <Button
                   title="Edit profile"
                   variant="green"
