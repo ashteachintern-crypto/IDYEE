@@ -15,6 +15,7 @@ import {
 } from '../components/UI';
 import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
 import { TEST_PREFILL_ENABLED } from '../testPrefill';
+import type { EventRequest } from '../types';
 
 function withRequiredEventCardFields(fields: string[] = []) {
   const required = new Set(REQUIRED_EVENT_ID_CARD_FIELDS.map((field) => field.toLowerCase()));
@@ -345,40 +346,12 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                   title="Pending Requests"
                   right={<Pill label={String(pending.length)} tone="amber" />}
                 />
-                {pending.length ? (
-                  pending.map((r) => (
-                    <View key={r.id} style={styles.activityItem}>
-                      <Text style={styles.bold}>{r.data?.['Full Name'] || r.data?.Name || 'Participant'}</Text>
-                      <Text style={styles.sub}>
-                        {Object.entries(r.data || {})
-                          .map(([k, v]) => `${k}: ${v}`)
-                          .join(' • ')}
-                      </Text>
-                      <View style={styles.actions}>
-                        <Button
-                          title="Approve"
-                          variant="green"
-                          small
-                          icon="check"
-                          loading={pendingDecisionId === r.id}
-                          disabled={pendingDecisionId !== null && pendingDecisionId !== r.id}
-                          onPress={() => void handleDecideRequest(r.id, true)}
-                        />
-                        <Button
-                          title="Reject"
-                          variant="danger"
-                          small
-                          icon="close"
-                          loading={pendingDecisionId === r.id}
-                          disabled={pendingDecisionId !== null && pendingDecisionId !== r.id}
-                          onPress={() => void handleDecideRequest(r.id, false)}
-                        />
-                      </View>
-                    </View>
-                  ))
-                ) : (
-                  <EmptyState text="No pending requests" />
-                )}
+                <PendingRequestsTable
+                  requests={pending}
+                  fields={ev.fields}
+                  pendingDecisionId={pendingDecisionId}
+                  onDecide={(requestId, approve) => void handleDecideRequest(requestId, approve)}
+                />
               </Card>
 
               <Card style={isWide ? { flex: 1 } : null}>
@@ -622,6 +595,96 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   );
 }
 
+function PendingRequestsTable({
+  requests,
+  fields,
+  pendingDecisionId,
+  onDecide,
+}: {
+  requests: EventRequest[];
+  fields: string[];
+  pendingDecisionId: string | null;
+  onDecide: (requestId: string, approve: boolean) => void;
+}) {
+  const reservedFields = new Set([
+    'name', 'full name', 'number', 'mobile', 'mobile number', 'phone', 'email', 'college', 'college name',
+  ]);
+  const additionalFields = Array.from(new Set([
+    ...fields,
+    ...requests.flatMap((request) => Object.keys(request.data ?? {})),
+  ])).filter((field) => field.trim() && !reservedFields.has(field.trim().toLowerCase()));
+  const tableWidth = 30 + 126 + 110 + 155 + 135 + 182 + additionalFields.length * 140;
+
+  return (
+    <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator>
+      <View style={[styles.requestTable, { width: tableWidth }]}>
+        <View style={styles.requestHeaderRow}>
+          <Text style={[styles.requestHeaderText, styles.requestIndexColumn]}>#</Text>
+          <Text style={[styles.requestHeaderText, styles.requestNameColumn]}>Name</Text>
+          <Text style={[styles.requestHeaderText, styles.requestNumberColumn]}>Number</Text>
+          <Text style={[styles.requestHeaderText, styles.requestEmailColumn]}>Email</Text>
+          <Text style={[styles.requestHeaderText, styles.requestCollegeColumn]}>College name</Text>
+          {additionalFields.map((field) => (
+            <Text key={field} style={[styles.requestHeaderText, styles.requestCustomColumn]} numberOfLines={1}>
+              {field}
+            </Text>
+          ))}
+          <Text style={[styles.requestHeaderText, styles.requestActionColumn]}>Actions</Text>
+        </View>
+        {requests.length ? requests.map((request, index) => {
+          const data = request.data ?? {};
+          return (
+            <View key={request.id} style={[styles.requestDataRow, index % 2 ? styles.requestDataRowAlt : null]}>
+              <Text style={[styles.requestCell, styles.requestIndexColumn]}>{index + 1}</Text>
+              <Text style={[styles.requestCell, styles.requestNameColumn]} numberOfLines={1}>
+                {data['Full Name'] || data.Name || 'Participant'}
+              </Text>
+              <Text style={[styles.requestCell, styles.requestNumberColumn]} numberOfLines={1}>
+                {data.Number || data['Mobile Number'] || request.mobile || '—'}
+              </Text>
+              <Text style={[styles.requestCell, styles.requestEmailColumn]} numberOfLines={1}>
+                {data.Email || data.email || '—'}
+              </Text>
+              <Text style={[styles.requestCell, styles.requestCollegeColumn]} numberOfLines={1}>
+                {data['College name'] || data.College || '—'}
+              </Text>
+              {additionalFields.map((field) => (
+                <Text key={field} style={[styles.requestCell, styles.requestCustomColumn]} numberOfLines={1}>
+                  {data[field] || '—'}
+                </Text>
+              ))}
+              <View style={[styles.requestActionColumn, styles.requestActions]}>
+                <Button
+                  title="Approve"
+                  variant="green"
+                  small
+                  icon="check"
+                  loading={pendingDecisionId === request.id}
+                  disabled={pendingDecisionId !== null && pendingDecisionId !== request.id}
+                  onPress={() => onDecide(request.id, true)}
+                />
+                <Button
+                  title="Reject"
+                  variant="danger"
+                  small
+                  icon="close"
+                  loading={pendingDecisionId === request.id}
+                  disabled={pendingDecisionId !== null && pendingDecisionId !== request.id}
+                  onPress={() => onDecide(request.id, false)}
+                />
+              </View>
+            </View>
+          );
+        }) : (
+          <View style={styles.requestEmpty}>
+            <EmptyState text="No pending requests" />
+          </View>
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
   root: {
     flex: 1,
@@ -741,6 +804,60 @@ const styles = StyleSheet.create({
   scheduleRow: {
     flexDirection: 'row',
     gap: 10,
+  },
+  requestTable: {
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 12,
+    overflow: 'hidden',
+    backgroundColor: colors.surface,
+  },
+  requestHeaderRow: {
+    minHeight: 40,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    backgroundColor: '#f3f7fc',
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+  },
+  requestDataRow: {
+    minHeight: 48,
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 8,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+    backgroundColor: colors.surface,
+  },
+  requestDataRowAlt: {
+    backgroundColor: '#f7fafe',
+  },
+  requestEmpty: {
+    paddingVertical: 12,
+  },
+  requestHeaderText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: colors.muted,
+    paddingRight: 8,
+  },
+  requestCell: {
+    fontSize: 11.5,
+    color: colors.navy,
+    paddingRight: 8,
+  },
+  requestIndexColumn: { width: 30 },
+  requestNameColumn: { width: 126, fontWeight: '700' },
+  requestNumberColumn: { width: 110 },
+  requestEmailColumn: { width: 155 },
+  requestCollegeColumn: { width: 135 },
+  requestCustomColumn: { width: 140 },
+  requestActionColumn: { width: 182 },
+  requestActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
   },
   fieldChip: {
     flexDirection: 'row',
