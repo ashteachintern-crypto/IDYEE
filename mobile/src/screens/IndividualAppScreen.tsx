@@ -54,6 +54,7 @@ export function IndividualAppScreen() {
   const [activityScope, setActivityScope] = useState<'all' | 'today'>('all');
   const [activity, setActivity] = useState<EntryRecord[]>([]);
   const [passes, setPasses] = useState<IndividualPassSummary>({ approvedPasses: [], requests: [] });
+  const pendingPassRequests = passes.requests.filter((request) => request.status === 'PENDING');
 
   const [approvedPassesOpen, setApprovedPassesOpen] = useState(false);
   const [passesLoading, setPassesLoading] = useState(false);
@@ -833,31 +834,16 @@ export function IndividualAppScreen() {
               style={{ marginTop: 8, marginBottom: 14 }}
             />
 
-            {passes.approvedPasses.length > 0 ? (
+            {pendingPassRequests.length > 0 ? (
               <>
-                <Text style={styles.cardHeading}>Approved Passes</Text>
-                {passes.approvedPasses.map((p) => (
-                  <View key={p.id} style={styles.activityCard}>
-                    <View style={{ flex: 1 }}>
-                      <Text style={styles.activityTitle}>{p.event.name}</Text>
-                      <Text style={styles.activitySub}>{p.event.eventCode} • {p.event.startDate}</Text>
-                    </View>
-                    <Pill label="Approved" tone="green" />
-                  </View>
-                ))}
-              </>
-            ) : null}
-
-            {passes.requests.length > 0 ? (
-              <>
-                <Text style={[styles.cardHeading, { marginTop: 10 }]}>Your Requests</Text>
-                {passes.requests.map((r) => (
+                <Text style={[styles.cardHeading, { marginTop: 10 }]}>Pending Requests</Text>
+                {pendingPassRequests.map((r) => (
                   <View key={r.id} style={styles.activityCard}>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.activityTitle}>{r.event.name}</Text>
                       <Text style={styles.activitySub}>{r.event.eventCode}</Text>
                     </View>
-                    <Pill label={r.status} tone={r.status === 'PENDING' ? 'amber' : 'rose'} />
+                    <Pill label="Pending" tone="amber" />
                   </View>
                 ))}
               </>

@@ -1126,7 +1126,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       );
       const requests = db.events.flatMap((ev) =>
         ev.requests
-          .filter((r) => r.mobile === db.individual.mobile && r.status !== 'APPROVED')
+          .filter((r) => r.mobile === db.individual.mobile && r.status === 'PENDING')
           .map((r) => ({
             id: r.id,
             status: r.status,

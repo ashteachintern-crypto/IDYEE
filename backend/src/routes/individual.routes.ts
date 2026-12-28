@@ -254,7 +254,7 @@ individualRouter.get('/passes', async (req, res) => {
       orderBy: { approvedAt: 'desc' },
     }),
     prisma.eventRequest.findMany({
-      where: { mobile: user.mobile, status: { not: 'APPROVED' } },
+      where: { mobile: user.mobile, status: 'PENDING' },
       include: { event: { select: { id: true, name: true, eventCode: true, startDate: true, endDate: true } } },
       orderBy: { createdAt: 'desc' },
     }),
