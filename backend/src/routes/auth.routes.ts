@@ -36,7 +36,7 @@ const subAdminLoginSchema = z.object({
 const individualLoginSchema = z.object({
   name: z.string().trim().min(2, 'Full name is required'),
   mobile: z.string().trim().min(6, 'Mobile number is required'),
-  location: z.string().trim().optional().default(''),
+  location: z.string().trim().min(1, 'Location is required'),
 });
 
 const otpSendSchema = z.object({

@@ -541,6 +541,10 @@ export function IndividualLoginScreen() {
       toast('Enter your full name and mobile number');
       return;
     }
+    if (!location.trim()) {
+      toast('Enter your location');
+      return;
+    }
     if (!mobileVerified) {
       toast('Please verify your mobile number with OTP first');
       return;
@@ -581,7 +585,7 @@ export function IndividualLoginScreen() {
           onVerifyOtp={verifyPhoneOtp}
           onToast={toast}
         />
-        <Field label="Location" value={location} onChangeText={setLocation} placeholder="e.g. Goregaon East" />
+        <Field label="Location *" value={location} onChangeText={setLocation} placeholder="e.g. Goregaon East" />
 
         <Button
           title="Login / Continue"
