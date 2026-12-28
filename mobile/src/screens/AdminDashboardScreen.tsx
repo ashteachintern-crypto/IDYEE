@@ -30,7 +30,6 @@ import {
   QrCodeGraphic,
   SelectField,
   SectionHeader,
-  StatCard,
   ToggleSwitch,
 } from '../components/UI';
 import { AdminLayout } from './AdminLayout';
@@ -479,7 +478,6 @@ export function AdminDashboardScreen() {
   const isWide = width >= 960;
   const {
     admin,
-    stats,
     gates,
     events,
     entries,
@@ -650,26 +648,6 @@ export function AdminDashboardScreen() {
           </View>
         </View>
       </Card>
-
-      {/* Dashboard Stat Cards */}
-      <View style={styles.statsGrid}>
-        <StatCard
-          icon="activity"
-          tone="teal"
-          label="Today's Entries"
-          value={stats.todayEntries}
-          hint="Entries recorded today"
-          style={isWide ? styles.statItem4 : styles.statItem2}
-        />
-        <StatCard
-          icon="calendar"
-          tone="rose"
-          label="Events"
-          value={stats.eventsCount}
-          hint="Managed events"
-          style={isWide ? styles.statItem4 : styles.statItem2}
-        />
-      </View>
 
       <View style={styles.twoCol}>
         <Card>
@@ -963,21 +941,6 @@ export function AdminDashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  statsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-    marginBottom: 16,
-  },
-  statItem4: {
-    width: '23.8%',
-    minWidth: 180,
-    flexGrow: 1,
-  },
-  statItem2: {
-    width: '47%',
-    flexGrow: 1,
-  },
   twoCol: {
     gap: 16,
   },
