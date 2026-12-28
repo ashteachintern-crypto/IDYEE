@@ -401,7 +401,7 @@ export function IndividualAppScreen() {
                   <View style={[styles.quickIcon, { backgroundColor: colors.lavender }]}>
                     <Icon name="scan" size={19} color={colors.purple} />
                   </View>
-                  <Text style={styles.quickText}>Scan QR</Text>
+                  <Text style={styles.quickText}>Approved Passes</Text>
                 </Pressable>
                 <Pressable onPress={openPassesModal} style={styles.quickBtn}>
                   <View style={[styles.quickIcon, { backgroundColor: colors.emeraldSoft }]}>
