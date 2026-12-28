@@ -1,6 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { Linking, Platform } from 'react-native';
-import { apiRequest, getDefaultApiUrl } from '../api/client';
+import { ApiError, apiRequest, getDefaultApiUrl } from '../api/client';
 import { gateQrPayload, parseQrTarget, type GateScanResult } from '../gateCheckIn';
 import {
   buildDemoCsv,
@@ -1322,8 +1322,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           message: res.message,
         };
       } catch (err) {
-        if (err instanceof Error && err.message.includes('No approved')) {
-          return { verified: false, message: err.message };
+        if (err instanceof ApiError && err.status === 403) {
+          const details = err.details as { message?: unknown; event?: { name?: unknown } } | undefined;
+          if (typeof details?.message === 'string' && details.message.includes('No approved participant record')) {
+            return {
+              verified: false,
+              eventName: typeof details.event?.name === 'string' ? details.event.name : undefined,
+              message: details.message,
+            };
+          }
         }
         throw err;
       }
