@@ -181,7 +181,7 @@ export function AdminChoicesScreen() {
             </View>
             <Text style={styles.choiceTitle}>Sub-Admin</Text>
             <Text style={styles.choiceSub}>Sub-Admin watchman or guard to verify QR passes and log entries.</Text>
-            <Button title="Security login" variant="green" icon="arrow" fullWidth onPress={() => go('subAdminLogin')} />
+            <Button title="Sub Admin login" variant="green" icon="arrow" fullWidth onPress={() => go('subAdminLogin')} />
           </View>
 
           <View style={[styles.choiceCard, isWide ? styles.choiceCardWide : styles.choiceCardMobile]}>
