@@ -749,7 +749,6 @@ export function AdminDashboardScreen() {
                     small
                     onPress={async () => {
                       await loadEventDetail(ev.id);
-                      openEventCardEditor(ev.id);
                       go('eventManage');
                     }}
                   />
