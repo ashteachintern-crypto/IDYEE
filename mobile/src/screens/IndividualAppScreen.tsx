@@ -1,9 +1,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
-import { customFieldNames, entryDetails, isGateFieldEnabled, parseQrTarget } from '../gateCheckIn';
+import { customFieldNames, entryDetails, isGateFieldEnabled } from '../gateCheckIn';
 import { cardShadow, colors, REASON_TO_ENTER_OPTIONS } from '../theme';
 import type { EntryRecord, EventItem, Gate, IndividualPassSummary } from '../types';
 import { BrandLockup, Icon, type IconName } from '../components/Icon';
@@ -37,13 +36,11 @@ export function IndividualAppScreen() {
     pendingGateId,
     setPendingGateId,
     loadGateCheckIn,
-    loadAvailableEventsForScanner,
     loadIndividualPasses,
     scanGateQr,
     confirmIndividualExit,
     lookupEventByCode,
     sendEventRequest,
-    scanEventQr,
     updateIndividualProfile,
     saveIndividualEntryDefaults,
     deleteAccount,
@@ -56,47 +53,10 @@ export function IndividualAppScreen() {
   const [activity, setActivity] = useState<EntryRecord[]>([]);
   const [passes, setPasses] = useState<IndividualPassSummary>({ approvedPasses: [], requests: [] });
 
-  const [scanModalOpen, setScanModalOpen] = useState(false);
-  const [scanModalTab, setScanModalTab] = useState<'qr' | 'camera'>('qr');
+  const [approvedPassesOpen, setApprovedPassesOpen] = useState(false);
   const [passesLoading, setPassesLoading] = useState(false);
-  const [useCamera, setUseCamera] = useState(false);
-  const [cameraError, setCameraError] = useState('');
-  const scannedLock = useRef(false);
-  const [permission, requestPermission] = useCameraPermissions();
-  const scanLineProgress = useRef(new Animated.Value(0)).current;
-  const [availableEvents, setAvailableEvents] = useState<EventItem[]>([]);
-  const [eventScanOpen, setEventScanOpen] = useState(false);
-  const [selectedScanEventId, setSelectedScanEventId] = useState<string>('');
-
-  useEffect(() => {
-    if (!scanModalOpen || scanModalTab !== 'camera' || !useCamera) {
-      scanLineProgress.setValue(0);
-      return;
-    }
-
-    const scanAnimation = Animated.loop(
-      Animated.sequence([
-        Animated.timing(scanLineProgress, {
-          toValue: 1,
-          duration: 1400,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: Platform.OS !== 'web',
-        }),
-        Animated.timing(scanLineProgress, {
-          toValue: 0,
-          duration: 1400,
-          easing: Easing.inOut(Easing.quad),
-          useNativeDriver: Platform.OS !== 'web',
-        }),
-      ]),
-    );
-    scanAnimation.start();
-
-    return () => scanAnimation.stop();
-  }, [scanLineProgress, scanModalOpen, scanModalTab, useCamera]);
 
   const [exitConfirm, setExitConfirm] = useState<{ entry: EntryRecord; gateName: string } | null>(null);
-  const [eventScanResult, setEventScanResult] = useState<{ verified: boolean; participantName?: string; eventName?: string; message: string } | null>(null);
 
   // Gate Check-In Form (Fixed fields + enabled optional gate features)
   const [checkInGate, setCheckInGate] = useState<Gate | null>(null);
@@ -181,44 +141,14 @@ export function IndividualAppScreen() {
     ? [activeExitEntry, ...recentActivity.slice(0, 2)]
     : recentActivity;
 
-  const startCameraScanner = async () => {
-    setCameraError('');
-    try {
-      const res = permission?.granted ? permission : await requestPermission();
-      if (res?.granted) {
-        setUseCamera(true);
-      } else {
-        setUseCamera(false);
-        setCameraError('Camera permission denied. Please allow camera access to scan QR codes.');
-      }
-    } catch {
-      setUseCamera(false);
-      setCameraError('Camera is not available on this device/browser.');
-    }
-  };
-
-  const openScanner = async (initialTab: 'qr' | 'camera' = 'qr') => {
-    scannedLock.current = false;
-    setCameraError('');
-    setScanModalTab(initialTab);
-    setUseCamera(initialTab === 'camera');
+  const openApprovedPasses = async () => {
     setPasses({ approvedPasses: [], requests: [] });
     setPassesLoading(true);
-    setScanModalOpen(true);
-    if (initialTab === 'camera') {
-      void startCameraScanner();
-    }
+    setApprovedPassesOpen(true);
     const passLoad = loadIndividualPasses()
       .then(setPasses)
       .catch(() => setPasses({ approvedPasses: [], requests: [] }))
       .finally(() => setPassesLoading(false));
-    try {
-      const eList = await loadAvailableEventsForScanner();
-      setAvailableEvents(eList);
-      if (eList[0]) setSelectedScanEventId(eList[0].id);
-    } catch {
-      // ignore loader error cleanly
-    }
     await passLoad;
   };
 
@@ -237,7 +167,6 @@ export function IndividualAppScreen() {
 
   const handleGateScanById = useCallback(async (gateId: string) => {
     setScanModalOpen(false);
-    setUseCamera(false);
     try {
       const { gate, openEntry } = await loadGateCheckIn(gateId);
       if (openEntry) {
@@ -319,36 +248,6 @@ export function IndividualAppScreen() {
     }
   };
 
-  const handleEventScan = async (params: { eventId?: string; eventCode?: string }) => {
-    try {
-      const res = await scanEventQr(params);
-      setEventScanOpen(false);
-      setScanModalOpen(false);
-      setEventScanResult(res);
-    } catch (e) {
-      toast(e instanceof Error ? e.message : 'Event scan failed');
-    }
-  };
-
-  const handleCameraBarcode = async (raw: string) => {
-    if (scannedLock.current) return;
-    const target = parseQrTarget(raw);
-    if (!target) {
-      toast('Unrecognized QR code');
-      return;
-    }
-    scannedLock.current = true;
-    if (target.kind === 'gate') {
-      await handleGateScanById(target.id);
-    } else {
-      await handleEventScan({ eventCode: target.code });
-    }
-  };
-
-  const handleEnableCamera = async () => {
-    await startCameraScanner();
-  };
-
   const initial = (individual?.name || 'U').slice(0, 1).toUpperCase();
 
   return (
@@ -397,10 +296,7 @@ export function IndividualAppScreen() {
               </View>
 
               <View style={styles.quickGrid}>
-                <Pressable onPress={() => void openScanner('qr')} style={styles.quickBtn}>
-                  <View style={[styles.quickIcon, { backgroundColor: colors.lavender }]}>
-                    <Icon name="scan" size={19} color={colors.purple} />
-                  </View>
+                <Pressable onPress={() => void openApprovedPasses()} style={styles.quickBtn}>
                   <Text style={styles.quickText}>Approved Passes</Text>
                 </Pressable>
                 <Pressable onPress={openPassesModal} style={styles.quickBtn}>
@@ -607,10 +503,6 @@ export function IndividualAppScreen() {
             );
           })}
 
-          <Pressable onPress={() => void openScanner('camera')} style={styles.scanFab}>
-            <Icon name="scan" size={25} color={colors.white} />
-          </Pressable>
-
           {(
             [
               { label: 'Profile', icon: 'user' },
@@ -628,143 +520,32 @@ export function IndividualAppScreen() {
         </View>
       </View>
 
-      {/* QR Pass & Scanner Modal */}
+      {/* Approved Passes Modal */}
       <ModalSheet
-        visible={scanModalOpen}
-        title={scanModalTab === 'qr' ? 'Approved Passes' : 'Scan QR Code'}
-        onClose={() => {
-          setUseCamera(false);
-          setCameraError('');
-          setScanModalOpen(false);
-        }}
+        visible={approvedPassesOpen}
+        title="Approved Passes"
+        onClose={() => setApprovedPassesOpen(false)}
       >
-        <View style={styles.modalTabRow}>
-          <Pressable
-            onPress={() => {
-              setUseCamera(false);
-              setScanModalTab('qr');
-            }}
-            style={[styles.modalTabBtn, scanModalTab === 'qr' ? styles.modalTabBtnActive : null]}
-          >
-            <Text style={[styles.modalTabText, scanModalTab === 'qr' ? styles.modalTabTextActive : null]}>
-              Approved Passes
-            </Text>
-          </Pressable>
-          <Pressable
-            onPress={() => {
-              setScanModalTab('camera');
-              void startCameraScanner();
-            }}
-            style={[styles.modalTabBtn, scanModalTab === 'camera' ? styles.modalTabBtnActive : null]}
-          >
-            <Text style={[styles.modalTabText, scanModalTab === 'camera' ? styles.modalTabTextActive : null]}>
-              Scan Camera
-            </Text>
-          </Pressable>
-        </View>
-
-        {scanModalTab === 'qr' ? (
-          <View>
-            {passesLoading ? (
-              <Text style={styles.activitySub}>Loading approved passes…</Text>
-            ) : passes.approvedPasses.length ? (
-              passes.approvedPasses.map((pass) => (
-                <View key={pass.id} style={styles.approvedPassCard}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.activityTitle}>{pass.event.name}</Text>
-                    <Text style={styles.activitySub}>Event ID: {pass.event.eventCode}</Text>
-                    <Text style={styles.activitySub}>
-                      {pass.event.startDate === pass.event.endDate
-                        ? pass.event.startDate
-                        : `${pass.event.startDate} – ${pass.event.endDate}`}
-                    </Text>
-                  </View>
-                  <Pill label="Approved" tone="green" />
-                </View>
-              ))
-            ) : (
-              <EmptyState text="No approved event passes yet." />
-            )}
-            <Button
-              title="Request an event pass"
-              variant="secondary"
-              icon="ticket"
-              fullWidth
-              onPress={() => {
-                setScanModalOpen(false);
-                void openPassesModal();
-              }}
-              style={{ marginTop: 10 }}
-            />
-          </View>
-        ) : (
-          <>
-            {useCamera && permission?.granted ? (
-              <View style={styles.cameraWrap}>
-                <CameraView
-                  style={{ flex: 1 }}
-                  facing="back"
-                  barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                  onBarcodeScanned={({ data }) => void handleCameraBarcode(data)}
-                />
-                <View pointerEvents="none" style={styles.scanOverlay}>
-                  <View style={styles.scanFrame}>
-                    <Animated.View
-                      style={[
-                        styles.scanLine,
-                        {
-                          transform: [
-                            {
-                              translateY: scanLineProgress.interpolate({
-                                inputRange: [0, 1],
-                                outputRange: [0, 136],
-                              }),
-                            },
-                          ],
-                        },
-                      ]}
-                    />
-                  </View>
-                  <Text style={styles.scanOverlayText}>Point camera at QR code</Text>
-                </View>
+        {passesLoading ? (
+          <Text style={styles.activitySub}>Loading approved passes...</Text>
+        ) : passes.approvedPasses.length ? (
+          passes.approvedPasses.map((pass) => (
+            <View key={pass.id} style={styles.approvedPassCard}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.activityTitle}>{pass.event.name}</Text>
+                <Text style={styles.activitySub}>Event ID: {pass.event.eventCode}</Text>
+                <Text style={styles.activitySub}>
+                  {pass.event.startDate === pass.event.endDate
+                    ? pass.event.startDate
+                    : `${pass.event.startDate} \u2013 ${pass.event.endDate}`}
+                </Text>
               </View>
-            ) : (
-              <>
-                {cameraError ? <NoticeBox text={cameraError} /> : null}
-                <Button
-                  title={cameraError ? 'Retry Camera Scanner' : 'Open Camera Scanner'}
-                  icon="camera"
-                  fullWidth
-                  onPress={() => void handleEnableCamera()}
-                  style={{ marginBottom: 4, marginTop: cameraError ? 8 : 0 }}
-                />
-              </>
-            )}
-          </>
+              <Pill label="Approved" tone="green" />
+            </View>
+          ))
+        ) : (
+          <EmptyState text="No approved event passes yet." />
         )}
-      </ModalSheet>
-
-      <ModalSheet visible={eventScanOpen} title="Scan Event QR" onClose={() => setEventScanOpen(false)}>
-        <Text style={styles.detailRow}>Simulate scanning the common event QR at the entrance.</Text>
-        <View style={[styles.chipWrap, { marginVertical: 10 }]}>
-          {availableEvents.map((ev) => (
-            <Pressable
-              key={ev.id}
-              onPress={() => setSelectedScanEventId(ev.id)}
-              style={[styles.scopeChip, selectedScanEventId === ev.id ? styles.scopeChipActive : null]}
-            >
-              <Text style={[styles.scopeText, selectedScanEventId === ev.id ? styles.scopeTextActive : null]}>
-                {ev.name}
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-        <Button
-          title="Scan QR"
-          variant="green"
-          fullWidth
-          onPress={() => void handleEventScan({ eventId: selectedScanEventId })}
-        />
       </ModalSheet>
 
       {/* Gate Check-In Form (Fixed fields + enabled optional features) */}
@@ -913,23 +694,6 @@ export function IndividualAppScreen() {
               style={{ marginTop: 14 }}
             />
           </>
-        ) : null}
-      </ModalSheet>
-
-      {/* Event Scan Verification Result */}
-      <ModalSheet
-        visible={Boolean(eventScanResult)}
-        title={eventScanResult?.verified ? 'Participant Verified' : 'Entry Not Verified'}
-        onClose={() => setEventScanResult(null)}
-      >
-        {eventScanResult ? (
-          <View style={{ gap: 8 }}>
-            <Pill label={eventScanResult.verified ? 'Approved' : 'Denied'} tone={eventScanResult.verified ? 'green' : 'rose'} />
-            {eventScanResult.participantName ? <Text style={styles.bold}>{eventScanResult.participantName}</Text> : null}
-            {eventScanResult.eventName ? <Text style={styles.detailRow}>{eventScanResult.eventName}</Text> : null}
-            <Text style={styles.detailRow}>{eventScanResult.message}</Text>
-            <Button title="OK" fullWidth onPress={() => setEventScanResult(null)} style={{ marginTop: 10 }} />
-          </View>
         ) : null}
       </ModalSheet>
 
@@ -1411,89 +1175,5 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     color: '#9892aa',
-  },
-  scanFab: {
-    width: 54,
-    height: 54,
-    borderRadius: 18,
-    backgroundColor: colors.purple,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: -28,
-    borderWidth: 4,
-    borderColor: '#faf9ff',
-    ...cardShadow,
-  },
-  modalTabRow: {
-    flexDirection: 'row',
-    backgroundColor: '#ebf3fc',
-    borderRadius: 12,
-    padding: 4,
-    marginBottom: 14,
-    gap: 4,
-  },
-  modalTabBtn: {
-    flex: 1,
-    paddingVertical: 8,
-    borderRadius: 9,
-    alignItems: 'center',
-  },
-  modalTabBtnActive: {
-    backgroundColor: colors.purple,
-  },
-  modalTabText: {
-    fontSize: 12.5,
-    fontWeight: '700',
-    color: colors.muted,
-  },
-  modalTabTextActive: {
-    color: colors.white,
-  },
-  cameraWrap: {
-    height: 280,
-    borderRadius: 16,
-    overflow: 'hidden',
-    marginBottom: 12,
-    backgroundColor: '#111',
-    position: 'relative',
-  },
-  scanOverlay: {
-    position: 'absolute',
-    inset: 0,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 10,
-  },
-  scanFrame: {
-    width: 170,
-    height: 170,
-    borderRadius: 18,
-    borderWidth: 3,
-    borderColor: '#5da0e5',
-    backgroundColor: 'rgba(108, 74, 240, 0.08)',
-    overflow: 'hidden',
-  },
-  scanLine: {
-    position: 'absolute',
-    top: 10,
-    left: 12,
-    right: 12,
-    height: 2,
-    borderRadius: 2,
-    backgroundColor: '#c4b5fd',
-    shadowColor: '#c4b5fd',
-    shadowOpacity: 0.8,
-    shadowRadius: 6,
-    elevation: 3,
-  },
-  scanOverlayText: {
-    color: colors.white,
-    fontSize: 12,
-    fontWeight: '700',
-    backgroundColor: 'rgba(17, 17, 27, 0.6)',
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 99,
-    overflow: 'hidden',
   },
 });
