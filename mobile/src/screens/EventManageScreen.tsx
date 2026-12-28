@@ -15,7 +15,24 @@ import {
 } from '../components/UI';
 import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
 import { TEST_PREFILL_ENABLED } from '../testPrefill';
-import type { EventRequest } from '../types';
+import type { EventParticipant, EventRequest, EventScan } from '../types';
+
+function getPersonFilterValues(data: Record<string, string>, mobile: string): Record<string, string> {
+  return {
+    ...data,
+    Name: data['Full Name'] || data.Name || 'Participant',
+    Number: data.Number || data['Mobile Number'] || mobile,
+    Email: data.Email || data.email || '',
+    'College name': data['College name'] || data.College || '',
+  };
+}
+
+function matchesFilter(values: Record<string, string>, filter: Record<string, string>): boolean {
+  return Object.entries(filter).every(([field, query]) => {
+    const needle = query.trim().toLowerCase();
+    return !needle || String(values[field] ?? '').toLowerCase().includes(needle);
+  });
+}
 
 function withRequiredEventCardFields(fields: string[] = []) {
   const required = new Set(REQUIRED_EVENT_ID_CARD_FIELDS.map((field) => field.toLowerCase()));
@@ -53,8 +70,13 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const [scheduleEndTime, setScheduleEndTime] = useState('');
   const [scheduleBusy, setScheduleBusy] = useState(false);
   const [filterOpen, setFilterOpen] = useState(false);
+  const [filterTarget, setFilterTarget] = useState<'requests' | 'participants' | 'scans'>('participants');
   const [filterValues, setFilterValues] = useState<Record<string, string>>({});
-  const [filteredResultsOpen, setFilteredResultsOpen] = useState(false);
+  const [appliedFilters, setAppliedFilters] = useState<Record<'requests' | 'participants' | 'scans', Record<string, string>>>(() => ({
+    requests: {},
+    participants: {},
+    scans: {},
+  }));
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [pendingDecisionId, setPendingDecisionId] = useState<string | null>(null);
@@ -101,14 +123,37 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const pending = (ev?.requests ?? []).filter((r) => String(r.status).toUpperCase() === 'PENDING');
   const participants = ev?.participants ?? [];
   const scans = ev?.scans ?? [];
+  const eventDataFields = Array.from(new Set([
+    ...(ev?.fields ?? []),
+    ...pending.flatMap((request) => Object.keys(request.data ?? {})),
+    ...participants.flatMap((participant) => Object.keys(participant.data ?? {})),
+  ])).filter((field) => !['name', 'full name', 'number', 'mobile', 'mobile number', 'phone', 'email', 'college', 'college name']
+    .includes(field.trim().toLowerCase()));
+  const personFilterFields = ['Name', 'Number', 'Email', 'College name', ...eventDataFields];
 
-  const filteredParticipants = participants.filter((p) => {
-    return Object.entries(filterValues).every(([k, v]) => {
-      const needle = v.trim().toLowerCase();
-      if (!needle) return true;
-      return String(p.data?.[k] ?? '').toLowerCase().includes(needle);
-    });
+  const filteredRequests = pending.filter((request) => matchesFilter(
+    getPersonFilterValues(request.data, request.mobile),
+    appliedFilters.requests,
+  ));
+  const filteredParticipants = participants.filter((participant) => matchesFilter(
+    getPersonFilterValues(participant.data, participant.mobile),
+    appliedFilters.participants,
+  ));
+  const filteredScans = scans.filter((scan) => {
+    const participant = participants.find((item) => item.mobile === scan.mobile);
+    return matchesFilter({
+      ...getPersonFilterValues(participant?.data ?? {}, scan.mobile),
+      Name: participant?.data?.['Full Name'] || participant?.data?.Name || scan.name || 'Participant',
+      Date: scan.scanDate,
+      Time: scan.scanTime,
+    }, appliedFilters.scans);
   });
+
+  const openFilter = (target: 'requests' | 'participants' | 'scans') => {
+    setFilterTarget(target);
+    setFilterValues(appliedFilters[target]);
+    setFilterOpen(true);
+  };
 
   const handleOpenFields = () => {
     setFieldDraft(withRequiredEventCardFields(ev?.fields ?? []));
@@ -344,11 +389,17 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                 <SectionHeader
                   eyebrow="APPROVALS"
                   title="Pending Requests"
-                  right={<Pill label={String(pending.length)} tone="amber" />}
+                  right={(
+                    <View style={styles.sectionHeaderActions}>
+                      <Pill label={String(pending.length)} tone="amber" />
+                      <Button title="Filter" icon="filter" variant="secondary" small onPress={() => openFilter('requests')} />
+                    </View>
+                  )}
                 />
                 <PendingRequestsTable
-                  requests={pending}
+                  requests={filteredRequests}
                   fields={ev.fields}
+                  emptyText={pending.length ? 'No requests match this filter.' : 'No pending requests'}
                   pendingDecisionId={pendingDecisionId}
                   onDecide={(requestId, approve) => void handleDecideRequest(requestId, approve)}
                 />
@@ -366,70 +417,31 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                         icon="filter"
                         variant="secondary"
                         small
-                        onPress={() => {
-                          setFilterValues(TEST_PREFILL_ENABLED ? participants[0]?.data ?? {
-                            'Full Name': 'Rahul Sharma',
-                            Name: 'Rahul Sharma',
-                            Number: '9876543210',
-                            Email: 'rahul.sharma@example.com',
-                            'College name': 'Sunshine College',
-                            Department: 'Computer Science',
-                            'Roll No.': 'CS-204',
-                          } : {});
-                          setFilterOpen(true);
-                        }}
+                        onPress={() => openFilter('participants')}
                       />
                     </View>
                   }
                 />
-                {participants.length ? (
-                  participants.map((p) => (
-                    <View key={p.id} style={styles.activityItem}>
-                      <Text style={styles.bold}>{p.data?.['Full Name'] || p.data?.Name || 'Participant'}</Text>
-                      <Text style={styles.sub}>
-                        {Object.entries(p.data || {})
-                          .map(([k, v]) => `${k}: ${v}`)
-                          .join(' • ')}
-                      </Text>
-                    </View>
-                  ))
-                ) : (
-                  <EmptyState text="No approved participants yet." />
-                )}
+                <EventParticipantsTable
+                  participants={filteredParticipants}
+                  fields={eventDataFields}
+                  emptyText={participants.length ? 'No participants match this filter.' : 'No approved participants yet.'}
+                />
               </Card>
             </View>
 
             <Card style={{ marginTop: 16 }}>
               <SectionHeader
                 eyebrow="ATTENDANCE LOG"
-                title={`Event Entry Scans (${scans.length})`}
+                title={`Event Entry Scans (${filteredScans.length})`}
+                right={<Button title="Filter" icon="filter" variant="secondary" small onPress={() => openFilter('scans')} />}
               />
-              {scans.length ? (
-                scans.map((s) => {
-                  const participant = participants.find((p) => p.mobile === s.mobile);
-                  const participantData = participant?.data ?? {};
-                  return (
-                    <View key={s.id} style={styles.activityItem}>
-                      <View style={styles.scanRow}>
-                        <Icon name="check" size={16} color={colors.emeraldInk} />
-                        <Text style={[styles.bold, { flex: 1 }]}>
-                          {participantData['Full Name'] || participantData.Name || s.name || 'Participant'}
-                        </Text>
-                        <Text style={styles.sub}>{s.scanDate} · {s.scanTime}</Text>
-                      </View>
-                      {Object.entries(participantData).length ? (
-                        <Text style={styles.sub}>
-                          {Object.entries(participantData)
-                            .map(([k, v]) => `${k}: ${v}`)
-                            .join(' · ')}
-                        </Text>
-                      ) : null}
-                    </View>
-                  );
-                })
-              ) : (
-                <EmptyState text="Verified event QR scans will appear here." />
-              )}
+              <EventScansTable
+                scans={filteredScans}
+                participants={participants}
+                fields={eventDataFields}
+                emptyText={scans.length ? 'No event scans match this filter.' : 'Verified event QR scans will appear here.'}
+              />
             </Card>
           </>
         )}
@@ -553,56 +565,165 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
         </View>
       </ModalSheet>
 
-      {/* Filter Participants Modal */}
-      <ModalSheet visible={filterOpen} title="Filter Participants" onClose={() => setFilterOpen(false)}>
-        {(ev?.fields ?? []).map((f) => (
+      {/* Event Data Filter Modal */}
+      <ModalSheet
+        visible={filterOpen}
+        title={filterTarget === 'requests' ? 'Filter Pending Requests' : filterTarget === 'scans' ? 'Filter Event Scans' : 'Filter Participants'}
+        onClose={() => setFilterOpen(false)}
+      >
+        {(filterTarget === 'scans' ? ['Name', 'Number', 'Date', 'Time', ...eventDataFields] : personFilterFields).map((field) => (
           <Field
-            key={f}
-            label={f}
-            value={filterValues[f] ?? ''}
-            onChangeText={(v) => setFilterValues((prev) => ({ ...prev, [f]: v }))}
-            placeholder={`Search ${f}`}
+            key={field}
+            label={field}
+            value={filterValues[field] ?? ''}
+            onChangeText={(value) => setFilterValues((prev) => ({ ...prev, [field]: value }))}
+            placeholder={`Search ${field}`}
           />
         ))}
-        <Button
-          title="Apply Filter"
-          fullWidth
-          onPress={() => {
-            setFilterOpen(false);
-            setFilteredResultsOpen(true);
-          }}
-          style={{ marginTop: 10 }}
-        />
-      </ModalSheet>
-
-      <ModalSheet visible={filteredResultsOpen} title="Filtered Participants" onClose={() => setFilteredResultsOpen(false)}>
-        <Text style={[styles.bold, { marginBottom: 10 }]}>{filteredParticipants.length} result(s)</Text>
-        {filteredParticipants.length ? (
-          filteredParticipants.map((p) => (
-            <View key={p.id} style={styles.activityItem}>
-              <Text style={styles.sub}>
-                {Object.entries(p.data || {})
-                  .map(([k, v]) => `${k}: ${v}`)
-                  .join(' • ')}
-              </Text>
-            </View>
-          ))
-        ) : (
-          <EmptyState text="No participants match those filters." />
-        )}
+        <View style={styles.actions}>
+          <Button
+            title="Clear Filter"
+            variant="secondary"
+            onPress={() => {
+              setAppliedFilters((prev) => ({ ...prev, [filterTarget]: {} }));
+              setFilterValues({});
+              setFilterOpen(false);
+            }}
+            style={{ flex: 1 }}
+          />
+          <Button
+            title="Apply Filter"
+            onPress={() => {
+              setAppliedFilters((prev) => ({ ...prev, [filterTarget]: filterValues }));
+              setFilterOpen(false);
+            }}
+            style={{ flex: 1 }}
+          />
+        </View>
       </ModalSheet>
     </View>
   );
 }
 
+interface EventTableColumn {
+  key: string;
+  label: string;
+  width: number;
+}
+
+interface EventTableRow {
+  id: string;
+  values: Record<string, string>;
+}
+
+function EventDataTable({
+  columns,
+  rows,
+  emptyText,
+}: {
+  columns: EventTableColumn[];
+  rows: EventTableRow[];
+  emptyText: string;
+}) {
+  const tableWidth = 34 + columns.reduce((width, column) => width + column.width, 0);
+  return (
+    <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator>
+      <View style={[styles.requestTable, { width: tableWidth }]}>
+        <View style={styles.requestHeaderRow}>
+          <Text style={[styles.requestHeaderText, { width: 34 }]}>#</Text>
+          {columns.map((column) => (
+            <Text key={column.key} style={[styles.requestHeaderText, { width: column.width }]} numberOfLines={1}>
+              {column.label}
+            </Text>
+          ))}
+        </View>
+        {rows.length ? rows.map((row, index) => (
+          <View key={row.id} style={[styles.requestDataRow, index % 2 ? styles.requestDataRowAlt : null]}>
+            <Text style={[styles.requestCell, { width: 34 }]}>{index + 1}</Text>
+            {columns.map((column) => (
+              <Text
+                key={column.key}
+                style={[styles.requestCell, { width: column.width }, column.key === 'Name' ? styles.tableNameCell : null]}
+                numberOfLines={1}
+              >
+                {row.values[column.key] || '—'}
+              </Text>
+            ))}
+          </View>
+        )) : (
+          <View style={styles.requestEmpty}>
+            <EmptyState text={emptyText} />
+          </View>
+        )}
+      </View>
+    </ScrollView>
+  );
+}
+
+function EventParticipantsTable({ participants, fields, emptyText }: {
+  participants: EventParticipant[];
+  fields: string[];
+  emptyText: string;
+}) {
+  const columns: EventTableColumn[] = [
+    { key: 'Name', label: 'Name', width: 150 },
+    { key: 'Number', label: 'Number', width: 120 },
+    { key: 'Email', label: 'Email', width: 165 },
+    { key: 'College name', label: 'College name', width: 145 },
+    ...fields.map((field) => ({ key: field, label: field, width: 140 })),
+  ];
+  const rows = participants.map((participant) => ({
+    id: participant.id,
+    values: getPersonFilterValues(participant.data ?? {}, participant.mobile),
+  }));
+  return <EventDataTable columns={columns} rows={rows} emptyText={emptyText} />;
+}
+
+function EventScansTable({
+  scans,
+  participants,
+  fields,
+  emptyText,
+}: {
+  scans: EventScan[];
+  participants: EventParticipant[];
+  fields: string[];
+  emptyText: string;
+}) {
+  const columns: EventTableColumn[] = [
+    { key: 'Name', label: 'Name', width: 150 },
+    { key: 'Number', label: 'Number', width: 120 },
+    { key: 'Date', label: 'Date', width: 110 },
+    { key: 'Time', label: 'Time', width: 100 },
+    ...fields.map((field) => ({ key: field, label: field, width: 140 })),
+  ];
+  const rows = scans.map((scan) => {
+    const participant = participants.find((item) => item.mobile === scan.mobile);
+    const values = getPersonFilterValues(participant?.data ?? {}, scan.mobile);
+    return {
+      id: scan.id,
+      values: {
+        ...values,
+        Name: participant?.data?.['Full Name'] || participant?.data?.Name || scan.name || 'Participant',
+        Number: scan.mobile,
+        Date: scan.scanDate,
+        Time: scan.scanTime,
+      },
+    };
+  });
+  return <EventDataTable columns={columns} rows={rows} emptyText={emptyText} />;
+}
+
 function PendingRequestsTable({
   requests,
   fields,
+  emptyText,
   pendingDecisionId,
   onDecide,
 }: {
   requests: EventRequest[];
   fields: string[];
+  emptyText: string;
   pendingDecisionId: string | null;
   onDecide: (requestId: string, approve: boolean) => void;
 }) {
@@ -677,7 +798,7 @@ function PendingRequestsTable({
           );
         }) : (
           <View style={styles.requestEmpty}>
-            <EmptyState text="No pending requests" />
+            <EmptyState text={emptyText} />
           </View>
         )}
       </View>
@@ -768,6 +889,11 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     marginTop: 10,
   },
+  sectionHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   activityItem: {
     borderWidth: 1,
     borderColor: '#eeecf5',
@@ -846,6 +972,9 @@ const styles = StyleSheet.create({
     fontSize: 11.5,
     color: colors.navy,
     paddingRight: 8,
+  },
+  tableNameCell: {
+    fontWeight: '700',
   },
   requestIndexColumn: { width: 30 },
   requestNameColumn: { width: 126, fontWeight: '700' },
