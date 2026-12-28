@@ -1,8 +1,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
-import { customFieldNames, entryDetails, isGateFieldEnabled } from '../gateCheckIn';
+import { customFieldNames, entryDetails, isGateFieldEnabled, parseQrTarget } from '../gateCheckIn';
 import { cardShadow, colors, REASON_TO_ENTER_OPTIONS } from '../theme';
 import type { EntryRecord, EventItem, Gate, IndividualPassSummary } from '../types';
 import { BrandLockup, Icon, type IconName } from '../components/Icon';
@@ -37,6 +38,7 @@ export function IndividualAppScreen() {
     setPendingGateId,
     loadGateCheckIn,
     loadIndividualPasses,
+    scanEventQr,
     scanGateQr,
     confirmIndividualExit,
     lookupEventByCode,
@@ -55,6 +57,11 @@ export function IndividualAppScreen() {
 
   const [approvedPassesOpen, setApprovedPassesOpen] = useState(false);
   const [passesLoading, setPassesLoading] = useState(false);
+  const [cameraScanOpen, setCameraScanOpen] = useState(false);
+  const [cameraError, setCameraError] = useState('');
+  const [cameraPermission, requestCameraPermission] = useCameraPermissions();
+  const scannedLock = useRef(false);
+  const [eventScanResult, setEventScanResult] = useState<{ verified: boolean; participantName?: string; eventName?: string; message: string } | null>(null);
 
   const [exitConfirm, setExitConfirm] = useState<{ entry: EntryRecord; gateName: string } | null>(null);
 
@@ -152,6 +159,18 @@ export function IndividualAppScreen() {
     await passLoad;
   };
 
+  const openCameraScanner = async () => {
+    scannedLock.current = false;
+    setCameraError('');
+    setCameraScanOpen(true);
+    try {
+      const permission = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
+      if (!permission?.granted) setCameraError('Camera permission denied. Please allow camera access to scan QR codes.');
+    } catch {
+      setCameraError('Camera is not available on this device/browser.');
+    }
+  };
+
   const openPassesModal = async () => {
     setLoadedEvent(null);
     setPassCode(TEST_PREFILL_ENABLED ? TEST_EVENT_CODE : '');
@@ -166,7 +185,7 @@ export function IndividualAppScreen() {
   };
 
   const handleGateScanById = useCallback(async (gateId: string) => {
-    setScanModalOpen(false);
+    setCameraScanOpen(false);
     try {
       const { gate, openEntry } = await loadGateCheckIn(gateId);
       if (openEntry) {
@@ -192,6 +211,32 @@ export function IndividualAppScreen() {
       toast(e instanceof Error ? e.message : 'Scan failed');
     }
   }, [individual?.location, individual?.reasonToEnter, individual?.roomNumber, loadGateCheckIn, toast]);
+
+  const handleEventScan = async (eventCode: string) => {
+    try {
+      const result = await scanEventQr({ eventCode });
+      setCameraScanOpen(false);
+      setEventScanResult(result);
+    } catch (e) {
+      scannedLock.current = false;
+      toast(e instanceof Error ? e.message : 'Event scan failed');
+    }
+  };
+
+  const handleCameraBarcode = async (raw: string) => {
+    if (scannedLock.current) return;
+    const target = parseQrTarget(raw);
+    if (!target) {
+      toast('Unrecognized QR code');
+      return;
+    }
+    scannedLock.current = true;
+    if (target.kind === 'gate') {
+      await handleGateScanById(target.id);
+    } else {
+      await handleEventScan(target.code);
+    }
+  };
 
   useEffect(() => {
     if (!pendingGateId) return;
@@ -503,6 +548,10 @@ export function IndividualAppScreen() {
             );
           })}
 
+          <Pressable onPress={() => void openCameraScanner()} style={styles.scanFab}>
+            <Icon name="scan" size={25} color={colors.white} />
+          </Pressable>
+
           {(
             [
               { label: 'Profile', icon: 'user' },
@@ -545,6 +594,38 @@ export function IndividualAppScreen() {
           ))
         ) : (
           <EmptyState text="No approved event passes yet." />
+        )}
+      </ModalSheet>
+
+      {/* Bottom Scan Camera Modal */}
+      <ModalSheet
+        visible={cameraScanOpen}
+        title="Scan QR Code"
+        onClose={() => setCameraScanOpen(false)}
+      >
+        {cameraPermission?.granted ? (
+          <View style={styles.cameraWrap}>
+            <CameraView
+              style={{ flex: 1 }}
+              facing="back"
+              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+              onBarcodeScanned={({ data }) => void handleCameraBarcode(data)}
+            />
+            <View pointerEvents="none" style={styles.scanOverlay}>
+              <View style={styles.scanFrame} />
+              <Text style={styles.scanOverlayText}>Point camera at QR code</Text>
+            </View>
+          </View>
+        ) : (
+          <>
+            {cameraError ? <NoticeBox text={cameraError} /> : null}
+            <Button
+              title={cameraError ? 'Retry Camera Scanner' : 'Open Camera Scanner'}
+              icon="camera"
+              fullWidth
+              onPress={() => void openCameraScanner()}
+            />
+          </>
         )}
       </ModalSheet>
 
@@ -694,6 +775,23 @@ export function IndividualAppScreen() {
               style={{ marginTop: 14 }}
             />
           </>
+        ) : null}
+      </ModalSheet>
+
+      {/* Event Scan Verification Result */}
+      <ModalSheet
+        visible={Boolean(eventScanResult)}
+        title={eventScanResult?.verified ? 'Participant Verified' : 'Entry Not Verified'}
+        onClose={() => setEventScanResult(null)}
+      >
+        {eventScanResult ? (
+          <View style={{ gap: 8 }}>
+            <Pill label={eventScanResult.verified ? 'Approved' : 'Denied'} tone={eventScanResult.verified ? 'green' : 'rose'} />
+            {eventScanResult.participantName ? <Text style={styles.bold}>{eventScanResult.participantName}</Text> : null}
+            {eventScanResult.eventName ? <Text style={styles.detailRow}>{eventScanResult.eventName}</Text> : null}
+            <Text style={styles.detailRow}>{eventScanResult.message}</Text>
+            <Button title="OK" fullWidth onPress={() => setEventScanResult(null)} style={{ marginTop: 10 }} />
+          </View>
         ) : null}
       </ModalSheet>
 
@@ -1175,5 +1273,50 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '700',
     color: '#9892aa',
+  },
+  scanFab: {
+    width: 54,
+    height: 54,
+    borderRadius: 18,
+    backgroundColor: colors.purple,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -28,
+    borderWidth: 4,
+    borderColor: '#faf9ff',
+    ...cardShadow,
+  },
+  cameraWrap: {
+    height: 280,
+    borderRadius: 16,
+    overflow: 'hidden',
+    marginBottom: 12,
+    backgroundColor: '#111',
+    position: 'relative',
+  },
+  scanOverlay: {
+    position: 'absolute',
+    inset: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10,
+  },
+  scanFrame: {
+    width: 170,
+    height: 170,
+    borderRadius: 18,
+    borderWidth: 3,
+    borderColor: '#5da0e5',
+    backgroundColor: 'rgba(108, 74, 240, 0.08)',
+  },
+  scanOverlayText: {
+    color: colors.white,
+    fontSize: 12,
+    fontWeight: '700',
+    backgroundColor: 'rgba(17, 17, 27, 0.6)',
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 99,
+    overflow: 'hidden',
   },
 });
