@@ -9,7 +9,7 @@ import {
   View,
 } from 'react-native';
 import { useApp } from '../context/AppContext';
-import { customFieldNames, entryDetails } from '../gateCheckIn';
+import { customFieldNames, entryDetails, FIXED_GATE_FIELDS_CONFIG_MARKER, isGateFieldEnabled } from '../gateCheckIn';
 import { colors, FIXED_TABLE_COLUMNS, OPTIONAL_GATE_FIELDS, REASON_TO_ENTER_OPTIONS, todayIso } from '../theme';
 import type { EntryRecord, Gate } from '../types';
 import { Icon } from '../components/Icon';
@@ -38,6 +38,12 @@ import { EntriesTable } from '../components/EntriesTable';
 import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
 import { TEST_ENTRY, TEST_PREFILL_ENABLED } from '../testPrefill';
 
+const GATE_ENTRY_FIELDS = [
+  { key: 'Room Number / House Number', label: 'Room No.', description: 'Ask for a room or house number' },
+  { key: 'Reason to Enter', label: 'Reason to Enter', description: 'Ask why the visitor is entering' },
+  { key: 'Location', label: 'Location', description: 'Ask for the visitor location' },
+] as const;
+
 export function GateTableModal({
   visible,
   gate,
@@ -56,7 +62,10 @@ export function GateTableModal({
   useEffect(() => {
     if (visible && gate) {
       setCustomFields(customFieldNames([...gate.customFields, ...gate.fields]));
-      setSelectedFields(gate.fields);
+      const fixedFieldsConfigured = gate.customFields.includes(FIXED_GATE_FIELDS_CONFIG_MARKER);
+      setSelectedFields(fixedFieldsConfigured
+        ? gate.fields
+        : [...gate.fields, ...GATE_ENTRY_FIELDS.map((field) => field.key)]);
       setNewCustom('');
       setExitEnabled(Boolean(gate.exitEnabled));
     }
@@ -79,7 +88,9 @@ export function GateTableModal({
     const reserved = [
       ...FIXED_TABLE_COLUMNS,
       ...OPTIONAL_GATE_FIELDS,
+      ...GATE_ENTRY_FIELDS.flatMap((field) => [field.key, field.label]),
       'Exit',
+      FIXED_GATE_FIELDS_CONFIG_MARKER,
       '__proto__',
       ...customFields,
     ].map((x) => x.toLowerCase());
@@ -110,7 +121,7 @@ export function GateTableModal({
       await updateGateTable(
         gate.id,
         pending ? [...selectedFields, pending] : selectedFields,
-        pending ? [...customFields, pending] : customFields,
+        [...customFields, ...(pending ? [pending] : []), FIXED_GATE_FIELDS_CONFIG_MARKER],
         exitEnabled,
       );
       toast('Gate table settings saved');
@@ -142,25 +153,7 @@ export function GateTableModal({
     >
       <Text style={[styles.fieldCaption, { marginTop: 4 }]}>Optional Gate Features</Text>
 
-      <View style={styles.toggleRow}>
-        <View style={{ flex: 1, paddingRight: 10 }}>
-          <Text style={styles.toggleLabel}>Exit</Text>
-          <Text style={styles.toggleSub}>Show Exit button on Individual screen when leaving</Text>
-        </View>
-        <ToggleSwitch value={exitEnabled} onToggle={() => setExitEnabled((v) => !v)} />
-      </View>
-
-      {OPTIONAL_GATE_FIELDS.map((field) => (
-        <View key={field} style={styles.toggleRow}>
-          <View style={{ flex: 1, paddingRight: 10 }}>
-            <Text style={styles.toggleLabel}>{field}</Text>
-            <Text style={styles.toggleSub}>{DESCRIPTIONS[field]}</Text>
-          </View>
-          <ToggleSwitch value={selectedFields.includes(field)} onToggle={() => toggleField(field)} />
-        </View>
-      ))}
-
-      <Text style={[styles.fieldCaption, { marginTop: 12 }]}>Add Custom Field</Text>
+      <Text style={[styles.fieldCaption, { marginTop: 12 }]}>Custom Field</Text>
       <View style={styles.inlineInputRow}>
         <TextInput
           value={newCustom}
@@ -174,6 +167,34 @@ export function GateTableModal({
         />
         <Button title="Add" small onPress={addCustomField} />
       </View>
+
+      <View style={styles.toggleRow}>
+        <View style={{ flex: 1, paddingRight: 10 }}>
+          <Text style={styles.toggleLabel}>Exit</Text>
+          <Text style={styles.toggleSub}>Show Exit button on Individual screen when leaving</Text>
+        </View>
+        <ToggleSwitch value={exitEnabled} onToggle={() => setExitEnabled((v) => !v)} />
+      </View>
+
+      {GATE_ENTRY_FIELDS.map((field) => (
+        <View key={field.key} style={styles.toggleRow}>
+          <View style={{ flex: 1, paddingRight: 10 }}>
+            <Text style={styles.toggleLabel}>{field.label}</Text>
+            <Text style={styles.toggleSub}>{field.description}</Text>
+          </View>
+          <ToggleSwitch value={selectedFields.includes(field.key)} onToggle={() => toggleField(field.key)} />
+        </View>
+      ))}
+
+      {OPTIONAL_GATE_FIELDS.map((field) => (
+        <View key={field} style={styles.toggleRow}>
+          <View style={{ flex: 1, paddingRight: 10 }}>
+            <Text style={styles.toggleLabel}>{field}</Text>
+            <Text style={styles.toggleSub}>{DESCRIPTIONS[field]}</Text>
+          </View>
+          <ToggleSwitch value={selectedFields.includes(field)} onToggle={() => toggleField(field)} />
+        </View>
+      ))}
 
       {customFields.length ? (
         <>
@@ -266,17 +287,23 @@ export function ManualEntryModal({
       <ModalSheet visible={visible} title={`Manual Entry • ${gate.name}`} onClose={onClose}>
         <Field label="Name *" value={name} onChangeText={setName} placeholder="Visitor name" />
         <Field label="Number *" value={mobile} onChangeText={setMobile} placeholder="Mobile number" keyboardType="phone-pad" />
-        <Field label="Location" value={location} onChangeText={setLocation} placeholder="e.g. Goregaon East" />
-        <SelectField
-          label="Reason to Enter"
-          value={reason}
-          onChange={setReason}
-          options={REASON_TO_ENTER_OPTIONS}
-          placeholder="Select a reason"
-          allowCustom
-          customPlaceholder="Type a custom reason"
-        />
-        <Field label="Room Number / House Number" value={roomNo} onChangeText={setRoomNo} placeholder="e.g. A-204" />
+        {isGateFieldEnabled(gate, 'Location') ? (
+          <Field label="Location" value={location} onChangeText={setLocation} placeholder="e.g. Goregaon East" />
+        ) : null}
+        {isGateFieldEnabled(gate, 'Reason to Enter') ? (
+          <SelectField
+            label="Reason to Enter"
+            value={reason}
+            onChange={setReason}
+            options={REASON_TO_ENTER_OPTIONS}
+            placeholder="Select a reason"
+            allowCustom
+            customPlaceholder="Type a custom reason"
+          />
+        ) : null}
+        {isGateFieldEnabled(gate, 'Room Number / House Number') ? (
+          <Field label="Room Number / House Number" value={roomNo} onChangeText={setRoomNo} placeholder="e.g. A-204" />
+        ) : null}
 
         {has('Vehicle Number') ? (
           <Field

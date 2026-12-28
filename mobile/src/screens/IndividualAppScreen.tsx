@@ -3,7 +3,7 @@ import { Animated, Easing, Platform, Pressable, ScrollView, StyleSheet, Text, Vi
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
-import { customFieldNames, entryDetails, parseQrTarget } from '../gateCheckIn';
+import { customFieldNames, entryDetails, isGateFieldEnabled, parseQrTarget } from '../gateCheckIn';
 import { cardShadow, colors, REASON_TO_ENTER_OPTIONS } from '../theme';
 import type { EntryRecord, EventItem, Gate, IndividualPassSummary } from '../types';
 import { BrandLockup, Icon, type IconName } from '../components/Icon';
@@ -778,17 +778,23 @@ export function IndividualAppScreen() {
             {checkInGate.organization ? <Text style={styles.detailRow}>{checkInGate.organization.org}</Text> : null}
             <Field label="Name" value={individual?.name ?? ''} onChangeText={() => {}} editable={false} />
             <Field label="Number" value={individual?.mobile ?? ''} onChangeText={() => {}} editable={false} />
-            <Field label="Location" value={checkInLocation} onChangeText={setCheckInLocation} placeholder="Your city / area" />
-            <SelectField
-              label="Reason to Enter"
-              value={checkInReason}
-              onChange={setCheckInReason}
-              options={REASON_TO_ENTER_OPTIONS}
-              placeholder="Select a reason"
-              allowCustom
-              customPlaceholder="Type a custom reason"
-            />
-            <Field label="Room Number / House Number" value={checkInRoom} onChangeText={setCheckInRoom} placeholder="e.g. A-204" />
+            {isGateFieldEnabled(checkInGate, 'Location') ? (
+              <Field label="Location" value={checkInLocation} onChangeText={setCheckInLocation} placeholder="Your city / area" />
+            ) : null}
+            {isGateFieldEnabled(checkInGate, 'Reason to Enter') ? (
+              <SelectField
+                label="Reason to Enter"
+                value={checkInReason}
+                onChange={setCheckInReason}
+                options={REASON_TO_ENTER_OPTIONS}
+                placeholder="Select a reason"
+                allowCustom
+                customPlaceholder="Type a custom reason"
+              />
+            ) : null}
+            {isGateFieldEnabled(checkInGate, 'Room Number / House Number') ? (
+              <Field label="Room Number / House Number" value={checkInRoom} onChangeText={setCheckInRoom} placeholder="e.g. A-204" />
+            ) : null}
 
             {(checkInGate.fields || []).includes('Vehicle Number') ? (
               <Field

@@ -2,6 +2,12 @@ import { FIXED_TABLE_COLUMNS, OPTIONAL_GATE_FIELDS } from './theme';
 import type { AppMode, EntryRecord, Gate } from './types';
 
 const builtInFields = new Set<string>([...FIXED_TABLE_COLUMNS, ...OPTIONAL_GATE_FIELDS, 'Exit']);
+export const FIXED_GATE_FIELDS_CONFIG_MARKER = '__IDYEE_FIXED_GATE_FIELDS_CONFIGURED__';
+builtInFields.add(FIXED_GATE_FIELDS_CONFIG_MARKER);
+
+export function isGateFieldEnabled(gate: Gate, field: string): boolean {
+  return !gate.customFields.includes(FIXED_GATE_FIELDS_CONFIG_MARKER) || gate.fields.includes(field);
+}
 
 // fields is the enabled list. customFields also contains saved, switched-off labels.
 // Older gates can have enabled text fields stored only in fields.
@@ -16,12 +22,13 @@ export function entryDetails(
   room: string,
   extras: Record<string, string>,
 ): Record<string, string> {
-  return {
+  const details: Record<string, string> = {
     ...Object.fromEntries(gate.fields.map((key) => [key, typeof extras[key] === 'string' ? extras[key].trim() : ''])),
-    Location: location.trim(),
-    'Reason to Enter': reason.trim(),
-    'Room Number / House Number': room.trim(),
   };
+  if (isGateFieldEnabled(gate, 'Location')) details.Location = location.trim();
+  if (isGateFieldEnabled(gate, 'Reason to Enter')) details['Reason to Enter'] = reason.trim();
+  if (isGateFieldEnabled(gate, 'Room Number / House Number')) details['Room Number / House Number'] = room.trim();
+  return details;
 }
 
 export type GateScanResult =
