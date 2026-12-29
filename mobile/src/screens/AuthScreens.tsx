@@ -9,18 +9,23 @@ import {
 } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { cardShadow, colors, ORG_TYPES, radius } from '../theme';
-import { BrandLockup, Icon, type IconName } from '../components/Icon';
-import { Button, Card, Field, ModalSheet, NoticeBox, Pill } from '../components/UI';
+import { BrandLockup, Icon } from '../components/Icon';
+import { Button, Card, Field, ModalSheet, NoticeBox } from '../components/UI';
+import {
+  AdminAccessHeroIllustration,
+  AdminCardIllustration,
+  GateHeroIllustration,
+  IndividualCardIllustration,
+  MainAdminIllustration,
+  PortalButton,
+  PortalPageShell,
+  PortalRoleCard,
+  SubAdminIllustration,
+  SubEventAdminIllustration,
+} from '../components/PortalArtwork';
 import { LocationMapPicker } from '../components/LocationMapPicker';
 import { PhoneOtpVerification } from '../components/PhoneOtpVerification';
 import { LIVE_LOGIN_CREDENTIALS, TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '../testPrefill';
-
-const FEATURES: Array<{ icon: IconName; title: string; subtitle: string }> = [
-  { icon: 'scan', title: 'QR based entry & exit', subtitle: 'Fast, secure verification at every gate' },
-  { icon: 'users', title: 'Visitor management', subtitle: 'Digital passes and verified guest records' },
-  { icon: 'pin', title: 'Location verification', subtitle: 'Know where every entry is recorded' },
-  { icon: 'chart', title: 'Live reports & insights', subtitle: 'One view for your organization operations' },
-];
 
 export function WelcomeScreen() {
   const { width } = useWindowDimensions();
@@ -30,84 +35,40 @@ export function WelcomeScreen() {
   const [urlDraft, setUrlDraft] = useState(apiUrl);
 
   return (
-    <ScrollView style={styles.screenBg} contentContainerStyle={styles.welcomeContainer}>
-      <View style={styles.welcomeBrandRow}>
-        <BrandLockup showTagline />
-        <Pressable onPress={() => { setUrlDraft(apiUrl); setSettingsOpen(true); }} style={styles.modeChip}>
-          <View style={[styles.modeDot, { backgroundColor: colors.emerald }]} />
-          <Text style={styles.modeChipText}>LIVE API</Text>
-        </Pressable>
+    <PortalPageShell
+      onSecurityPress={() => {
+        setUrlDraft(apiUrl);
+        setSettingsOpen(true);
+      }}
+    >
+      <View style={styles.portalHero}>
+        <GateHeroIllustration />
+        <Text style={styles.portalHeading}>
+          Welcome to <Text style={styles.portalHeadingAccent}>IDYEE</Text>
+        </Text>
+        <Text style={styles.portalSubheading}>Please select your access type to continue.</Text>
       </View>
 
-      <View style={[styles.welcomeLayout, isWide ? styles.welcomeWide : null]}>
-        <View style={[styles.welcomeCopy, isWide ? { flex: 1.05 } : null]}>
-          <Text style={styles.eyebrow}>SMART ENTRY PLATFORM</Text>
-          <Text style={[styles.heroTitle, { fontSize: isWide ? 54 : 38, lineHeight: isWide ? 60 : 44 }]}>
-            Entry,{'\n'}
-            <Text style={{ color: colors.purple }}>made simple.</Text>
-          </Text>
-          <Text style={styles.heroSub}>
-            One secure identity for students, staff, visitors and gate teams. Fast QR-based access with clear records
-            and smarter organization management.
-          </Text>
-
-          <View style={styles.featureStack}>
-            {FEATURES.map((f) => (
-              <View key={f.title} style={styles.featureRow}>
-                <View style={styles.featureIcon}>
-                  <Icon name={f.icon} size={19} color={colors.purple} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.featureTitle}>{f.title}</Text>
-                  <Text style={styles.featureSub}>{f.subtitle}</Text>
-                </View>
-              </View>
-            ))}
-          </View>
+      <View style={[styles.portalCardsWrap, isWide ? styles.portalCardsWide : null]}>
+        <View style={isWide ? styles.portalCardCol : null}>
+          <PortalRoleCard
+            title="Individual"
+            subtitle="Visitors, Students, Delivery & Courier Services."
+            illustration={<IndividualCardIllustration />}
+          >
+            <PortalButton title="Continue" onPress={() => go('individualLogin')} />
+          </PortalRoleCard>
         </View>
 
-        <Card style={[styles.welcomePanel, isWide ? { flex: 0.95 } : null]}>
-          <View style={styles.panelTop}>
-            <Text style={styles.eyebrow}>GET STARTED</Text>
-            <Pill label="● SYSTEM ONLINE" tone="green" />
-          </View>
-
-          <Text style={styles.panelTitle}>Welcome to IDYEE</Text>
-          <Text style={styles.panelSub}>Choose how you want to continue</Text>
-
-          <Pressable
-            onPress={() => go('adminChoices')}
-            style={({ pressed }) => [styles.roleCard, pressed ? styles.rolePressed : null]}
+        <View style={isWide ? styles.portalCardCol : null}>
+          <PortalRoleCard
+            title="Admin"
+            subtitle="Residential, Commercial & College/Institute."
+            illustration={<AdminCardIllustration />}
           >
-            <View style={[styles.roleIcon, { backgroundColor: colors.lavender }]}>
-              <Icon name="building" size={23} color={colors.purple} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.roleTitle}>Admin</Text>
-              <Text style={styles.roleSub}>For residential, commercial and college/institute</Text>
-            </View>
-            <Icon name="arrow" size={18} color={colors.purple} />
-          </Pressable>
-
-          <Pressable
-            onPress={() => go('individualLogin')}
-            style={({ pressed }) => [styles.roleCard, pressed ? styles.rolePressed : null]}
-          >
-            <View style={[styles.roleIcon, { backgroundColor: colors.emeraldSoft }]}>
-              <Icon name="user" size={23} color={colors.emeraldInk} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.roleTitle}>Individual</Text>
-              <Text style={styles.roleSub}>Visitors, students, delivery, courier & parcel services</Text>
-            </View>
-            <Icon name="arrow" size={18} color={colors.purple} />
-          </Pressable>
-
-          <View style={styles.welcomeFoot}>
-            <Text style={styles.footText}>Secure • Simple • Smart</Text>
-            <Text style={styles.footText}>IDYEE © 2026</Text>
-          </View>
-        </Card>
+            <PortalButton title="Continue" onPress={() => go('adminChoices')} />
+          </PortalRoleCard>
+        </View>
       </View>
 
       <ModalSheet visible={settingsOpen} title="Live API Connection" onClose={() => setSettingsOpen(false)}>
@@ -131,70 +92,80 @@ export function WelcomeScreen() {
           style={{ marginTop: 8 }}
         />
       </ModalSheet>
-    </ScrollView>
+    </PortalPageShell>
   );
 }
 
 export function AdminChoicesScreen() {
-  const { width } = useWindowDimensions();
-  const isWide = width >= 800;
   const { go } = useApp();
 
   return (
-    <ScrollView style={styles.screenBg} contentContainerStyle={styles.centeredScreen}>
-      <Card style={[styles.authBox, { maxWidth: 960 }]}>
-        <Button title="Back" icon="back" variant="ghost" small onPress={() => go('welcome')} style={{ alignSelf: 'flex-start' }} />
-        <View style={styles.authHeaderCenter}>
-          <BrandLockup />
-          <Text style={styles.authHeading}>Select your access</Text>
-          
-        </View>
+    <PortalPageShell>
+      <View style={styles.portalTopNav}>
+        <Pressable
+          onPress={() => go('welcome')}
+          style={({ pressed }) => [styles.portalBackBtn, pressed ? { opacity: 0.75 } : null]}
+        >
+          <Icon name="back" size={16} color={colors.navy} />
+          <Text style={styles.portalBackText}>Back</Text>
+        </Pressable>
+      </View>
 
-        <View style={[styles.choiceGrid, isWide ? { flexDirection: 'row' } : null]}>
-          <View style={[styles.choiceCard, isWide ? styles.choiceCardWide : styles.choiceCardMobile]}>
-            <View style={[styles.roleIcon, { backgroundColor: colors.lavender }]}>
-              <Icon name="building" size={23} color={colors.purple} />
-            </View>
-            <Text style={styles.choiceTitle}>Main Admin</Text>
-            <Text style={styles.choiceSub}>Manage your organization, gates, users and reports.</Text>
-            <Button
-              title="Create admin account"
-              icon="arrow"
-              small={!isWide}
-              fullWidth
-              onPress={() => go('adminRegister')}
-              style={!isWide ? { minHeight: 36 } : undefined}
-            />
-            <Button
-              title="Existing admin login"
-              variant="ghost"
-              small
-              fullWidth
-              onPress={() => go('adminLogin')}
-              style={[{ marginTop: 8 }, !isWide ? { minHeight: 38, marginBottom: 6 } : null]}
-            />
-          </View>
+      <View style={styles.portalHero}>
+        <AdminAccessHeroIllustration />
+        <Text style={styles.portalHeading}>Select your access</Text>
+        <Text style={styles.portalSubheading}>Choose the type of admin access you want to continue with.</Text>
+      </View>
 
-          <View style={[styles.choiceCard, isWide ? styles.choiceCardWide : styles.choiceCardMobile]}>
-            <View style={[styles.roleIcon, { backgroundColor: colors.emeraldSoft }]}>
-              <Icon name="shield" size={23} color={colors.emeraldInk} />
-            </View>
-            <Text style={styles.choiceTitle}>Sub-Admin</Text>
-            <Text style={styles.choiceSub}>Sub-Admin watchman or guard to verify QR passes and log entries.</Text>
-            <Button title="Sub Admin login" variant="green" icon="arrow" fullWidth onPress={() => go('subAdminLogin')} />
-          </View>
+      <View style={styles.portalCardsWrap}>
+        <PortalRoleCard
+          title="Main Admin"
+          subtitle="Manage your organization, gates, users and reports."
+          illustration={<MainAdminIllustration />}
+          cornerTone="blue"
+          badgeText="Primary"
+        >
+          <PortalButton
+            title="Create admin account"
+            leftIcon="userPlus"
+            onPress={() => go('adminRegister')}
+          />
+          <PortalButton
+            title="Existing admin login"
+            variant="outline"
+            leftIcon="login"
+            showArrow={false}
+            onPress={() => go('adminLogin')}
+          />
+        </PortalRoleCard>
 
-          <View style={[styles.choiceCard, isWide ? styles.choiceCardWide : styles.choiceCardMobile]}>
-            <View style={[styles.roleIcon, { backgroundColor: colors.amberSoft }]}>
-              <Icon name="calendar" size={23} color={colors.amberInk} />
-            </View>
-            <Text style={styles.choiceTitle}>Sub Event Admin</Text>
-            <Text style={styles.choiceSub}>Manage assigned college fest registrations and participant access.</Text>
-            <Button title="Event admin login" variant="secondary" icon="arrow" fullWidth onPress={() => go('eventAdminLogin')} />
-          </View>
-        </View>
-      </Card>
-    </ScrollView>
+        <PortalRoleCard
+          title="Sub-Admin"
+          subtitle="Sub-Admin watchman or guard to verify QR passes and log entries."
+          illustration={<SubAdminIllustration />}
+          cornerTone="mint"
+        >
+          <PortalButton
+            title="Sub Admin login"
+            leftIcon="users"
+            onPress={() => go('subAdminLogin')}
+          />
+        </PortalRoleCard>
+
+        <PortalRoleCard
+          title="Sub Event Admin"
+          subtitle="Manage assigned college fest registrations and participant access."
+          illustration={<SubEventAdminIllustration />}
+          cornerTone="lavender"
+        >
+          <PortalButton
+            title="Event admin login"
+            leftIcon="users"
+            onPress={() => go('eventAdminLogin')}
+          />
+        </PortalRoleCard>
+      </View>
+    </PortalPageShell>
   );
 }
 
@@ -604,141 +575,68 @@ export function IndividualLoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  screenBg: {
-    flex: 1,
-    backgroundColor: '#eef4fc',
-  },
-  welcomeContainer: {
-    padding: 20,
-    paddingBottom: 40,
-    maxWidth: 1240,
+  portalTopNav: {
     width: '100%',
-    alignSelf: 'center',
+    maxWidth: 540,
+    alignItems: 'flex-start',
+    marginBottom: 4,
   },
-  welcomeBrandRow: {
+  portalBackBtn: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    marginBottom: 24,
-  },
-  modeChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.line,
+    gap: 5,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
     borderRadius: 99,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  modeDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 99,
-  },
-  modeChipText: {
-    fontSize: 11,
-    fontWeight: '800',
-    color: colors.navy,
-    letterSpacing: 0.6,
-  },
-  welcomeLayout: {
-    flexDirection: 'column-reverse',
-    gap: 24,
-  },
-  welcomeWide: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 44,
-    paddingTop: 18,
-  },
-  welcomeCopy: {
-    gap: 12,
-  },
-  eyebrow: {
-    fontSize: 10,
-    fontWeight: '800',
-    letterSpacing: 1.4,
-    color: colors.subtle,
-  },
-  heroTitle: {
-    fontWeight: '800',
-    color: colors.navy,
-    letterSpacing: -1,
-  },
-  heroSub: {
-    fontSize: 15,
-    lineHeight: 23,
-    color: colors.muted,
-    maxWidth: 500,
-  },
-  featureStack: {
-    gap: 10,
-    marginTop: 10,
-  },
-  featureRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
     borderWidth: 1,
-    borderColor: '#eeebf8',
-    borderRadius: 15,
-    padding: 13,
-    ...cardShadow,
+    borderColor: '#dce6f5',
   },
-  featureIcon: {
-    width: 38,
-    height: 38,
-    borderRadius: 11,
-    backgroundColor: colors.lavender,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  featureTitle: {
-    fontSize: 13.5,
+  portalBackText: {
+    fontSize: 12.5,
     fontWeight: '700',
     color: colors.navy,
   },
-  featureSub: {
-    fontSize: 11.5,
-    color: colors.muted,
-  },
-  welcomePanel: {
-    padding: 24,
-    borderRadius: radius.xxl,
-  },
-  panelTop: {
-    flexDirection: 'row',
+  portalHero: {
     alignItems: 'center',
-    justifyContent: 'space-between',
+    marginBottom: 22,
+    maxWidth: 540,
+    width: '100%',
   },
-  panelTitle: {
-    fontSize: 24,
+  portalHeading: {
+    fontSize: 31,
     fontWeight: '800',
     color: colors.navy,
-    marginTop: 18,
+    textAlign: 'center',
+    letterSpacing: -0.4,
+    marginTop: 4,
   },
-  panelSub: {
-    color: colors.muted,
-    marginTop: 2,
-    marginBottom: 14,
+  portalHeadingAccent: {
+    color: '#0f50a6',
   },
-  roleCard: {
+  portalSubheading: {
+    fontSize: 15,
+    color: '#4e627a',
+    textAlign: 'center',
+    marginTop: 6,
+    lineHeight: 21,
+  },
+  portalCardsWrap: {
+    width: '100%',
+    maxWidth: 540,
+    gap: 16,
+  },
+  portalCardsWide: {
+    maxWidth: 900,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: 13,
-    borderWidth: 1,
-    borderColor: '#eeeaf8',
-    borderRadius: 16,
-    padding: 15,
-    marginTop: 12,
-    backgroundColor: '#f7fafe',
+    alignItems: 'stretch',
   },
-  rolePressed: {
-    borderColor: colors.purpleLight,
-    backgroundColor: colors.lavenderSoft,
+  portalCardCol: {
+    flex: 1,
+  },
+  screenBg: {
+    flex: 1,
+    backgroundColor: '#eef4fc',
   },
   roleIcon: {
     width: 48,
@@ -746,16 +644,6 @@ const styles = StyleSheet.create({
     borderRadius: 15,
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  roleTitle: {
-    fontSize: 14.5,
-    fontWeight: '700',
-    color: colors.navy,
-  },
-  roleSub: {
-    fontSize: 11.5,
-    color: colors.muted,
-    marginTop: 2,
   },
   savedDemoLink: {
     alignItems: 'center',
@@ -766,19 +654,6 @@ const styles = StyleSheet.create({
     color: colors.purple,
     fontWeight: '700',
     fontSize: 12.5,
-  },
-  welcomeFoot: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 18,
-    paddingTop: 14,
-    borderTopWidth: 1,
-    borderTopColor: colors.line,
-  },
-  footText: {
-    fontSize: 10.5,
-    color: colors.subtle,
-    fontWeight: '600',
   },
   centeredScreen: {
     flexGrow: 1,
@@ -808,36 +683,6 @@ const styles = StyleSheet.create({
     color: colors.muted,
     marginTop: 2,
     textAlign: 'center',
-  },
-  choiceGrid: {
-    gap: 14,
-    marginTop: 8,
-  },
-  choiceCard: {
-    borderWidth: 1,
-    borderColor: '#ece9f7',
-    backgroundColor: '#f7fafe',
-    borderRadius: 18,
-    padding: 20,
-    gap: 10,
-  },
-  choiceCardMobile: {
-    paddingBottom: 24,
-  },
-  choiceCardWide: {
-    flex: 1,
-  },
-  choiceTitle: {
-    fontSize: 18,
-    fontWeight: '800',
-    color: colors.navy,
-    marginTop: 4,
-  },
-  choiceSub: {
-    fontSize: 12.5,
-    color: colors.muted,
-    lineHeight: 18,
-    marginBottom: 6,
   },
   chipLabel: {
     fontSize: 12,

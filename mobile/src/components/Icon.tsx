@@ -6,6 +6,7 @@ import { colors } from '../theme';
 export type IconName =
   | 'grid'
   | 'user'
+  | 'userPlus'
   | 'users'
   | 'crown'
   | 'headset'
@@ -70,6 +71,14 @@ export function Icon({ name, size = 20, color = colors.purple, strokeWidth = 1.9
           <>
             <Circle cx="12" cy="8" r="4" {...p} />
             <Path d="M4 21a8 8 0 0 1 16 0" {...p} />
+          </>
+        );
+      case 'userPlus':
+        return (
+          <>
+            <Circle cx="9" cy="8" r="3.8" {...p} />
+            <Path d="M3 20a6.5 6.5 0 0 1 12 0" {...p} />
+            <Path d="M18 8v6M15 11h6" {...p} />
           </>
         );
       case 'users':
