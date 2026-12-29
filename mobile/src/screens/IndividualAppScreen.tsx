@@ -685,9 +685,6 @@ export function IndividualAppScreen() {
               />
             ) : null}
 
-            {customFields.length ? (
-              <Text style={[styles.detailRow, { fontWeight: '700', marginTop: 8 }]}>Custom Fields</Text>
-            ) : null}
             {customFields.map((field) => (
                 <Field
                   key={field}
