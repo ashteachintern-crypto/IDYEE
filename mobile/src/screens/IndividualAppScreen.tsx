@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
@@ -11,7 +11,9 @@ import { Button, Card, EmptyState, Field, ModalSheet, NoticeBox, Pill, SelectFie
 import {
   CameraCaptureModal,
   CaptureActionField,
+  EntryMediaBadges,
   SignaturePadModal,
+  parseSignaturePaths,
   verifyBiometricIdentity,
 } from '../components/CaptureModals';
 import { TEST_ENTRY, TEST_EVENT_CODE, TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '../testPrefill';
@@ -149,20 +151,38 @@ export function IndividualAppScreen() {
     ? [activeExitEntry, ...recentActivity.slice(0, 2)]
     : recentActivity;
   const profileAdditionalDetails = new Map<string, string>();
+  const profileMediaDetails: Record<string, string> = {};
   activity.forEach((entry) => {
     Object.entries(entry.details ?? {}).forEach(([field, rawValue]) => {
+      const trimmed = rawValue?.trim();
       if (
         ['Location', 'Reason to Enter', 'Room Number / House Number'].includes(field)
-        || profileAdditionalDetails.has(field)
-        || !rawValue?.trim()
+        || !trimmed
       ) return;
 
-      const value = field === 'Face Photo' || field === 'Vehicle Photo'
-        ? 'Captured'
-        : field === 'Signature'
-          ? 'Signed'
-          : rawValue.trim();
-      profileAdditionalDetails.set(field, value);
+      if (field === 'Face Photo' || field === 'Vehicle Photo') {
+        if (profileMediaDetails[field] || profileAdditionalDetails.has(field)) return;
+        if (/^(data:|file:|https?:|blob:)/i.test(trimmed)) {
+          profileMediaDetails[field] = trimmed;
+        } else {
+          profileAdditionalDetails.set(field, 'Captured');
+        }
+        return;
+      }
+
+      if (field === 'Signature') {
+        if (profileMediaDetails[field] || profileAdditionalDetails.has(field)) return;
+        if (parseSignaturePaths(trimmed).length) {
+          profileMediaDetails[field] = trimmed;
+        } else {
+          profileAdditionalDetails.set(field, 'Signed');
+        }
+        return;
+      }
+
+      if (!profileAdditionalDetails.has(field)) {
+        profileAdditionalDetails.set(field, trimmed);
+      }
     });
   });
 
@@ -312,6 +332,7 @@ export function IndividualAppScreen() {
   };
 
   const initial = (individual?.name || 'U').slice(0, 1).toUpperCase();
+  const profileFacePhoto = profileMediaDetails['Face Photo'];
 
   return (
     <View style={styles.outer}>
@@ -340,7 +361,11 @@ export function IndividualAppScreen() {
                     <Text style={styles.heroSub}>Verified IDYEE user</Text>
                   </View>
                   <View style={styles.heroAvatar}>
-                    <Text style={styles.heroAvatarText}>{initial}</Text>
+                    {profileFacePhoto ? (
+                      <Image source={{ uri: profileFacePhoto }} style={styles.avatarImage} resizeMode="cover" />
+                    ) : (
+                      <Text style={styles.heroAvatarText}>{initial}</Text>
+                    )}
                   </View>
                 </View>
 
@@ -479,7 +504,11 @@ export function IndividualAppScreen() {
                 style={[styles.studentHero, { alignItems: 'center', marginBottom: 14 }]}
               >
                 <View style={styles.profileAvatarLg}>
-                  <Text style={styles.profileAvatarLgText}>{initial}</Text>
+                  {profileFacePhoto ? (
+                    <Image source={{ uri: profileFacePhoto }} style={styles.avatarImage} resizeMode="cover" />
+                  ) : (
+                    <Text style={styles.profileAvatarLgText}>{initial}</Text>
+                  )}
                 </View>
                 <Text style={styles.heroName}>{individual?.name}</Text>
                 <Text style={styles.heroSub}>Verified IDYEE user</Text>
@@ -495,6 +524,9 @@ export function IndividualAppScreen() {
                     {field}: <Text style={styles.bold}>{value}</Text>
                   </Text>
                 ))}
+                {Object.keys(profileMediaDetails).length ? (
+                  <EntryMediaBadges details={profileMediaDetails} />
+                ) : null}
                 <Button
                   title="Edit profile"
                   variant="green"
@@ -1052,6 +1084,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.5)',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
   },
   heroAvatarText: {
     color: colors.white,
@@ -1067,7 +1100,12 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.5)',
     alignItems: 'center',
     justifyContent: 'center',
+    overflow: 'hidden',
     marginBottom: 8,
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
   },
   profileAvatarLgText: {
     color: colors.white,
