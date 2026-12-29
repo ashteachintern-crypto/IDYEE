@@ -283,16 +283,21 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
 
   const downloadEventQr = async () => {
     if (!ev) return;
-    const payload = getEventQrPayload(ev.eventCode, qrType);
+    const appPayload = getEventQrPayload(ev.eventCode, 'app');
+    const browserPayload = getEventQrPayload(ev.eventCode, 'browser');
+    const payload = qrType === 'app' ? appPayload : browserPayload;
     try {
       await downloadQrPosterPng({
         containerRef: eventQrRef,
         value: payload,
+        appValue: appPayload,
+        browserValue: browserPayload,
         title: ev.name,
         subtitle: `Event ID: ${ev.eventCode}`,
         qrType,
+        kind: 'event',
       });
-      toast(`Downloaded ${ev.name} (${qrType === 'app' ? 'APP' : 'BROWSER'} QR)`);
+      toast(`Downloaded ${ev.name} QR poster`);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Unable to download QR');
     }
@@ -363,6 +368,8 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                   <QrLabeledFrame
                     containerRef={eventQrRef}
                     value={getEventQrPayload(ev.eventCode, qrType)}
+                    appValue={getEventQrPayload(ev.eventCode, 'app')}
+                    browserValue={getEventQrPayload(ev.eventCode, 'browser')}
                     size={isWide ? 130 : 164}
                     qrType={qrType}
                     label={ev.eventCode}

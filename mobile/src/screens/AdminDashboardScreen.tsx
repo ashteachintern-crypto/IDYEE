@@ -527,7 +527,9 @@ export function AdminDashboardScreen() {
   const activeGate = gates.find((g) => g.id === selectedGateId) ?? gates[0] ?? null;
   const filteredGates = gates.filter((g) => g.name.toLowerCase().includes(gateSearch.trim().toLowerCase()));
   const gateEntries = activeGate ? entries.filter((e) => e.gateId === activeGate.id) : entries;
-  const qrPayload = activeGate ? getGateQrPayload(activeGate, qrType) : 'idyee://no-gate';
+  const appQrPayload = activeGate ? getGateQrPayload(activeGate, 'app') : 'idyee://no-gate';
+  const browserQrPayload = activeGate ? getGateQrPayload(activeGate, 'browser') : 'https://idyee.app';
+  const qrPayload = qrType === 'app' ? appQrPayload : browserQrPayload;
 
   const handleAddGate = async () => {
     if (!newGateName.trim()) {
@@ -589,11 +591,14 @@ export function AdminDashboardScreen() {
       await downloadQrPosterPng({
         containerRef: qrRef,
         value: qrPayload,
+        appValue: appQrPayload,
+        browserValue: browserQrPayload,
         title: activeGate.name,
         subtitle: admin?.org || 'Gate Entry QR',
         qrType,
+        kind: 'gate',
       });
-      toast(`Downloaded ${activeGate.name} (${qrType === 'app' ? 'APP' : 'BROWSER'} QR)`);
+      toast(`Downloaded ${activeGate.name} QR poster`);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Unable to download QR');
     }
@@ -614,6 +619,8 @@ export function AdminDashboardScreen() {
           <QrLabeledFrame
             containerRef={qrRef}
             value={qrPayload}
+            appValue={appQrPayload}
+            browserValue={browserQrPayload}
             size={164}
             qrType={qrType}
             label={activeGate?.name || 'No Gate'}

@@ -71,7 +71,9 @@ export function SubGateDashboardScreen() {
     return true;
   });
 
-  const qrPayload = gate ? getGateQrPayload(gate, qrType) : 'idyee://gate';
+  const appQrPayload = gate ? getGateQrPayload(gate, 'app') : 'idyee://gate';
+  const browserQrPayload = gate ? getGateQrPayload(gate, 'browser') : 'https://idyee.app';
+  const qrPayload = qrType === 'app' ? appQrPayload : browserQrPayload;
 
   const shareQr = async () => {
     if (!gate) return;
@@ -91,11 +93,14 @@ export function SubGateDashboardScreen() {
       await downloadQrPosterPng({
         containerRef: qrRef,
         value: qrPayload,
+        appValue: appQrPayload,
+        browserValue: browserQrPayload,
         title: gate.name,
         subtitle: 'Gate Entry QR',
         qrType,
+        kind: 'gate',
       });
-      toast(`Downloaded ${gate.name} (${qrType === 'app' ? 'APP' : 'BROWSER'} QR)`);
+      toast(`Downloaded ${gate.name} QR poster`);
     } catch (e) {
       toast(e instanceof Error ? e.message : 'Unable to download QR');
     }
@@ -131,6 +136,8 @@ export function SubGateDashboardScreen() {
               <QrLabeledFrame
                 containerRef={qrRef}
                 value={qrPayload}
+                appValue={appQrPayload}
+                browserValue={browserQrPayload}
                 size={160}
                 qrType={qrType}
                 label={gate?.name}
