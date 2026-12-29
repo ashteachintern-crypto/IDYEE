@@ -26,15 +26,13 @@ import {
   EmptyState,
   Field,
   ModalSheet,
-  Pill,
-  QrCodeGraphic,
   SelectField,
   SectionHeader,
   ToggleSwitch,
 } from '../components/UI';
 import { AdminLayout } from './AdminLayout';
 import { EntriesTable, FIXED_GATE_DETAIL_COLUMNS } from '../components/EntriesTable';
-import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
+import { downloadQrPosterPng, QrShowcaseCard, useQrDownloadRef } from '../components/QrDownload';
 import { TEST_ENTRY, TEST_PREFILL_ENABLED } from '../testPrefill';
 
 const GATE_ENTRY_FIELDS = [
@@ -609,52 +607,23 @@ export function AdminDashboardScreen() {
       title="Dashboard"
       subtitle="Your access overview at a glance"
     >
-      <Card style={{ marginBottom: 16 }}>
-        <SectionHeader
-          eyebrow="GATE ACCESS"
-          title="Gate QR code"
-          right={<Pill label="● Active" tone="green" />}
-        />
-        <View style={[styles.qrWrap, !isWide && styles.qrWrapMobile]}>
-          <QrLabeledFrame
-            containerRef={qrRef}
-            value={qrPayload}
-            appValue={appQrPayload}
-            browserValue={browserQrPayload}
-            size={164}
-            qrType={qrType}
-            label={activeGate?.name || 'No Gate'}
-          />
-          <View style={{ flex: 1, minWidth: 180 }}>
-            <Text style={styles.qrTitle}>{activeGate?.name || 'No Gate Selected'}</Text>
-            <Text style={styles.qrModeLabel}>
-              {qrType === 'app' ? 'IDYEE App QR (Deep Link)' : 'Browser Registration QR (Web URL)'}
-            </Text>
-            <Text style={styles.qrSub}>
-              Visitors scan this code and submit the form. Their details appear in Recent entries below.
-            </Text>
-            <View style={isWide ? styles.actionRow : styles.actionStack}>
-              {isWide ? (
-                <>
-                  <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} />
-                  <Button title="Switch QR" icon="refresh" variant="ghost" small onPress={toggleQrType} />
-                  <Button title="Share QR" icon="share" variant="secondary" small onPress={shareQr} />
-                </>
-              ) : (
-                <>
-                  <View style={styles.actionRow}>
-                    <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} />
-                    <Button title="Switch QR" icon="refresh" variant="ghost" small onPress={toggleQrType} />
-                  </View>
-                  <View style={styles.actionRow}>
-                    <Button title="Share QR" icon="share" variant="secondary" small onPress={shareQr} />
-                  </View>
-                </>
-              )}
-            </View>
-          </View>
-        </View>
-      </Card>
+      <QrShowcaseCard
+        eyebrow="GATE ACCESS"
+        title={activeGate?.name || 'No Gate Selected'}
+        statusLabel="● Active"
+        statusTone="green"
+        containerRef={qrRef}
+        value={qrPayload}
+        appValue={appQrPayload}
+        browserValue={browserQrPayload}
+        qrType={qrType}
+        label={activeGate?.name || 'No Gate'}
+        wide={isWide}
+        onDownload={() => void downloadQr()}
+        onSwitch={toggleQrType}
+        onShare={shareQr}
+        style={{ marginBottom: 16 }}
+      />
 
       <View style={styles.twoCol}>
         <Card>
@@ -951,42 +920,9 @@ const styles = StyleSheet.create({
   twoCol: {
     gap: 16,
   },
-  qrWrap: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 18,
-  },
-  qrWrapMobile: {
-    width: '100%',
-    flexDirection: 'column',
-    alignItems: 'center',
-  },
-  qrTitle: {
-    fontSize: 17,
-    fontWeight: '800',
-    color: colors.navy,
-  },
-  qrModeLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: colors.purple,
-    marginTop: 3,
-  },
-  qrSub: {
-    fontSize: 12,
-    color: colors.muted,
-    lineHeight: 18,
-    marginTop: 6,
-    marginBottom: 12,
-  },
   actionRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-  },
-  actionStack: {
     gap: 8,
   },
   searchBox: {
@@ -994,10 +930,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 8,
     borderWidth: 1,
-    borderColor: colors.inputBorder,
+    borderColor: '#d0e0f2',
     borderRadius: 12,
     paddingHorizontal: 12,
-    backgroundColor: '#f5f9fe',
+    backgroundColor: '#f4f8fe',
     marginBottom: 10,
   },
   searchInput: {
@@ -1012,15 +948,15 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: 10,
     borderWidth: 1,
-    borderColor: '#eeecf5',
+    borderColor: '#dce7f5',
     borderRadius: 14,
     padding: 12,
     marginVertical: 4,
-    backgroundColor: colors.surface,
+    backgroundColor: '#f8fbff',
   },
   listRowSelected: {
-    borderColor: '#9fc3eb',
-    backgroundColor: colors.lavenderSoft,
+    borderColor: '#6ea8e8',
+    backgroundColor: '#e7f1fd',
   },
   rowTitle: {
     fontSize: 13.5,
@@ -1067,12 +1003,12 @@ const styles = StyleSheet.create({
     width: 34,
     height: 34,
     borderRadius: 99,
-    backgroundColor: colors.lavender,
+    backgroundColor: '#e4effc',
     alignItems: 'center',
     justifyContent: 'center',
   },
   visitorAvatarText: {
-    color: colors.purpleMid,
+    color: '#0e4d9c',
     fontWeight: '800',
     fontSize: 13,
   },
@@ -1163,7 +1099,7 @@ const styles = StyleSheet.create({
   fieldCaption: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#615d79',
+    color: '#354f6e',
     marginBottom: 6,
   },
   chipWrap: {
@@ -1174,15 +1110,15 @@ const styles = StyleSheet.create({
   },
   filterChip: {
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: '#d0e0f2',
     borderRadius: 99,
     paddingHorizontal: 12,
     paddingVertical: 7,
     backgroundColor: colors.surface,
   },
   filterChipActive: {
-    backgroundColor: colors.purple,
-    borderColor: colors.purple,
+    backgroundColor: '#0c54b5',
+    borderColor: '#0c54b5',
   },
   filterChipText: {
     fontSize: 12,

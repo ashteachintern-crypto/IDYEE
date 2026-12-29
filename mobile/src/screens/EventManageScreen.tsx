@@ -13,7 +13,7 @@ import {
   Pill,
   SectionHeader,
 } from '../components/UI';
-import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
+import { downloadQrPosterPng, QrShowcaseCard, useQrDownloadRef } from '../components/QrDownload';
 import { TEST_PREFILL_ENABLED } from '../testPrefill';
 import type { EventParticipant, EventRequest, EventScan } from '../types';
 
@@ -362,32 +362,23 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                 </View>
               </Card>
 
-              <Card style={isWide ? { flex: 1 } : null}>
-                <SectionHeader eyebrow="COMMON QR" title="Common Event QR" />
-                <View style={[styles.qrRow, !isWide && styles.qrRowMobile]}>
-                  <QrLabeledFrame
-                    containerRef={eventQrRef}
-                    value={getEventQrPayload(ev.eventCode, qrType)}
-                    appValue={getEventQrPayload(ev.eventCode, 'app')}
-                    browserValue={getEventQrPayload(ev.eventCode, 'browser')}
-                    size={isWide ? 130 : 164}
-                    qrType={qrType}
-                    label={ev.eventCode}
-                  />
-                  <View style={isWide ? { flex: 1, minWidth: 160 } : styles.qrInfoMobile}>
-                    <Text style={styles.sub}>
-                      {qrType === 'app'
-                        ? 'Labelled "FOR IDYEE APP" on download. Valid for repeated entry during the event.'
-                        : 'Labelled "FOR BROWSER" on download. Valid for repeated entry during the event.'}
-                    </Text>
-                    <View style={styles.actions}>
-                      <Button title="Download QR" icon="download" small onPress={() => void downloadEventQr()} />
-                      <Button title="Share QR" icon="share" variant="secondary" small onPress={shareEventQr} />
-                      <Button title="Flip QR" icon="refresh" variant="ghost" small onPress={toggleQrType} />
-                    </View>
-                  </View>
-                </View>
-              </Card>
+              <QrShowcaseCard
+                eyebrow="EVENT ACCESS"
+                title={ev.name}
+                statusLabel={ev.eventCode}
+                statusTone="purple"
+                containerRef={eventQrRef}
+                value={getEventQrPayload(ev.eventCode, qrType)}
+                appValue={getEventQrPayload(ev.eventCode, 'app')}
+                browserValue={getEventQrPayload(ev.eventCode, 'browser')}
+                qrType={qrType}
+                label={ev.eventCode}
+                size={isWide ? 148 : 164}
+                onDownload={() => void downloadEventQr()}
+                onSwitch={toggleQrType}
+                onShare={shareEventQr}
+                style={isWide ? { flex: 1 } : undefined}
+              />
             </View>
 
             <View style={[styles.grid, isWide ? { flexDirection: 'row' } : null, { marginTop: 16 }]}>
@@ -873,21 +864,6 @@ const styles = StyleSheet.create({
   bold: {
     fontWeight: '700',
     color: colors.navy,
-  },
-  qrRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 16,
-    alignItems: 'center',
-  },
-  qrRowMobile: {
-    width: '100%',
-    flexDirection: 'column',
-    alignItems: 'center',
-  },
-  qrInfoMobile: {
-    width: '100%',
-    alignSelf: 'stretch',
   },
   actions: {
     flexDirection: 'row',

@@ -1,7 +1,8 @@
 import React, { useRef } from 'react';
-import { Platform, Share, StyleSheet, Text, View } from 'react-native';
+import { Platform, Share, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { cardShadow, colors } from '../theme';
+import { Button, Card, Pill, SectionHeader } from './UI';
 
 export type QrModeType = 'app' | 'browser';
 export type QrPosterKind = 'gate' | 'event';
@@ -54,7 +55,7 @@ export function QrLabeledFrame({
       <View
         style={[
           styles.modeBadge,
-          { backgroundColor: isApp ? colors.purple : colors.emerald },
+          { backgroundColor: isApp ? '#0c54b5' : colors.emerald },
         ]}
       >
         <Text style={styles.modeBadgeText}>{badgeText}</Text>
@@ -716,13 +717,146 @@ export function useQrDownloadRef() {
   return useRef<any>(null);
 }
 
+interface QrShowcaseCardProps {
+  eyebrow: string;
+  title: string;
+  statusLabel?: string;
+  statusTone?: 'green' | 'purple' | 'amber' | 'rose' | 'gray';
+  containerRef: React.RefObject<any>;
+  value: string;
+  appValue?: string;
+  browserValue?: string;
+  qrType: QrModeType;
+  label?: string;
+  size?: number;
+  wide?: boolean;
+  onDownload: () => void;
+  onSwitch: () => void;
+  onShare: () => void;
+  style?: StyleProp<ViewStyle>;
+}
+
+/** Shared QR showcase card with uniform ice-blue framing and Download / Switch / Share controls. */
+export function QrShowcaseCard({
+  eyebrow,
+  title,
+  statusLabel = '● Active',
+  statusTone = 'green',
+  containerRef,
+  value,
+  appValue,
+  browserValue,
+  qrType,
+  label,
+  size = 168,
+  wide = false,
+  onDownload,
+  onSwitch,
+  onShare,
+  style,
+}: QrShowcaseCardProps) {
+  return (
+    <Card style={[styles.showcaseCard, style]}>
+      <SectionHeader
+        eyebrow={eyebrow}
+        title={title}
+        right={statusLabel ? <Pill label={statusLabel} tone={statusTone} /> : undefined}
+      />
+      <View style={[styles.showcaseBox, !wide && styles.showcaseBoxMobile]}>
+        <QrLabeledFrame
+          containerRef={containerRef}
+          value={value}
+          appValue={appValue}
+          browserValue={browserValue}
+          size={size}
+          qrType={qrType}
+          label={label}
+        />
+        {wide ? <View style={styles.showcaseDivider} /> : null}
+        <View style={[styles.actionPanel, !wide && styles.actionPanelMobile]}>
+          <Button
+            title="Download QR"
+            icon="download"
+            fullWidth
+            onPress={onDownload}
+            style={styles.primaryBtn}
+          />
+          <View style={styles.secondaryRow}>
+            <Button
+              title="Switch QR"
+              icon="refresh"
+              variant="ghost"
+              small
+              onPress={onSwitch}
+              style={styles.secondaryBtn}
+            />
+            <Button
+              title="Share QR"
+              icon="share"
+              variant="secondary"
+              small
+              onPress={onShare}
+              style={styles.secondaryBtn}
+            />
+          </View>
+        </View>
+      </View>
+    </Card>
+  );
+}
+
 const styles = StyleSheet.create({
+  showcaseCard: {
+    borderColor: '#dce7f5',
+  },
+  showcaseBox: {
+    backgroundColor: '#f4f8fe',
+    borderWidth: 1,
+    borderColor: '#dce7f5',
+    borderRadius: 18,
+    padding: 20,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 28,
+  },
+  showcaseBoxMobile: {
+    flexDirection: 'column',
+    padding: 16,
+    gap: 16,
+  },
+  showcaseDivider: {
+    width: 1,
+    height: 150,
+    backgroundColor: '#d7e4f4',
+  },
+  actionPanel: {
+    width: 260,
+    gap: 10,
+  },
+  actionPanelMobile: {
+    width: '100%',
+    maxWidth: 300,
+  },
+  primaryBtn: {
+    borderRadius: 13,
+    minHeight: 46,
+  },
+  secondaryRow: {
+    flexDirection: 'row',
+    gap: 10,
+  },
+  secondaryBtn: {
+    flex: 1,
+    minHeight: 40,
+    borderRadius: 12,
+  },
   qrFrame: {
     backgroundColor: colors.surface,
     padding: 12,
     borderRadius: 16,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: '#dce7f5',
     alignItems: 'center',
     alignSelf: 'center',
     gap: 8,

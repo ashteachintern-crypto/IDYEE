@@ -8,6 +8,8 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import Svg, { Path, Polygon } from 'react-native-svg';
 import { useApp } from '../context/AppContext';
 import { colors } from '../theme';
 import type { AppScreen } from '../types';
@@ -55,8 +57,8 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
             }}
             style={[styles.navItem, active ? styles.navItemActive : null]}
           >
-            <View style={[styles.navIconBox, active ? { backgroundColor: colors.purple } : null]}>
-              <Icon name={item.icon} size={17} color={active ? colors.white : colors.purple} />
+            <View style={[styles.navIconBox, active ? styles.navIconBoxActive : null]}>
+              <Icon name={item.icon} size={17} color={active ? colors.white : '#cfe4fc'} />
             </View>
             <Text style={[styles.navLabel, active ? styles.navLabelActive : null]}>{item.label}</Text>
             {active ? <View style={styles.activeDot} /> : null}
@@ -65,7 +67,7 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
       })}
       <View style={styles.sidebarFoot}>
         <View style={styles.secureCard}>
-          <Icon name="shield" size={18} color={colors.purple} />
+          <Icon name="shield" size={18} color="#7fe3bf" />
           <View style={{ flex: 1 }}>
             <Text style={styles.secureTitle}>Secure access</Text>
             <Text style={styles.secureSub}>Live API mode</Text>
@@ -77,8 +79,9 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
           small
           icon="logout"
           fullWidth
+          textColor={colors.white}
           onPress={() => void logout('welcome')}
-          style={{ marginTop: 10 }}
+          style={styles.switchViewBtn}
         />
       </View>
     </>
@@ -87,58 +90,75 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
   return (
     <View style={styles.root}>
       {/* Topbar */}
-      <View style={styles.topbar}>
+      <LinearGradient colors={['#062144', '#0b3972']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={styles.topbar}>
         <View style={styles.topLeft}>
           {!isWide ? (
             <Pressable onPress={() => setDrawerOpen(true)} style={styles.iconBtn}>
-              <Icon name="menu" size={20} color={colors.navy} />
+              <Icon name="menu" size={20} color={colors.white} />
             </Pressable>
           ) : null}
-          <BrandLockup compact />
+          <BrandLockup inverted compact />
         </View>
         <View style={styles.topRight}>
           <Pressable onPress={() => go('notifications')} style={styles.iconBtn}>
-            <Icon name="bell" size={19} color={colors.purpleMid} />
+            <Icon name="bell" size={19} color={colors.white} />
           </Pressable>
           <Pressable onPress={() => go('profile')} style={styles.avatar}>
             <Text style={styles.avatarText}>{initial}</Text>
           </Pressable>
         </View>
-      </View>
+      </LinearGradient>
 
       <View style={styles.shell}>
         {isWide ? (
-          <View style={styles.sidebar}>
+          <LinearGradient colors={['#072748', '#093163', '#061d3a']} style={styles.sidebar}>
+            <View pointerEvents="none" style={styles.sidebarWave}>
+              <Svg width="100%" height="100%" viewBox="0 0 244 160" preserveAspectRatio="none">
+                <Path d="M0 70 Q120 120 244 45 L244 160 L0 160 Z" fill="rgba(255,255,255,0.04)" />
+                <Path d="M0 105 Q130 145 244 85 L244 160 L0 160 Z" fill="rgba(20,99,201,0.16)" />
+              </Svg>
+            </View>
             <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ flexGrow: 1 }}>
               {renderNavItems(false)}
             </ScrollView>
-          </View>
+          </LinearGradient>
         ) : null}
 
-        <ScrollView style={styles.main} contentContainerStyle={styles.mainContent}>
-          <View style={styles.pageHead}>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.eyebrow}>IDYEE / {title.toUpperCase()}</Text>
-              <Text style={styles.pageTitle}>{title}</Text>
-              {subtitle ? <Text style={styles.pageSub}>{subtitle}</Text> : null}
-            </View>
-            {actions ? <View style={styles.headActions}>{actions}</View> : null}
+        <LinearGradient colors={['#ebf3fd', '#f4f8fe', '#e7f0fb']} style={styles.main}>
+          <View pointerEvents="none" style={styles.canvasTexture}>
+            <Svg width="100%" height="100%" viewBox="0 0 1200 320" preserveAspectRatio="none">
+              <Polygon points="540,0 820,0 640,320 360,320" fill="#deebfb" opacity={0.65} />
+              <Polygon points="840,0 1200,0 1200,240 690,240" fill="#d3e5fa" opacity={0.55} />
+              <Path d="M0 240 Q320 175 720 250 T1200 205 L1200 320 L0 320 Z" fill="#e4effc" opacity={0.5} />
+            </Svg>
           </View>
-          {children}
-        </ScrollView>
+          <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.mainContent}>
+            <View style={styles.pageHead}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.eyebrow}>IDYEE / {title.toUpperCase()}</Text>
+                <Text style={styles.pageTitle}>{title}</Text>
+                {subtitle ? <Text style={styles.pageSub}>{subtitle}</Text> : null}
+              </View>
+              {actions ? <View style={styles.headActions}>{actions}</View> : null}
+            </View>
+            {children}
+          </ScrollView>
+        </LinearGradient>
       </View>
 
       {/* Mobile slide-over menu */}
       <Modal visible={drawerOpen} transparent animationType="fade" onRequestClose={() => setDrawerOpen(false)}>
         <Pressable style={styles.drawerBackdrop} onPress={() => setDrawerOpen(false)}>
-          <Pressable style={styles.drawerSheet} onPress={() => {}}>
-            <View style={styles.drawerHead}>
-              <BrandLockup compact />
-              <Pressable onPress={() => setDrawerOpen(false)} style={styles.iconBtn}>
-                <Icon name="close" size={18} color={colors.navy} />
-              </Pressable>
-            </View>
-            <ScrollView contentContainerStyle={{ flexGrow: 1 }}>{renderNavItems(true)}</ScrollView>
+          <Pressable onPress={() => {}}>
+            <LinearGradient colors={['#072748', '#093163', '#061d3a']} style={styles.drawerSheet}>
+              <View style={styles.drawerHead}>
+                <BrandLockup inverted compact />
+                <Pressable onPress={() => setDrawerOpen(false)} style={styles.iconBtn}>
+                  <Icon name="close" size={18} color={colors.white} />
+                </Pressable>
+              </View>
+              <ScrollView contentContainerStyle={{ flexGrow: 1 }}>{renderNavItems(true)}</ScrollView>
+            </LinearGradient>
           </Pressable>
         </Pressable>
       </Modal>
@@ -149,13 +169,12 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: colors.bg,
+    backgroundColor: '#e9f2fd',
   },
   topbar: {
     height: 62,
-    backgroundColor: colors.surface,
     borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    borderBottomColor: 'rgba(255,255,255,0.14)',
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
@@ -175,9 +194,9 @@ const styles = StyleSheet.create({
     width: 38,
     height: 38,
     borderRadius: 11,
-    backgroundColor: colors.surface,
+    backgroundColor: 'rgba(255,255,255,0.12)',
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: 'rgba(255,255,255,0.22)',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -185,12 +204,14 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 99,
-    backgroundColor: colors.lavender,
+    backgroundColor: '#1463c9',
+    borderWidth: 1.5,
+    borderColor: 'rgba(255,255,255,0.38)',
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarText: {
-    color: colors.purpleMid,
+    color: colors.white,
     fontWeight: '800',
     fontSize: 14,
   },
@@ -200,17 +221,25 @@ const styles = StyleSheet.create({
   },
   sidebar: {
     width: 244,
-    backgroundColor: colors.surface,
     borderRightWidth: 1,
-    borderRightColor: colors.line,
+    borderRightColor: '#0c3567',
     paddingHorizontal: 12,
     paddingVertical: 10,
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  sidebarWave: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 160,
   },
   navCaption: {
     fontSize: 10,
     fontWeight: '800',
     letterSpacing: 1.4,
-    color: colors.subtle,
+    color: 'rgba(205, 224, 246, 0.7)',
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
@@ -221,34 +250,39 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7,
     borderRadius: 11,
-    marginVertical: 1,
+    marginVertical: 1.5,
   },
   navItemActive: {
-    backgroundColor: colors.lavender,
+    backgroundColor: '#1360c4',
+    borderWidth: 1,
+    borderColor: 'rgba(147, 197, 253, 0.35)',
   },
   navIconBox: {
     width: 32,
     height: 32,
     borderRadius: 10,
-    backgroundColor: '#f1eeff',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  navIconBoxActive: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
   },
   navLabel: {
     fontSize: 13.5,
     fontWeight: '600',
-    color: '#625e79',
+    color: 'rgba(232, 242, 253, 0.86)',
     flex: 1,
   },
   navLabelActive: {
-    color: colors.purpleMid,
+    color: colors.white,
     fontWeight: '700',
   },
   activeDot: {
     width: 6,
     height: 6,
     borderRadius: 99,
-    backgroundColor: colors.purple,
+    backgroundColor: colors.white,
   },
   sidebarFoot: {
     marginTop: 'auto',
@@ -258,23 +292,36 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    backgroundColor: colors.lavenderSoft,
+    backgroundColor: 'rgba(255, 255, 255, 0.08)',
     borderWidth: 1,
-    borderColor: '#efecff',
+    borderColor: 'rgba(255, 255, 255, 0.16)',
     borderRadius: 14,
     padding: 12,
   },
   secureTitle: {
     fontSize: 12,
     fontWeight: '700',
-    color: colors.navy,
+    color: colors.white,
   },
   secureSub: {
     fontSize: 10,
-    color: colors.subtle,
+    color: 'rgba(205, 224, 246, 0.78)',
+  },
+  switchViewBtn: {
+    marginTop: 10,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: 'rgba(255, 255, 255, 0.24)',
   },
   main: {
     flex: 1,
+    position: 'relative',
+  },
+  canvasTexture: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    height: 280,
   },
   mainContent: {
     padding: 18,
@@ -295,7 +342,7 @@ const styles = StyleSheet.create({
     fontSize: 9.5,
     fontWeight: '800',
     letterSpacing: 1.4,
-    color: colors.subtle,
+    color: '#4c6d94',
     marginBottom: 4,
   },
   pageTitle: {
@@ -315,12 +362,11 @@ const styles = StyleSheet.create({
   },
   drawerBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(12, 8, 36, 0.45)',
+    backgroundColor: 'rgba(7, 24, 48, 0.5)',
     flexDirection: 'row',
   },
   drawerSheet: {
     width: 280,
-    backgroundColor: colors.surface,
     height: '100%',
     padding: 16,
   },
@@ -330,7 +376,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingBottom: 14,
     borderBottomWidth: 1,
-    borderBottomColor: colors.line,
+    borderBottomColor: 'rgba(255,255,255,0.16)',
     marginBottom: 6,
   },
 });

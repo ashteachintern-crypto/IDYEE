@@ -29,6 +29,7 @@ interface ButtonProps {
   loading?: boolean;
   disabled?: boolean;
   fullWidth?: boolean;
+  textColor?: string;
   style?: StyleProp<ViewStyle>;
 }
 
@@ -41,15 +42,17 @@ export function Button({
   loading = false,
   disabled = false,
   fullWidth = false,
+  textColor,
   style,
 }: ButtonProps) {
   const palette = {
-    primary: { bg: colors.purple, border: 'transparent', text: colors.white },
-    secondary: { bg: colors.lavender, border: colors.lavenderBorder, text: colors.purpleMid },
-    ghost: { bg: colors.surface, border: colors.line, text: colors.purpleMid },
+    primary: { bg: '#0c54b5', border: 'transparent', text: colors.white },
+    secondary: { bg: '#e8f1fc', border: '#c9ddf5', text: '#0b4494' },
+    ghost: { bg: colors.surface, border: '#cfe0f4', text: '#0a3a75' },
     green: { bg: colors.emerald, border: 'transparent', text: colors.white },
     danger: { bg: colors.dangerBg, border: colors.dangerBorder, text: colors.dangerText },
   }[variant];
+  const resolvedTextColor = textColor ?? palette.text;
 
   return (
     <Pressable
@@ -70,11 +73,11 @@ export function Button({
       ]}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={palette.text} />
+        <ActivityIndicator size="small" color={resolvedTextColor} />
       ) : (
         <View style={styles.btnInner}>
-          {icon ? <Icon name={icon} size={small ? 14 : 16} color={palette.text} /> : null}
-          <Text style={[styles.btnText, { color: palette.text, fontSize: small ? 12 : 14 }]}>{title}</Text>
+          {icon ? <Icon name={icon} size={small ? 14 : 16} color={resolvedTextColor} /> : null}
+          <Text style={[styles.btnText, { color: resolvedTextColor, fontSize: small ? 12 : 14 }]}>{title}</Text>
         </View>
       )}
     </Pressable>
@@ -411,13 +414,15 @@ export function ModalSheet({ visible, title, onClose, children, footer }: ModalS
           <View style={styles.modalHead}>
             <Text style={styles.modalTitle}>{title}</Text>
             <Pressable onPress={onClose} style={styles.modalClose}>
-              <Icon name="close" size={18} color={colors.navy} />
+              <Icon name="close" size={18} color={colors.white} />
             </Pressable>
           </View>
-          <ScrollView style={footer ? styles.modalBodyWithFooter : { maxHeight: 520 }} showsVerticalScrollIndicator={false}>
-            {children}
-          </ScrollView>
-          {footer ? <View style={styles.modalFooter}>{footer}</View> : null}
+          <View style={styles.modalContentWrap}>
+            <ScrollView style={footer ? styles.modalBodyWithFooter : { maxHeight: 520 }} showsVerticalScrollIndicator={false}>
+              {children}
+            </ScrollView>
+            {footer ? <View style={styles.modalFooter}>{footer}</View> : null}
+          </View>
         </Pressable>
       </Pressable>
     </Modal>
@@ -462,7 +467,7 @@ const styles = StyleSheet.create({
     backgroundColor: colors.surface,
     borderRadius: radius.xl,
     borderWidth: 1,
-    borderColor: '#eeecf5',
+    borderColor: '#dce7f5',
     padding: 18,
     ...cardShadow,
   },
@@ -483,7 +488,7 @@ const styles = StyleSheet.create({
   fieldLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#615d79',
+    color: '#354f6e',
   },
   requiredMark: {
     color: '#d93025',
@@ -664,15 +669,15 @@ const styles = StyleSheet.create({
     color: colors.subtle,
   },
   notice: {
-    backgroundColor: '#f2efff',
-    borderColor: '#e7e1ff',
+    backgroundColor: '#eaf2fc',
+    borderColor: '#cfe0f5',
     borderWidth: 1,
     borderRadius: radius.md,
     padding: 12,
     marginVertical: 10,
   },
   noticeText: {
-    color: '#5b4db1',
+    color: '#114a96',
     fontSize: 12,
     lineHeight: 17,
   },
@@ -688,7 +693,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     flex: 1,
-    backgroundColor: 'rgba(12, 8, 36, 0.56)',
+    backgroundColor: 'rgba(7, 24, 48, 0.56)',
     justifyContent: 'center',
     alignItems: 'center',
     padding: 16,
@@ -698,9 +703,14 @@ const styles = StyleSheet.create({
     maxWidth: 520,
     backgroundColor: colors.surface,
     borderRadius: 22,
-    padding: 20,
     borderWidth: 1,
-    borderColor: colors.line,
+    borderColor: '#cfe0f4',
+    overflow: 'hidden',
+    ...cardShadow,
+  },
+  modalContentWrap: {
+    padding: 20,
+    flexShrink: 1,
   },
   modalCardWithFooter: {
     maxHeight: '92%',
@@ -719,19 +729,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 12,
+    backgroundColor: '#072748',
+    paddingHorizontal: 20,
+    paddingVertical: 14,
   },
   modalTitle: {
     fontSize: 18,
     fontWeight: '800',
-    color: colors.navy,
+    color: colors.white,
     flex: 1,
   },
   modalClose: {
     width: 34,
     height: 34,
     borderRadius: 10,
-    backgroundColor: '#f2f0fa',
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
     alignItems: 'center',
     justifyContent: 'center',
   },

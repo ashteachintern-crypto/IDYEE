@@ -12,10 +12,9 @@ import {
   EmptyState,
   Field,
   ModalSheet,
-  Pill,
   SectionHeader,
 } from '../components/UI';
-import { downloadQrPosterPng, QrLabeledFrame, useQrDownloadRef } from '../components/QrDownload';
+import { downloadQrPosterPng, QrShowcaseCard, useQrDownloadRef } from '../components/QrDownload';
 import { ManualEntryModal, GateTableModal } from './AdminDashboardScreen';
 import { EntriesTable, FIXED_GATE_DETAIL_COLUMNS } from '../components/EntriesTable';
 import { EntryMediaBadges } from '../components/CaptureModals';
@@ -126,29 +125,23 @@ export function SubGateDashboardScreen() {
           <Text style={styles.heading}>{gate?.name ?? 'Assigned Gate'}</Text>
           <Text style={styles.sub}>Guard Login: {subAdmin?.loginId ?? '—'}</Text>
 
-          <Card style={styles.cardGap}>
-            <SectionHeader
-              eyebrow="GATE BARCODE"
-              title={qrType === 'app' ? 'IDYEE App QR' : 'Browser QR'}
-              right={<Pill label="Active" tone="green" />}
-            />
-            <View style={{ alignItems: 'center', marginVertical: 8 }}>
-              <QrLabeledFrame
-                containerRef={qrRef}
-                value={qrPayload}
-                appValue={appQrPayload}
-                browserValue={browserQrPayload}
-                size={160}
-                qrType={qrType}
-                label={gate?.name}
-              />
-            </View>
-            <View style={styles.btnRow}>
-              <Button title="Download QR" icon="download" small onPress={() => void downloadQr()} style={{ flex: 1 }} />
-              <Button title="Flip Barcode" icon="refresh" variant="secondary" small onPress={toggleQrType} style={{ flex: 1 }} />
-              <Button title="Share QR" icon="share" variant="ghost" small onPress={shareQr} />
-            </View>
-          </Card>
+          <QrShowcaseCard
+            eyebrow="GATE ACCESS"
+            title={gate?.name ?? 'Assigned Gate'}
+            statusLabel="● Active"
+            statusTone="green"
+            containerRef={qrRef}
+            value={qrPayload}
+            appValue={appQrPayload}
+            browserValue={browserQrPayload}
+            qrType={qrType}
+            label={gate?.name}
+            size={160}
+            onDownload={() => void downloadQr()}
+            onSwitch={toggleQrType}
+            onShare={shareQr}
+            style={styles.cardGap}
+          />
 
           <Card style={styles.cardGap}>
             <SectionHeader eyebrow="OPERATIONS" title="Manage Gate" />
