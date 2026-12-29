@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { CameraView, useCameraPermissions } from 'expo-camera';
+import { ActivityIndicator, Image, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCameraPermissions } from 'expo-camera';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
 import { customFieldNames, entryDetails, isGateFieldEnabled, parseQrTarget } from '../gateCheckIn';
@@ -16,6 +16,7 @@ import {
   parseSignaturePaths,
   verifyBiometricIdentity,
 } from '../components/CaptureModals';
+import { QrScannerView, warmUpQrScanner } from '../components/QrScannerView';
 import { TEST_ENTRY, TEST_EVENT_CODE, TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '../testPrefill';
 
 const MORE_ITEMS = [
@@ -39,6 +40,7 @@ export function IndividualAppScreen() {
     pendingGateId,
     setPendingGateId,
     loadGateCheckIn,
+    loadAvailableGatesForScanner,
     loadIndividualPasses,
     scanEventQr,
     scanGateQr,
@@ -62,8 +64,13 @@ export function IndividualAppScreen() {
   const [passesLoading, setPassesLoading] = useState(false);
   const [cameraScanOpen, setCameraScanOpen] = useState(false);
   const [cameraError, setCameraError] = useState('');
+  const [scanError, setScanError] = useState('');
+  const [scanBusyMessage, setScanBusyMessage] = useState('');
+  const [scannerKey, setScannerKey] = useState(0);
   const [cameraPermission, requestCameraPermission] = useCameraPermissions();
   const scannedLock = useRef(false);
+  const lastInvalidScanAt = useRef(0);
+  const cachedGatesRef = useRef<Map<string, Gate>>(new Map());
   const [eventScanResult, setEventScanResult] = useState<{ verified: boolean; participantName?: string; eventName?: string; message: string } | null>(null);
 
   const [exitConfirm, setExitConfirm] = useState<{ entry: EntryRecord; gateName: string } | null>(null);
@@ -197,10 +204,26 @@ export function IndividualAppScreen() {
     await passLoad;
   };
 
+  useEffect(() => {
+    warmUpQrScanner();
+    void loadAvailableGatesForScanner()
+      .then((gatesList) => {
+        const next = new Map<string, Gate>();
+        gatesList.forEach((gate) => next.set(gate.id, gate));
+        cachedGatesRef.current = next;
+      })
+      .catch(() => {});
+  }, [loadAvailableGatesForScanner]);
+
   const openCameraScanner = async () => {
     scannedLock.current = false;
+    lastInvalidScanAt.current = 0;
     setCameraError('');
+    setScanError('');
+    setScanBusyMessage('');
+    setScannerKey((prev) => prev + 1);
     setCameraScanOpen(true);
+    if (Platform.OS === 'web') return;
     try {
       const permission = cameraPermission?.granted ? cameraPermission : await requestCameraPermission();
       if (!permission?.granted) setCameraError('Camera permission denied. Please allow camera access to scan QR codes.');
@@ -222,42 +245,77 @@ export function IndividualAppScreen() {
     }
   };
 
+  const openCheckInForm = useCallback((gate: Gate) => {
+    setCheckInNotice('');
+    setCheckInGate(gate);
+    setCheckInLocation(individual?.location ?? (TEST_PREFILL_ENABLED ? TEST_ENTRY.location : ''));
+    setCheckInReason(individual?.reasonToEnter ?? (TEST_PREFILL_ENABLED ? TEST_ENTRY.reason : ''));
+    setCheckInRoom(individual?.roomNumber ?? (TEST_PREFILL_ENABLED ? TEST_ENTRY.room : ''));
+    const testExtras: Record<string, string> = { 'Vehicle Number': TEST_ENTRY.vehicleNumber };
+    if (TEST_PREFILL_ENABLED) {
+      customFieldNames(gate.fields).forEach((field) => {
+        testExtras[field] = field.toLowerCase().includes('department') ? 'Computer Science' : 'Test Value';
+      });
+    }
+    setCheckInExtras(TEST_PREFILL_ENABLED ? testExtras : {});
+    setCheckInCamera(null);
+    setCheckInSigOpen(false);
+  }, [individual?.location, individual?.reasonToEnter, individual?.roomNumber]);
+
   const handleGateScanById = useCallback(async (gateId: string) => {
-    setCameraScanOpen(false);
+    const cachedGate = cachedGatesRef.current.get(gateId);
+    if (cachedGate && !cachedGate.exitEnabled) {
+      setCameraScanOpen(false);
+      setScanBusyMessage('');
+      setScanError('');
+      openCheckInForm(cachedGate);
+      void loadGateCheckIn(gateId)
+        .then(({ gate, openEntry }) => {
+          cachedGatesRef.current.set(gate.id, gate);
+          if (openEntry) {
+            setCheckInGate(null);
+            setExitConfirm({ entry: openEntry, gateName: gate.name });
+            return;
+          }
+          setCheckInGate((current) => (current?.id === gateId ? gate : current));
+        })
+        .catch(() => {});
+      return;
+    }
+
+    setScanBusyMessage('QR detected! Opening gate...');
     try {
       const { gate, openEntry } = await loadGateCheckIn(gateId);
+      cachedGatesRef.current.set(gate.id, gate);
+      setCameraScanOpen(false);
+      setScanBusyMessage('');
+      setScanError('');
       if (openEntry) {
         setExitConfirm({ entry: openEntry, gateName: gate.name });
         return;
       }
-
-      setCheckInNotice('');
-      setCheckInGate(gate);
-      setCheckInLocation(individual?.location ?? (TEST_PREFILL_ENABLED ? TEST_ENTRY.location : ''));
-      setCheckInReason(individual?.reasonToEnter ?? (TEST_PREFILL_ENABLED ? TEST_ENTRY.reason : ''));
-      setCheckInRoom(individual?.roomNumber ?? (TEST_PREFILL_ENABLED ? TEST_ENTRY.room : ''));
-      const testExtras: Record<string, string> = { 'Vehicle Number': TEST_ENTRY.vehicleNumber };
-      if (TEST_PREFILL_ENABLED) {
-        customFieldNames(gate.fields).forEach((field) => {
-          testExtras[field] = field.toLowerCase().includes('department') ? 'Computer Science' : 'Test Value';
-        });
-      }
-      setCheckInExtras(TEST_PREFILL_ENABLED ? testExtras : {});
-      setCheckInCamera(null);
-      setCheckInSigOpen(false);
+      openCheckInForm(gate);
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Scan failed');
+      const message = e instanceof Error ? e.message : 'Scan failed';
+      scannedLock.current = false;
+      setScanBusyMessage('');
+      setScanError(message);
+      if (!cameraScanOpen) toast(message);
     }
-  }, [individual?.location, individual?.reasonToEnter, individual?.roomNumber, loadGateCheckIn, toast]);
+  }, [cameraScanOpen, loadGateCheckIn, openCheckInForm, toast]);
 
   const handleEventScan = async (eventCode: string) => {
+    setScanBusyMessage('QR detected! Verifying event pass...');
     try {
       const result = await scanEventQr({ eventCode });
       setCameraScanOpen(false);
+      setScanBusyMessage('');
+      setScanError('');
       setEventScanResult(result);
     } catch (e) {
       scannedLock.current = false;
-      toast(e instanceof Error ? e.message : 'Event scan failed');
+      setScanBusyMessage('');
+      setScanError(e instanceof Error ? e.message : 'Event scan failed');
     }
   };
 
@@ -265,9 +323,14 @@ export function IndividualAppScreen() {
     if (scannedLock.current) return;
     const target = parseQrTarget(raw);
     if (!target) {
-      toast('Unrecognized QR code');
+      const now = Date.now();
+      if (now - lastInvalidScanAt.current > 900) {
+        lastInvalidScanAt.current = now;
+        setScanError('Unrecognized QR code. Point at an IDYEE Gate or Event QR.');
+      }
       return;
     }
+    setScanError('');
     scannedLock.current = true;
     if (target.kind === 'gate') {
       await handleGateScanById(target.id);
@@ -650,21 +713,42 @@ export function IndividualAppScreen() {
       <ModalSheet
         visible={cameraScanOpen}
         title="Scan QR Code"
-        onClose={() => setCameraScanOpen(false)}
+        onClose={() => {
+          setCameraScanOpen(false);
+          setScanBusyMessage('');
+          setScanError('');
+          setCameraError('');
+        }}
       >
-        {cameraPermission?.granted ? (
-          <View style={styles.cameraWrap}>
-            <CameraView
-              style={{ flex: 1 }}
-              facing="back"
-              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-              onBarcodeScanned={({ data }) => void handleCameraBarcode(data)}
-            />
-            <View pointerEvents="none" style={styles.scanOverlay}>
-              <View style={styles.scanFrame} />
-              <Text style={styles.scanOverlayText}>Point camera at QR code</Text>
+        {cameraScanOpen && (Platform.OS === 'web' ? !cameraError : cameraPermission?.granted) ? (
+          <>
+            <View style={styles.cameraWrap}>
+              <QrScannerView
+                key={scannerKey}
+                active={cameraScanOpen && !scanBusyMessage}
+                onScanned={(data) => void handleCameraBarcode(data)}
+                onError={(message) => {
+                  scannedLock.current = false;
+                  setScanBusyMessage('');
+                  setCameraError(message);
+                }}
+              />
+              <View pointerEvents="none" style={styles.scanOverlay}>
+                {scanBusyMessage ? (
+                  <View style={styles.scanBusyBadge}>
+                    <ActivityIndicator size="small" color={colors.white} />
+                    <Text style={styles.scanOverlayText}>{scanBusyMessage}</Text>
+                  </View>
+                ) : (
+                  <>
+                    <View style={styles.scanFrame} />
+                    <Text style={styles.scanOverlayText}>Point camera at QR code</Text>
+                  </>
+                )}
+              </View>
             </View>
-          </View>
+            {scanError ? <NoticeBox text={scanError} /> : null}
+          </>
         ) : (
           <>
             {cameraError ? <NoticeBox text={cameraError} /> : null}
@@ -1355,5 +1439,13 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     borderRadius: 99,
     overflow: 'hidden',
+  },
+  scanBusyBadge: {
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: 'rgba(7, 39, 72, 0.85)',
+    paddingHorizontal: 18,
+    paddingVertical: 14,
+    borderRadius: 16,
   },
 });

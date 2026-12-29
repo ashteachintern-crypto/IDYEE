@@ -136,6 +136,7 @@ interface AppContextValue {
   pendingGateId: string | null;
   setPendingGateId: (id: string | null) => void;
   loadGateCheckIn: (gateId: string) => Promise<{ gate: Gate; openEntry: EntryRecord | null }>;
+  loadAvailableGatesForScanner: () => Promise<Gate[]>;
   loadAvailableEventsForScanner: () => Promise<EventItem[]>;
   loadIndividualPasses: () => Promise<IndividualPassSummary>;
 
@@ -1102,6 +1103,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     );
   }, [apiUrl, ensureDemo, individual?.mobile, mode, token]);
 
+  const loadAvailableGatesForScanner = useCallback(async () => {
+    if (mode === 'demo') {
+      const db = await ensureDemo();
+      return [...db.gates];
+    }
+    const data = await apiRequest<{ gates: Gate[] }>(apiUrl, '/individual/available-gates', { token });
+    return data.gates;
+  }, [apiUrl, ensureDemo, mode, token]);
+
   const loadAvailableEventsForScanner = useCallback(async () => {
     if (mode === 'demo') {
       const db = await ensureDemo();
@@ -1403,6 +1413,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         pendingGateId,
         setPendingGateId,
         loadGateCheckIn,
+        loadAvailableGatesForScanner,
         loadAvailableEventsForScanner,
         loadIndividualPasses,
         createGate,
