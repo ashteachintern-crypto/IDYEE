@@ -105,13 +105,13 @@ export function WelcomeScreen() {
 }
 
 export function AdminChoicesScreen() {
-  const { go, t } = useApp();
+  const { go, goBack, t } = useApp();
 
   return (
     <PortalPageShell
       topLeftSlot={(
         <Pressable
-          onPress={() => go('welcome')}
+          onPress={() => goBack('welcome')}
           style={({ pressed }) => [styles.portalBackBtn, pressed ? { opacity: 0.75 } : null]}
         >
           <Icon name="back" size={16} color={colors.navy} />
@@ -178,7 +178,7 @@ export function AdminChoicesScreen() {
 }
 
 export function AdminRegisterScreen() {
-  const { go, adminRegister, sendPhoneOtp, verifyPhoneOtp, toast, t } = useApp();
+  const { go, goBack, adminRegister, sendPhoneOtp, verifyPhoneOtp, toast, t } = useApp();
   const [org, setOrg] = useState(TEST_PREFILL_ENABLED ? `IDYEE Test Organization ${new Date().getFullYear()}` : '');
   const [type, setType] = useState<string>('College');
   const [address, setAddress] = useState(TEST_PREFILL_ENABLED ? 'Goregaon East, Mumbai, Maharashtra' : '');
@@ -226,7 +226,7 @@ export function AdminRegisterScreen() {
     <ScrollView style={styles.screenBg} contentContainerStyle={styles.centeredScreen}>
       <Card style={[styles.authBox, { maxWidth: 760 }]}>
         <View style={styles.authTopRow}>
-          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => go('adminChoices')} />
+          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => goBack('adminChoices')} />
           <LanguageSwitcher variant="light" compact />
         </View>
         <View style={styles.authHeaderCenter}>
@@ -311,7 +311,7 @@ export function AdminRegisterScreen() {
 }
 
 export function AdminLoginScreen() {
-  const { go, adminLogin, toast, t } = useApp();
+  const { go, goBack, adminLogin, toast, t } = useApp();
   const [userId, setUserId] = useState(LIVE_LOGIN_CREDENTIALS.adminId);
   const [password, setPassword] = useState(LIVE_LOGIN_CREDENTIALS.adminPassword);
   const [busy, setBusy] = useState(false);
@@ -331,7 +331,7 @@ export function AdminLoginScreen() {
     <ScrollView style={styles.screenBg} contentContainerStyle={styles.centeredScreen}>
       <Card style={[styles.authBox, { maxWidth: 460 }]}>
         <View style={styles.authTopRow}>
-          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => go('adminChoices')} />
+          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => goBack('adminChoices')} />
           <LanguageSwitcher variant="light" compact />
         </View>
         <View style={styles.authHeaderCenter}>
@@ -351,7 +351,7 @@ export function AdminLoginScreen() {
 }
 
 export function SubAdminLoginScreen() {
-  const { go, subAdminLogin, toast, t } = useApp();
+  const { goBack, subAdminLogin, toast, t } = useApp();
   const [loginId, setLoginId] = useState(LIVE_LOGIN_CREDENTIALS.gateLoginId);
   const [password, setPassword] = useState(LIVE_LOGIN_CREDENTIALS.gatePassword);
   const [busy, setBusy] = useState(false);
@@ -371,7 +371,7 @@ export function SubAdminLoginScreen() {
     <ScrollView style={styles.screenBg} contentContainerStyle={styles.centeredScreen}>
       <Card style={[styles.authBox, { maxWidth: 460 }]}>
         <View style={styles.authTopRow}>
-          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => go('adminChoices')} />
+          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => goBack('adminChoices')} />
           <LanguageSwitcher variant="light" compact />
         </View>
         <View style={styles.authHeaderCenter}>
@@ -383,14 +383,14 @@ export function SubAdminLoginScreen() {
         </View>
         <Field label={t('Login ID')} value={loginId} onChangeText={setLoginId} placeholder={t('Login ID')} autoCapitalize="none" autoComplete="off" />
         <Field label={t('Password')} value={password} onChangeText={setPassword} placeholder={t('Password')} secureTextEntry autoComplete="off" />
-        <Button title={t('Login')} variant="green" icon="arrow" fullWidth loading={busy} onPress={handleLogin} style={{ marginTop: 10 }} />
+        <Button title={t('Login')} icon="arrow" fullWidth loading={busy} onPress={handleLogin} style={{ marginTop: 10 }} />
       </Card>
     </ScrollView>
   );
 }
 
 export function EventAdminLoginScreen() {
-  const { go, eventAdminLogin, toast, t } = useApp();
+  const { goBack, eventAdminLogin, toast, t } = useApp();
   const [loginId, setLoginId] = useState(LIVE_LOGIN_CREDENTIALS.eventLoginId);
   const [password, setPassword] = useState(LIVE_LOGIN_CREDENTIALS.eventPassword);
   const [busy, setBusy] = useState(false);
@@ -410,7 +410,7 @@ export function EventAdminLoginScreen() {
     <ScrollView style={styles.screenBg} contentContainerStyle={styles.centeredScreen}>
       <Card style={[styles.authBox, { maxWidth: 460 }]}>
         <View style={styles.authTopRow}>
-          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => go('adminChoices')} />
+          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => goBack('adminChoices')} />
           <LanguageSwitcher variant="light" compact />
         </View>
         <View style={styles.authHeaderCenter}>
@@ -429,7 +429,7 @@ export function EventAdminLoginScreen() {
 }
 
 export function RecoveryScreen() {
-  const { go, requestRecoveryOtp, resetPasswordWithOtp, toast, role, t } = useApp();
+  const { go, goBack, requestRecoveryOtp, resetPasswordWithOtp, toast, role, t } = useApp();
   const [userId, setUserId] = useState('');
   const [step, setStep] = useState<'request' | 'verify'>('request');
   const [hint, setHint] = useState('');
@@ -489,7 +489,13 @@ export function RecoveryScreen() {
             icon="back"
             variant="ghost"
             small
-            onPress={() => go(role === 'ADMIN' ? 'dashboard' : 'adminLogin')}
+            onPress={() => {
+              if (step === 'verify') {
+                setStep('request');
+                return;
+              }
+              goBack(role === 'ADMIN' ? 'dashboard' : 'adminLogin');
+            }}
           />
           <LanguageSwitcher variant="light" compact />
         </View>
@@ -521,7 +527,7 @@ export function RecoveryScreen() {
 }
 
 export function IndividualLoginScreen() {
-  const { go, pendingGateId, individual, individualLogin, sendPhoneOtp, verifyPhoneOtp, toast, t } = useApp();
+  const { goBack, pendingGateId, individual, individualLogin, sendPhoneOtp, verifyPhoneOtp, toast, t } = useApp();
   const [name, setName] = useState(individual?.name ?? (TEST_PREFILL_ENABLED ? TEST_INDIVIDUAL.name : ''));
   const [mobile, setMobile] = useState(individual?.mobile ?? (TEST_PREFILL_ENABLED ? TEST_INDIVIDUAL.mobile : ''));
   const [mobileVerified, setMobileVerified] = useState(TEST_PREFILL_ENABLED);
@@ -555,7 +561,7 @@ export function IndividualLoginScreen() {
     <ScrollView style={styles.screenBg} contentContainerStyle={styles.centeredScreen}>
       <Card style={[styles.authBox, { maxWidth: 500 }]}>
         <View style={styles.authTopRow}>
-          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => go('welcome')} />
+          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => goBack('welcome')} />
           <LanguageSwitcher variant="light" compact />
         </View>
         <View style={styles.authHeaderCenter}>
@@ -585,7 +591,6 @@ export function IndividualLoginScreen() {
 
         <Button
           title={t('Login / Continue')}
-          variant="green"
           icon="arrow"
           fullWidth
           loading={busy}

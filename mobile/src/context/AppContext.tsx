@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { Linking, Platform } from 'react-native';
+import { BackHandler, Linking, Platform } from 'react-native';
 import { ApiError, apiRequest, getDefaultApiUrl } from '../api/client';
 import { gateQrPayload, parseQrTarget, type GateScanResult } from '../gateCheckIn';
 import {
@@ -76,6 +76,8 @@ interface AppContextValue {
   setApiUrl: (u: string) => Promise<void>;
   screen: AppScreen;
   go: (s: AppScreen) => void;
+  goBack: (fallbackScreen?: AppScreen) => boolean;
+  canGoBack: boolean;
   eventCardEditorRequestId: string | null;
   openEventCardEditor: (eventId: string) => void;
   clearEventCardEditorRequest: () => void;
@@ -159,7 +161,7 @@ interface AppContextValue {
   decideEventRequest: (eventId: string, requestId: string, approve: boolean) => Promise<void>;
   updateAdminProfile: (payload: Omit<AdminOrg, 'id' | 'userId' | 'plan'>) => Promise<void>;
   deleteAccount: () => Promise<void>;
-  sendNotification: (title: string, body: string) => Promise<void>;
+  sendEventAnnouncement: (eventId: string, title: string, body: string) => Promise<{ notifiedCount: number }>;
   exportReportCsv: (from: string, to: string, gateId: string) => Promise<string>;
   updateIndividualProfile: (name: string, mobile: string, location: string, reasonToEnter: string, roomNumber: string) => Promise<void>;
   saveIndividualEntryDefaults: (reasonToEnter: string, roomNumber: string) => Promise<void>;
@@ -182,8 +184,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [apiUrl, setApiUrlState] = useState(getDefaultApiUrl());
   const [language, setLanguageState] = useState<AppLanguage>('en');
   const [screen, setScreen] = useState<AppScreen>('welcome');
+  const [canGoBack, setCanGoBack] = useState(false);
   const [eventCardEditorRequestId, setEventCardEditorRequestId] = useState<string | null>(null);
-  const [mobileTab, setMobileTab] = useState<MobileTab>('Home');
+  const [mobileTab, setMobileTabState] = useState<MobileTab>('Home');
+  const screenRef = useRef<AppScreen>('welcome');
+  const roleRef = useRef<UserRole | null>(null);
+  const mobileTabRef = useRef<MobileTab>('Home');
+  const historyRef = useRef<AppScreen[]>([]);
+  const tabHistoryRef = useRef<MobileTab[]>([]);
+  const popGuardRef = useRef(false);
   const [role, setRole] = useState<UserRole | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [admin, setAdmin] = useState<AdminOrg | null>(null);
@@ -214,6 +223,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     room: '',
   });
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  screenRef.current = screen;
+  roleRef.current = role;
+  mobileTabRef.current = mobileTab;
 
   const demoRef = useRef<DemoDatabase | null>(null);
   const entriesRequest = useRef(0);
@@ -332,10 +344,124 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const t = useCallback((text: string) => translate(language, text), [language]);
 
-  const go = useCallback((s: AppScreen) => {
-    if (s === 'welcome') setPendingGateId(null);
-    setScreen(s);
+  const pushBrowserHistory = useCallback(() => {
+    if (Platform.OS === 'web' && typeof window !== 'undefined' && !popGuardRef.current) {
+      try {
+        window.history.pushState({ idyeeNav: Date.now() }, '');
+      } catch {
+        // ignore sandboxed history restrictions
+      }
+    }
   }, []);
+
+  const resetNavStack = useCallback((target: AppScreen, resetTab = false) => {
+    historyRef.current = [];
+    setCanGoBack(false);
+    if (resetTab) {
+      tabHistoryRef.current = [];
+      mobileTabRef.current = 'Home';
+      setMobileTabState('Home');
+    }
+    screenRef.current = target;
+    setScreen(target);
+  }, []);
+
+  const go = useCallback((s: AppScreen) => {
+    const current = screenRef.current;
+    if (s === current) return;
+    if (s === 'welcome') {
+      setPendingGateId(null);
+      historyRef.current = [];
+      tabHistoryRef.current = [];
+      setCanGoBack(false);
+    } else {
+      const stack = historyRef.current;
+      if (stack[stack.length - 1] !== current) {
+        stack.push(current);
+        if (stack.length > 30) stack.shift();
+      }
+      setCanGoBack(stack.length > 0);
+      pushBrowserHistory();
+    }
+    screenRef.current = s;
+    setScreen(s);
+  }, [pushBrowserHistory]);
+
+  const setMobileTab = useCallback((next: MobileTab) => {
+    const current = mobileTabRef.current;
+    if (next === current) return;
+    if (next === 'Home') {
+      tabHistoryRef.current = [];
+    } else {
+      const tabs = tabHistoryRef.current;
+      if (tabs[tabs.length - 1] !== current) {
+        tabs.push(current);
+        if (tabs.length > 15) tabs.shift();
+      }
+      pushBrowserHistory();
+    }
+    mobileTabRef.current = next;
+    setMobileTabState(next);
+  }, [pushBrowserHistory]);
+
+  const goBack = useCallback((fallbackScreen?: AppScreen): boolean => {
+    const currentScreen = screenRef.current;
+    if (currentScreen === 'individualHome' && (tabHistoryRef.current.length > 0 || mobileTabRef.current !== 'Home')) {
+      const prevTab = tabHistoryRef.current.pop() ?? 'Home';
+      mobileTabRef.current = prevTab;
+      setMobileTabState(prevTab);
+      return true;
+    }
+
+    if (historyRef.current.length > 0) {
+      const prev = historyRef.current.pop()!;
+      setCanGoBack(historyRef.current.length > 0);
+      screenRef.current = prev;
+      setScreen(prev);
+      return true;
+    }
+
+    const currentRole = roleRef.current;
+    let target: AppScreen | null = fallbackScreen ?? null;
+    if (!target) {
+      if (currentRole === 'ADMIN' && currentScreen !== 'dashboard') {
+        target = 'dashboard';
+      } else if (
+        currentScreen === 'adminRegister' ||
+        currentScreen === 'adminLogin' ||
+        currentScreen === 'subAdminLogin' ||
+        currentScreen === 'eventAdminLogin'
+      ) {
+        target = 'adminChoices';
+      } else if (currentScreen === 'recovery') {
+        target = currentRole === 'ADMIN' ? 'dashboard' : 'adminLogin';
+      } else if (currentScreen === 'adminChoices' || currentScreen === 'individualLogin') {
+        target = 'welcome';
+      }
+    }
+
+    if (target && target !== currentScreen) {
+      screenRef.current = target;
+      setScreen(target);
+      return true;
+    }
+    return false;
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') {
+      if (typeof window === 'undefined') return;
+      const handlePopState = () => {
+        popGuardRef.current = true;
+        goBack();
+        popGuardRef.current = false;
+      };
+      window.addEventListener('popstate', handlePopState);
+      return () => window.removeEventListener('popstate', handlePopState);
+    }
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => goBack());
+    return () => sub.remove();
+  }, [goBack]);
 
   const openEventCardEditor = useCallback((eventId: string) => {
     setEventCardEditorRequestId(eventId);
@@ -520,7 +646,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setAdmin({ ...db.admin });
         setRole('ADMIN');
         syncFromDemo(db);
-        setScreen('dashboard');
+        resetNavStack('dashboard');
         return;
       }
       const data = await apiRequest<{ token: string; admin: AdminOrg }>(apiUrl, '/auth/admin/login', {
@@ -531,9 +657,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await setStoredItem(TOKEN_KEY, data.token);
       setAdmin(data.admin);
       setRole('ADMIN');
-      setScreen('dashboard');
+      resetNavStack('dashboard');
     },
-    [apiUrl, ensureDemo, mode, syncFromDemo],
+    [apiUrl, ensureDemo, mode, resetNavStack, syncFromDemo],
   );
 
   const subAdminLogin = useCallback(
@@ -549,7 +675,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setRole('GATE_SUBADMIN');
         setSelectedGateId(found.targetId);
         syncFromDemo(db);
-        setScreen('subGateDashboard');
+        resetNavStack('subGateDashboard');
         return;
       }
       const data = await apiRequest<{ token: string; subAdmin: SubAdminSession }>(apiUrl, '/auth/subadmin/login', {
@@ -567,9 +693,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         token: data.token,
       });
       setEntries(entriesRes.entries);
-      setScreen('subGateDashboard');
+      resetNavStack('subGateDashboard');
     },
-    [apiUrl, ensureDemo, mode, syncFromDemo],
+    [apiUrl, ensureDemo, mode, resetNavStack, syncFromDemo],
   );
 
   const eventAdminLogin = useCallback(
@@ -585,7 +711,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setRole('EVENT_SUBADMIN');
         setSelectedEventId(found.targetId);
         if (ev) setSelectedEventDetail({ ...ev });
-        setScreen('subEventDashboard');
+        resetNavStack('subEventDashboard');
         return;
       }
       const data = await apiRequest<{ token: string; subAdmin: SubAdminSession }>(apiUrl, '/auth/event-admin/login', {
@@ -601,9 +727,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         token: data.token,
       });
       setSelectedEventDetail(evRes.event);
-      setScreen('subEventDashboard');
+      resetNavStack('subEventDashboard');
     },
-    [apiUrl, ensureDemo, mode],
+    [apiUrl, ensureDemo, mode, resetNavStack],
   );
 
   const individualLogin = useCallback(
@@ -622,8 +748,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setIndividual({ ...db.individual });
         setRole('INDIVIDUAL');
         syncFromDemo(db);
-        setMobileTab('Home');
-        setScreen('individualHome');
+        resetNavStack('individualHome', true);
         return;
       }
       const data = await apiRequest<{ token: string; user: IndividualUser }>(apiUrl, '/auth/individual/login', {
@@ -634,10 +759,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await setStoredItem(TOKEN_KEY, data.token);
       setIndividual(data.user);
       setRole('INDIVIDUAL');
-      setMobileTab('Home');
-      setScreen('individualHome');
+      resetNavStack('individualHome', true);
     },
-    [apiUrl, ensureDemo, mode, syncFromDemo],
+    [apiUrl, ensureDemo, mode, resetNavStack, syncFromDemo],
   );
 
   const requestRecoveryOtp = useCallback(
@@ -732,9 +856,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       await removeStoredItem(TOKEN_KEY);
       setSubAdmin(null);
       setRole(null);
-      setScreen(target);
+      resetNavStack(target, true);
     },
-    [],
+    [resetNavStack],
   );
 
   const createGate = useCallback(
@@ -1023,6 +1147,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
             approvedAt: new Date().toISOString(),
           });
         }
+        if (approve) {
+          const reqData = (req.data ?? {}) as Record<string, string>;
+          const participantName = reqData['Full Name'] || reqData.Name || req.mobile;
+          db.notifications.unshift({
+            id: `n_${Date.now()}`,
+            title: 'Event registration approved',
+            body: `${participantName} is approved for ${ev.name}.`,
+            createdAt: new Date().toISOString(),
+          });
+        }
         await saveDemoDb(db);
         syncFromDemo(db);
         setSelectedEventDetail({ ...ev, requests: [...ev.requests], participants: [...ev.participants], scans: [...ev.scans] });
@@ -1057,19 +1191,35 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     [apiUrl, ensureDemo, mode, token],
   );
 
-  const sendNotification = useCallback(
-    async (title: string, body: string) => {
+  const sendEventAnnouncement = useCallback(
+    async (eventId: string, title: string, body: string) => {
       if (mode === 'demo') {
         const db = await ensureDemo();
-        db.notifications.unshift({ id: `n_${Date.now()}`, title, body, createdAt: new Date().toISOString() });
-        await saveDemoDb(db);
-        syncFromDemo(db);
-        return;
+        const ev = db.events.find((x) => x.id === eventId);
+        if (!ev) throw new Error('Event not found');
+        if (ev.participants.length > 0) {
+          db.notifications.unshift({
+            id: `n_${Date.now()}`,
+            title: `${ev.name}: ${title}`,
+            body,
+            createdAt: new Date().toISOString(),
+          });
+          await saveDemoDb(db);
+          syncFromDemo(db);
+        }
+        return { notifiedCount: ev.participants.length };
       }
-      await apiRequest(apiUrl, '/admin/notifications', { method: 'POST', token, body: { title, body } });
-      await refreshNotifications();
+      return apiRequest<{ notifiedCount: number }>(
+        apiUrl,
+        `/events/${encodeURIComponent(eventId)}/announcement`,
+        {
+          method: 'POST',
+          token,
+          body: { title, body },
+        },
+      );
     },
-    [apiUrl, ensureDemo, mode, refreshNotifications, syncFromDemo, token],
+    [apiUrl, ensureDemo, mode, syncFromDemo, token],
   );
 
   const exportReportCsv = useCallback(
@@ -1382,6 +1532,8 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setApiUrl,
         screen,
         go,
+        goBack,
+        canGoBack,
         eventCardEditorRequestId,
         openEventCardEditor,
         clearEventCardEditorRequest,
@@ -1446,7 +1598,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         decideEventRequest,
         updateAdminProfile,
         deleteAccount,
-        sendNotification,
+        sendEventAnnouncement,
         exportReportCsv,
         updateIndividualProfile,
         saveIndividualEntryDefaults,

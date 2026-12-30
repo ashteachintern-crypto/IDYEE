@@ -1,17 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
 import { isGateFieldEnabled } from '../gateCheckIn';
 import { formatTranslated } from '../i18n';
 import { colors } from '../theme';
 import type { EntryRecord } from '../types';
-import { BrandLockup } from '../components/Icon';
+import { BrandLockup, Icon } from '../components/Icon';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import {
   Button,
   Card,
-  EmptyState,
   Field,
   ModalSheet,
   SectionHeader,
@@ -32,6 +31,7 @@ export function SubGateDashboardScreen() {
     getGateQrPayload,
     refreshEntries,
     recordEntryExit,
+    goBack,
     logout,
     toast,
     t,
@@ -125,6 +125,15 @@ export function SubGateDashboardScreen() {
         </LinearGradient>
 
         <View style={styles.langStrip}>
+          <Pressable
+            onPress={() => {
+              if (!goBack()) void logout('adminChoices');
+            }}
+            style={({ pressed }) => [styles.backChip, pressed ? { opacity: 0.8 } : null]}
+          >
+            <Icon name="back" size={14} color={colors.white} />
+            <Text style={styles.backChipText}>{t('Back')}</Text>
+          </Pressable>
           <LanguageSwitcher variant="dark" compact />
         </View>
 
@@ -282,9 +291,27 @@ const styles = StyleSheet.create({
     backgroundColor: '#082b57',
     paddingHorizontal: 16,
     paddingVertical: 6,
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.12)',
+  },
+  backChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.28)',
+  },
+  backChipText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.white,
   },
   body: {
     padding: 16,

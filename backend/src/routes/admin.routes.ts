@@ -20,11 +20,6 @@ const profileUpdateSchema = z.object({
   email: z.string().trim().email(),
 });
 
-const notificationCreateSchema = z.object({
-  title: z.string().trim().min(2),
-  body: z.string().trim().min(2),
-});
-
 adminRouter.get('/dashboard', async (req, res) => {
   const orgId = req.auth!.orgId!;
   const gateId = typeof req.query.gateId === 'string' ? req.query.gateId.trim() : '';
@@ -151,23 +146,17 @@ adminRouter.get('/subscription', async (_req, res) => {
 
 adminRouter.get('/notifications', async (req, res) => {
   const notifications = await prisma.notification.findMany({
-    where: { organizationId: req.auth!.orgId! },
+    where: {
+      organizationId: req.auth!.orgId!,
+      OR: [
+        { title: { contains: 'approved', mode: 'insensitive' } },
+        { title: { contains: 'accepted', mode: 'insensitive' } },
+      ],
+    },
     orderBy: { createdAt: 'desc' },
     take: 100,
   });
   res.json({ notifications });
-});
-
-adminRouter.post('/notifications', async (req, res) => {
-  const data = notificationCreateSchema.parse(req.body);
-  const notification = await prisma.notification.create({
-    data: {
-      organizationId: req.auth!.orgId!,
-      title: data.title,
-      body: data.body,
-    },
-  });
-  res.status(201).json({ notification });
 });
 
 adminRouter.get('/reports/export', async (req, res) => {

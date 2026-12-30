@@ -38,8 +38,9 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
   const { width } = useWindowDimensions();
   const isWide = width >= 880;
   const showHeaderLang = width >= 640;
-  const { screen, go, admin, logout, t } = useApp();
+  const { screen, go, goBack, canGoBack, admin, logout, t } = useApp();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const showBack = screen !== 'dashboard' || canGoBack;
 
   const initial = (admin?.contact || 'A').slice(0, 1).toUpperCase();
 
@@ -67,7 +68,7 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
       })}
       <View style={styles.sidebarFoot}>
         <Text style={styles.navCaption}>{t('LANGUAGE')}</Text>
-        <LanguageSwitcher variant="dark" compact style={{ marginBottom: 10 }} />
+        <LanguageSwitcher variant="dark" compact inline={closeOnPress} style={{ marginBottom: 10 }} />
         <View style={styles.secureCard}>
           <Icon name="shield" size={18} color="#7fe3bf" />
           <View style={{ flex: 1 }}>
@@ -113,7 +114,16 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
       </LinearGradient>
 
       {!showHeaderLang ? (
-        <View style={styles.mobileLangBar}>
+        <View style={[styles.mobileLangBar, showBack ? styles.mobileLangBarSplit : null]}>
+          {showBack ? (
+            <Pressable
+              onPress={() => goBack('dashboard')}
+              style={({ pressed }) => [styles.mobileBackBtn, pressed ? { opacity: 0.8 } : null]}
+            >
+              <Icon name="back" size={14} color={colors.white} />
+              <Text style={styles.mobileBackText}>{t('Back')}</Text>
+            </Pressable>
+          ) : null}
           <LanguageSwitcher variant="dark" compact />
         </View>
       ) : null}
@@ -144,6 +154,16 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
           <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.mainContent}>
             <View style={styles.pageHead}>
               <View style={{ flex: 1 }}>
+                {showHeaderLang && showBack ? (
+                  <Button
+                    title={t('Back')}
+                    icon="back"
+                    variant="secondary"
+                    small
+                    onPress={() => goBack('dashboard')}
+                    style={styles.desktopBackBtn}
+                  />
+                ) : null}
                 <Text style={styles.eyebrow}>IDYEE / {t(title).toUpperCase()}</Text>
                 <Text style={styles.pageTitle}>{t(title)}</Text>
                 {subtitle ? <Text style={styles.pageSub}>{t(subtitle)}</Text> : null}
@@ -157,19 +177,20 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
 
       {/* Mobile slide-over menu */}
       <Modal visible={drawerOpen} transparent animationType="fade" onRequestClose={() => setDrawerOpen(false)}>
-        <Pressable style={styles.drawerBackdrop} onPress={() => setDrawerOpen(false)}>
-          <Pressable onPress={() => {}}>
-            <LinearGradient colors={['#072748', '#093163', '#061d3a']} style={styles.drawerSheet}>
-              <View style={styles.drawerHead}>
-                <BrandLockup inverted compact />
-                <Pressable onPress={() => setDrawerOpen(false)} style={styles.iconBtn}>
-                  <Icon name="close" size={18} color={colors.white} />
-                </Pressable>
-              </View>
-              <ScrollView contentContainerStyle={{ flexGrow: 1 }}>{renderNavItems(true)}</ScrollView>
-            </LinearGradient>
-          </Pressable>
-        </Pressable>
+        <View style={styles.drawerBackdrop}>
+          <Pressable style={StyleSheet.absoluteFill} onPress={() => setDrawerOpen(false)} />
+          <LinearGradient colors={['#072748', '#093163', '#061d3a']} style={styles.drawerSheet}>
+            <View style={styles.drawerHead}>
+              <BrandLockup inverted compact />
+              <Pressable onPress={() => setDrawerOpen(false)} style={styles.iconBtn}>
+                <Icon name="close" size={18} color={colors.white} />
+              </Pressable>
+            </View>
+            <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled">
+              {renderNavItems(true)}
+            </ScrollView>
+          </LinearGradient>
+        </View>
       </Modal>
     </View>
   );
@@ -206,6 +227,31 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14,
     paddingVertical: 6,
     alignItems: 'flex-end',
+  },
+  mobileLangBarSplit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  mobileBackBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    backgroundColor: 'rgba(255, 255, 255, 0.14)',
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.28)',
+  },
+  mobileBackText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.white,
+  },
+  desktopBackBtn: {
+    alignSelf: 'flex-start',
+    marginBottom: 8,
   },
   iconBtn: {
     width: 38,
@@ -386,6 +432,7 @@ const styles = StyleSheet.create({
     width: 280,
     height: '100%',
     padding: 16,
+    zIndex: 2,
   },
   drawerHead: {
     flexDirection: 'row',

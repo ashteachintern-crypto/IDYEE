@@ -512,36 +512,16 @@ export function HelpScreen() {
 }
 
 export function NotificationsScreen() {
-  const { notifications, refreshNotifications, sendNotification, toast, t } = useApp();
-  const [composeOpen, setComposeOpen] = useState(false);
-  const [title, setTitle] = useState(TEST_PREFILL_ENABLED ? 'IDYEE Test Announcement' : '');
-  const [body, setBody] = useState(TEST_PREFILL_ENABLED ? 'This sample message is ready for a quick announcement test.' : '');
+  const { notifications, refreshNotifications, t } = useApp();
 
   useEffect(() => {
     void refreshNotifications().catch(() => {});
   }, [refreshNotifications]);
 
-  const handleSend = async () => {
-    if (!title.trim() || !body.trim()) {
-      toast(t('Enter a title and message'));
-      return;
-    }
-    try {
-      await sendNotification(title.trim(), body.trim());
-      setTitle(TEST_PREFILL_ENABLED ? 'IDYEE Test Announcement' : '');
-      setBody(TEST_PREFILL_ENABLED ? 'This sample message is ready for a quick announcement test.' : '');
-      setComposeOpen(false);
-      toast(t('Notification posted'));
-    } catch (e) {
-      toast(e instanceof Error ? e.message : t('Unable to send notification'));
-    }
-  };
-
   return (
     <AdminLayout
       title="Notification"
       subtitle="Notifications sent by IDYEE"
-      actions={<Button title={t('New Announcement')} icon="plus" small onPress={() => setComposeOpen(true)} />}
     >
       <Card style={{ maxWidth: 740 }}>
         {notifications.length ? (
@@ -561,12 +541,6 @@ export function NotificationsScreen() {
           <EmptyState text={t('No notifications yet')} />
         )}
       </Card>
-
-      <ModalSheet visible={composeOpen} title={t('Send Announcement')} onClose={() => setComposeOpen(false)}>
-        <Field label={t('Title')} value={title} onChangeText={setTitle} placeholder={t('e.g. Gate 2 Maintenance')} />
-        <Field label={t('Message')} value={body} onChangeText={setBody} placeholder={t('Announcement details...')} multiline />
-        <Button title={t('Post Notification')} fullWidth onPress={handleSend} style={{ marginTop: 10 }} />
-      </ModalSheet>
     </AdminLayout>
   );
 }

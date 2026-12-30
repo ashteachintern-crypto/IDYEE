@@ -38,6 +38,10 @@ export function IndividualAppScreen() {
     individual,
     mobileTab,
     setMobileTab,
+    goBack,
+    canGoBack,
+    notifications,
+    refreshNotifications,
     refreshIndividualActivity,
     pendingGateId,
     setPendingGateId,
@@ -137,6 +141,7 @@ export function IndividualAppScreen() {
   const [editRoomNumber, setEditRoomNumber] = useState('');
   const [deleteAcctOpen, setDeleteAcctOpen] = useState(false);
   const [deleteAcctBusy, setDeleteAcctBusy] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
 
   const [infoModal, setInfoModal] = useState<string | null>(null);
   const [issueMsg, setIssueMsg] = useState(TEST_PREFILL_ENABLED ? 'Testing the individual support form from the demo app.' : '');
@@ -154,7 +159,13 @@ export function IndividualAppScreen() {
 
   useEffect(() => {
     void loadActivity(activityScope);
-  }, [activityScope, loadActivity]);
+    void refreshNotifications().catch(() => {});
+  }, [activityScope, loadActivity, refreshNotifications]);
+
+  const openNotificationsModal = () => {
+    setNotifOpen(true);
+    void refreshNotifications().catch(() => {});
+  };
 
   const activeExitEntry = activity.find((entry) => !entry.exitTime && entry.gate?.exitEnabled) ?? null;
   const recentActivity = activity.slice(0, 3);
@@ -407,12 +418,22 @@ export function IndividualAppScreen() {
         {/* Mobile Gradient Header */}
         <LinearGradient colors={['#072748', colors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mobileTop}>
           <BrandLockup inverted compact />
-          <Pressable onPress={() => toast(t('No new notifications'))} style={styles.bellBtn}>
+          <Pressable onPress={openNotificationsModal} style={styles.bellBtn}>
             <Icon name="bell" size={18} color={colors.white} />
+            {notifications.length > 0 ? <View style={styles.bellDot} /> : null}
           </Pressable>
         </LinearGradient>
 
-        <View style={styles.langStrip}>
+        <View style={[styles.langStrip, mobileTab !== 'Home' || canGoBack ? styles.langStripSplit : null]}>
+          {mobileTab !== 'Home' || canGoBack ? (
+            <Pressable
+              onPress={() => goBack()}
+              style={({ pressed }) => [styles.backBtn, pressed ? { opacity: 0.78 } : null]}
+            >
+              <Icon name="back" size={14} color={colors.navy} />
+              <Text style={styles.backBtnText}>{t('Back')}</Text>
+            </Pressable>
+          ) : null}
           <LanguageSwitcher variant="light" compact />
         </View>
 
@@ -996,6 +1017,14 @@ export function IndividualAppScreen() {
           </>
         ) : (
           <>
+            <Button
+              title={t('Back')}
+              icon="back"
+              variant="ghost"
+              small
+              onPress={() => setLoadedEvent(null)}
+              style={{ alignSelf: 'flex-start', marginBottom: 8 }}
+            />
             {loadedEvent.fields.map((f) => (
               <Field
                 key={f}
@@ -1085,6 +1114,26 @@ export function IndividualAppScreen() {
         </View>
       </ModalSheet>
 
+      {/* Notifications Modal (only accepted pass approvals) */}
+      <ModalSheet visible={notifOpen} title={t('Notification')} onClose={() => setNotifOpen(false)}>
+        {notifications.length ? (
+          notifications.map((n) => (
+            <View key={n.id} style={styles.activityCard}>
+              <View style={styles.activityIcon}>
+                <Icon name="bell" size={17} color={colors.emeraldInk} />
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.activityTitle}>{n.title}</Text>
+                <Text style={styles.activitySub}>{n.body}</Text>
+                <Text style={[styles.activitySub, { fontSize: 10, marginTop: 3 }]}>{n.createdAt.slice(0, 10)}</Text>
+              </View>
+            </View>
+          ))
+        ) : (
+          <EmptyState text={t('No notifications yet')} />
+        )}
+      </ModalSheet>
+
       {/* Info / Support Modal */}
       <ModalSheet visible={Boolean(infoModal)} title={infoModal ? t(infoModal) : ''} onClose={() => setInfoModal(null)}>
         {infoModal === 'Report an Issue' || infoModal === 'Chat with Support' ? (
@@ -1145,6 +1194,27 @@ const styles = StyleSheet.create({
     paddingVertical: 7,
     alignItems: 'flex-end',
   },
+  langStripSplit: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  backBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    backgroundColor: 'rgba(255, 255, 255, 0.92)',
+    borderWidth: 1,
+    borderColor: '#cfe0f4',
+  },
+  backBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.navy,
+  },
   bellBtn: {
     width: 36,
     height: 36,
@@ -1152,6 +1222,18 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255,255,255,0.2)',
     alignItems: 'center',
     justifyContent: 'center',
+    position: 'relative',
+  },
+  bellDot: {
+    position: 'absolute',
+    top: 7,
+    right: 7,
+    width: 8,
+    height: 8,
+    borderRadius: 99,
+    backgroundColor: '#34d399',
+    borderWidth: 1.5,
+    borderColor: '#072748',
   },
   mobileBody: {
     padding: 16,

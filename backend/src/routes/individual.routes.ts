@@ -319,7 +319,10 @@ individualRouter.post('/scan-event', async (req, res) => {
 
 individualRouter.get('/notifications', async (req, res) => {
   const notifications = await prisma.notification.findMany({
-    where: { individualUserId: req.auth!.sub },
+    where: {
+      individualUserId: req.auth!.sub,
+      NOT: { title: { startsWith: 'Pass Rejected:' } },
+    },
     orderBy: { createdAt: 'desc' },
     take: 50,
   });

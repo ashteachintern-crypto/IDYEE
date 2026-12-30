@@ -1,10 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
-import { ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { formatTranslated } from '../i18n';
 import { colors, REQUIRED_EVENT_ID_CARD_FIELDS } from '../theme';
-import { BrandLockup } from '../components/Icon';
+import { BrandLockup, Icon } from '../components/Icon';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import {
   Button,
@@ -12,6 +12,7 @@ import {
   EmptyState,
   Field,
   ModalSheet,
+  NoticeBox,
   Pill,
   SectionHeader,
 } from '../components/UI';
@@ -56,10 +57,12 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
     updateEventSchedule,
     deleteEvent,
     decideEventRequest,
+    sendEventAnnouncement,
     getEventQrPayload,
     qrType,
     toggleQrType,
     go,
+    goBack,
     logout,
     toast,
     t,
@@ -86,6 +89,10 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [pendingDecisionId, setPendingDecisionId] = useState<string | null>(null);
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
+  const [annTitle, setAnnTitle] = useState('');
+  const [annBody, setAnnBody] = useState('');
+  const [annBusy, setAnnBusy] = useState(false);
   const eventQrRef = useQrDownloadRef();
 
   useEffect(() => {
@@ -319,13 +326,26 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
             icon={isSubAdmin ? 'logout' : 'back'}
             variant="ghost"
             small
-            onPress={() => (isSubAdmin ? void logout('adminChoices') : go('dashboard'))}
+            onPress={() => (isSubAdmin ? void logout('adminChoices') : goBack('dashboard'))}
           />
         </View>
       </View>
 
       {!showHeaderLang ? (
         <View style={styles.mobileLangBar}>
+          <Pressable
+            onPress={() => {
+              if (isSubAdmin) {
+                if (!goBack()) void logout('adminChoices');
+              } else {
+                goBack('dashboard');
+              }
+            }}
+            style={({ pressed }) => [styles.mobileBackBtn, pressed ? { opacity: 0.78 } : null]}
+          >
+            <Icon name="back" size={14} color={colors.navy} />
+            <Text style={styles.mobileBackText}>{t('Back')}</Text>
+          </Pressable>
           <LanguageSwitcher variant="light" compact />
         </View>
       ) : null}
@@ -338,12 +358,20 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
         ) : (
           <>
             <View style={styles.head}>
-              <View>
+              <View style={{ flex: 1 }}>
                 <Text style={styles.eyebrow}>{t('EVENT MANAGEMENT')}</Text>
                 <Text style={styles.title}>{ev.name}</Text>
                 <Text style={styles.sub}>{t('Event ID')}: {ev.eventCode}</Text>
               </View>
-              <Pill label={`${participants.length} ${t('Approved')}`} tone="green" />
+              <View style={styles.headRight}>
+                <Pill label={`${participants.length} ${t('Approved')}`} tone="green" />
+                <Button
+                  title={t('New Announcement')}
+                  icon="plus"
+                  small
+                  onPress={() => setAnnouncementOpen(true)}
+                />
+              </View>
             </View>
 
             <View style={[styles.grid, isWide ? { flexDirection: 'row' } : null]}>
@@ -368,7 +396,9 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                   {t('Required ID Card Fields')}: {ev.fields.map((f) => t(f)).join(', ') || t('None yet')}
                 </Text>
                 <View style={styles.actions}>
-                  <Button title={t('Edit Schedule')} icon="clock" variant="secondary" onPress={handleOpenSchedule} />
+                  {!isSubAdmin ? (
+                    <Button title={t('Edit Schedule')} icon="clock" variant="secondary" onPress={handleOpenSchedule} />
+                  ) : null}
                   <Button title={t('Create / Edit Event ID Card')} icon="edit" variant="secondary" onPress={handleOpenFields} />
                   {!isSubAdmin ? (
                     <Button title={t('Delete Event')} icon="trash" variant="danger" onPress={() => setDeleteOpen(true)} />
@@ -613,6 +643,57 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
           />
         </View>
       </ModalSheet>
+
+      <ModalSheet
+        visible={announcementOpen}
+        title={t('Send Announcement')}
+        onClose={() => setAnnouncementOpen(false)}
+      >
+        <NoticeBox text={t('Only approved participants for this event will receive this notification.')} />
+        <Field
+          label={t('Title')}
+          value={annTitle}
+          onChangeText={setAnnTitle}
+          placeholder={t('e.g. Gate / Schedule Update')}
+        />
+        <Field
+          label={t('Message')}
+          value={annBody}
+          onChangeText={setAnnBody}
+          placeholder={t('Announcement details...')}
+          multiline
+        />
+        <Button
+          title={t('Post Notification')}
+          icon="bell"
+          fullWidth
+          loading={annBusy}
+          onPress={async () => {
+            if (!ev) return;
+            if (annTitle.trim().length < 2 || annBody.trim().length < 2) {
+              toast(t('Enter a title and message'));
+              return;
+            }
+            setAnnBusy(true);
+            try {
+              const res = await sendEventAnnouncement(ev.id, annTitle.trim(), annBody.trim());
+              setAnnTitle('');
+              setAnnBody('');
+              setAnnouncementOpen(false);
+              toast(
+                res.notifiedCount > 0
+                  ? `${t('Notification posted')} (${res.notifiedCount})`
+                  : t('No approved participants yet.'),
+              );
+            } catch (e) {
+              toast(e instanceof Error ? e.message : t('Unable to send notification'));
+            } finally {
+              setAnnBusy(false);
+            }
+          }}
+          style={{ marginTop: 10 }}
+        />
+      </ModalSheet>
     </View>
   );
 }
@@ -846,7 +927,25 @@ const styles = StyleSheet.create({
     borderBottomColor: colors.line,
     paddingHorizontal: 16,
     paddingVertical: 7,
-    alignItems: 'flex-end',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  mobileBackBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    borderRadius: 999,
+    paddingHorizontal: 11,
+    paddingVertical: 5,
+    backgroundColor: '#f1f6fd',
+    borderWidth: 1,
+    borderColor: '#cfe0f4',
+  },
+  mobileBackText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.navy,
   },
   container: {
     padding: 18,
@@ -857,9 +956,15 @@ const styles = StyleSheet.create({
   },
   head: {
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     justifyContent: 'space-between',
+    gap: 12,
     marginBottom: 16,
+  },
+  headRight: {
+    alignItems: 'flex-end',
+    gap: 8,
+    flexShrink: 0,
   },
   eyebrow: {
     fontSize: 10,

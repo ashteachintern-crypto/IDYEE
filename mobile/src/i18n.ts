@@ -835,6 +835,14 @@ const DICT: Record<string, TranslationPair> = {
     hi: 'अभी तक कोई स्वीकृत प्रतिभागी नहीं है।',
     mr: 'अद्याप कोणतेही मंजूर सहभागी नाहीत.',
   },
+  'Only approved participants for this event will receive this notification.': {
+    hi: 'केवल इस इवेंट के स्वीकृत प्रतिभागियों को यह सूचना प्राप्त होगी।',
+    mr: 'फक्त या इव्हेंटमधील मंजूर सहभागींनाच ही सूचना मिळेल.',
+  },
+  'e.g. Gate / Schedule Update': {
+    hi: 'उदा. गेट / समय अपडेट',
+    mr: 'उदा. गेट / वेळापत्रक अपडेट',
+  },
   'ATTENDANCE LOG': { hi: 'उपस्थिति लॉग', mr: 'उपस्थिती नोंद' },
   'No event scans match this filter.': {
     hi: 'इस फ़िल्टर से कोई इवेंट स्कैन मेल नहीं खाता।',

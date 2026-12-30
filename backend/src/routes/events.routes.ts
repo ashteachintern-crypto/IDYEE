@@ -52,6 +52,11 @@ const decideSchema = z.object({
   approve: z.boolean(),
 });
 
+const announcementSchema = z.object({
+  title: z.string().trim().min(2, 'Title is required').max(120),
+  body: z.string().trim().min(2, 'Message is required').max(1000),
+});
+
 eventsRouter.get('/', async (req, res) => {
   const auth = req.auth!;
   const events = await prisma.event.findMany({
@@ -154,12 +159,9 @@ eventsRouter.put('/:id/fields', async (req, res) => {
   res.json({ event });
 });
 
-eventsRouter.put('/:id/schedule', async (req, res) => {
+eventsRouter.put('/:id/schedule', requireRole('ADMIN'), async (req, res) => {
   const auth = req.auth!;
   const id = param(req, 'id');
-  if (auth.role === 'EVENT_SUBADMIN' && auth.eventId !== id) {
-    throw new HttpError(403, 'You can only manage your assigned event');
-  }
 
   const data = updateScheduleSchema.parse(req.body);
   const existing = await prisma.event.findFirst({ where: { id, organizationId: auth.orgId! } });
@@ -219,16 +221,30 @@ eventsRouter.post('/:id/requests/:requestId/decide', async (req, res) => {
       });
     }
 
-    if (request.individualUserId) {
+    if (approve) {
+      const reqData = (request.data && typeof request.data === 'object' ? request.data : {}) as Record<
+        string,
+        string
+      >;
+      const participantName = reqData['Full Name'] || reqData.Name || request.mobile;
+
       await tx.notification.create({
         data: {
-          individualUserId: request.individualUserId,
-          title: approve ? `Pass Approved: ${event.name}` : `Pass Rejected: ${event.name}`,
-          body: approve
-            ? `Your registration for ${event.name} (${event.eventCode}) has been approved.`
-            : `Your registration request for ${event.name} was not approved.`,
+          organizationId: event.organizationId,
+          title: 'Event registration approved',
+          body: `${participantName} is approved for ${event.name}.`,
         },
       });
+
+      if (request.individualUserId) {
+        await tx.notification.create({
+          data: {
+            individualUserId: request.individualUserId,
+            title: `Pass Approved: ${event.name}`,
+            body: `Your registration for ${event.name} (${event.eventCode}) has been approved.`,
+          },
+        });
+      }
     }
 
     return { request: updatedReq, participant };
@@ -276,6 +292,50 @@ eventsRouter.get('/:id/participants', async (req, res) => {
     : participants;
 
   res.json({ participants: filtered });
+});
+
+eventsRouter.post('/:id/announcement', async (req, res) => {
+  const auth = req.auth!;
+  const eventId = param(req, 'id');
+  if (auth.role === 'EVENT_SUBADMIN' && auth.eventId !== eventId) {
+    throw new HttpError(403, 'You can only manage your assigned event');
+  }
+
+  const data = announcementSchema.parse(req.body);
+  const event = await prisma.event.findFirst({
+    where: { id: eventId, organizationId: auth.orgId! },
+  });
+  if (!event) throw new HttpError(404, 'Event not found');
+
+  const participants = await prisma.eventParticipant.findMany({
+    where: { eventId: event.id },
+    select: { individualUserId: true, mobile: true },
+  });
+
+  const userIds = new Set<string>(
+    participants.map((p) => p.individualUserId).filter((id): id is string => Boolean(id)),
+  );
+  const unresolvedMobiles = participants.filter((p) => !p.individualUserId).map((p) => p.mobile);
+  if (unresolvedMobiles.length > 0) {
+    const usersByMobile = await prisma.individualUser.findMany({
+      where: { mobile: { in: unresolvedMobiles } },
+      select: { id: true },
+    });
+    usersByMobile.forEach((u) => userIds.add(u.id));
+  }
+
+  const recipientIds = Array.from(userIds);
+  if (recipientIds.length > 0) {
+    await prisma.notification.createMany({
+      data: recipientIds.map((individualUserId) => ({
+        individualUserId,
+        title: `${event.name}: ${data.title}`,
+        body: data.body,
+      })),
+    });
+  }
+
+  res.status(201).json({ notifiedCount: recipientIds.length });
 });
 
 eventsRouter.delete('/:id', requireRole('ADMIN'), async (req, res) => {
