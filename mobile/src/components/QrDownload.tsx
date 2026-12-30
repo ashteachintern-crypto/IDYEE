@@ -1,6 +1,8 @@
 import React, { useRef } from 'react';
 import { Platform, Share, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import QRCode from 'react-native-qrcode-svg';
+import Svg, { Circle, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { cardShadow, colors } from '../theme';
 import { useApp } from '../context/AppContext';
 import { Button, Card, Pill, SectionHeader } from './UI';
@@ -17,21 +19,93 @@ export interface QrPosterProps {
   label?: string;
 }
 
+function QrModeBannerIcon({ isApp }: { isApp: boolean }) {
+  if (isApp) {
+    return (
+      <View style={styles.bannerIconSlot}>
+        <Svg width={22} height={34} viewBox="0 0 40 62">
+          <Rect x={1.5} y={1.5} width={37} height={59} rx={8} stroke="#ffffff" strokeWidth={2.8} fill="none" />
+          <Rect x={13} y={5} width={14} height={3} rx={1.5} fill="#ffffff" />
+          <Rect x={8} y={17} width={24} height={24} rx={5} fill="#ffffff" />
+          <Rect x={14} y={53} width={12} height={3} rx={1.5} fill="#ffffff" />
+          <SvgText
+            x={20}
+            y={33}
+            fill="#072b59"
+            fontSize={13}
+            fontWeight="900"
+            textAnchor="middle"
+          >
+            ID
+          </SvgText>
+        </Svg>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.lensBadge}>
+      <Svg width={32} height={32} viewBox="0 0 56 56">
+        <Path
+          d="M13 24 L13 17 Q13 13 17 13 L24 13"
+          stroke="#4285F4"
+          strokeWidth={4.6}
+          strokeLinecap="round"
+          fill="none"
+        />
+        <Path
+          d="M32 13 L39 13 Q43 13 43 17 L43 24"
+          stroke="#FBBC05"
+          strokeWidth={4.6}
+          strokeLinecap="round"
+          fill="none"
+        />
+        <Path
+          d="M13 32 L13 39 Q13 43 17 43 L24 43"
+          stroke="#EA4335"
+          strokeWidth={4.6}
+          strokeLinecap="round"
+          fill="none"
+        />
+        <Circle cx={38} cy={38} r={4.2} fill="#34A853" />
+        <Circle cx={28} cy={28} r={6.2} fill="#4285F4" />
+      </Svg>
+    </View>
+  );
+}
+
 export function QrLabeledFrame({
   value,
   appValue,
   browserValue,
   size = 152,
   qrType,
-  label,
   containerRef,
 }: QrPosterProps & { containerRef?: React.RefObject<any> }) {
   const { t } = useApp();
   const isApp = qrType === 'app';
-  const badgeText = isApp ? t('FOR IDYEE APP') : t('FOR BROWSER');
+  const bannerWidth = Math.max(size + 62, 224);
 
   return (
     <View style={styles.qrFrame}>
+      <LinearGradient
+        colors={['#072748', '#0d4a96']}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={[styles.cardBanner, { width: bannerWidth }]}
+      >
+        <QrModeBannerIcon isApp={isApp} />
+        <View style={styles.bannerDivider} />
+        <View style={styles.bannerTextCol}>
+          <Text style={styles.bannerTopText} numberOfLines={1}>
+            {t('Scan through')}
+          </Text>
+          <Text style={styles.bannerMainText} numberOfLines={1}>
+            {t(isApp ? 'IDYEE App' : 'Google Lens')}
+          </Text>
+        </View>
+      </LinearGradient>
+
       <View
         ref={containerRef}
         collapsable={false}
@@ -40,8 +114,8 @@ export function QrLabeledFrame({
         <QRCode
           value={value || 'idyee://empty'}
           size={size}
-          color={colors.ink}
-          backgroundColor={colors.surface}
+          color="#061f3f"
+          backgroundColor="#ffffff"
         />
         {Platform.OS === 'web' && appValue && browserValue ? (
           <View style={styles.hiddenQrExport} pointerEvents="none">
@@ -54,19 +128,6 @@ export function QrLabeledFrame({
           </View>
         ) : null}
       </View>
-      <View
-        style={[
-          styles.modeBadge,
-          { backgroundColor: isApp ? '#0c54b5' : colors.emerald },
-        ]}
-      >
-        <Text style={styles.modeBadgeText}>{badgeText}</Text>
-      </View>
-      {label ? (
-        <Text style={styles.qrLabelText} numberOfLines={1}>
-          {label}
-        </Text>
-      ) : null}
     </View>
   );
 }
@@ -830,7 +891,7 @@ const styles = StyleSheet.create({
   },
   showcaseDivider: {
     width: 1,
-    height: 150,
+    height: 210,
     backgroundColor: '#d7e4f4',
   },
   actionPanel: {
@@ -855,19 +916,64 @@ const styles = StyleSheet.create({
     borderRadius: 12,
   },
   qrFrame: {
-    backgroundColor: colors.surface,
+    backgroundColor: '#ffffff',
     padding: 12,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: '#dce7f5',
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: '#d3e2f3',
     alignItems: 'center',
     alignSelf: 'center',
-    gap: 8,
+    gap: 12,
     ...cardShadow,
   },
+  cardBanner: {
+    borderRadius: 13,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 11,
+  },
+  bannerIconSlot: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  lensBadge: {
+    width: 32,
+    height: 32,
+    borderRadius: 9,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  bannerDivider: {
+    width: 1.5,
+    height: 30,
+    backgroundColor: 'rgba(255, 255, 255, 0.35)',
+  },
+  bannerTextCol: {
+    flex: 1,
+  },
+  bannerTopText: {
+    color: 'rgba(255, 255, 255, 0.92)',
+    fontSize: 11.5,
+    fontWeight: '500',
+    lineHeight: 15,
+  },
+  bannerMainText: {
+    color: '#ffffff',
+    fontSize: 16.5,
+    fontWeight: '800',
+    lineHeight: 20,
+  },
   qrSvgWrap: {
-    backgroundColor: colors.surface,
-    padding: 2,
+    backgroundColor: '#ffffff',
+    borderRadius: 14,
+    borderWidth: 1.5,
+    borderColor: '#dce7f4',
+    padding: 11,
     position: 'relative',
   },
   hiddenQrExport: {
@@ -876,22 +982,5 @@ const styles = StyleSheet.create({
     height: 0,
     overflow: 'hidden',
     opacity: 0,
-  },
-  modeBadge: {
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
-  modeBadgeText: {
-    color: colors.white,
-    fontSize: 10.5,
-    fontWeight: '800',
-    letterSpacing: 0.8,
-  },
-  qrLabelText: {
-    fontSize: 11.5,
-    fontWeight: '700',
-    color: colors.navy,
-    maxWidth: 156,
   },
 });

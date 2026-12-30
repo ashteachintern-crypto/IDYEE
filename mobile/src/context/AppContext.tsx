@@ -204,7 +204,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [pendingGateId, setPendingGateId] = useState<string | null>(null);
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null);
   const [selectedEventDetail, setSelectedEventDetail] = useState<EventItem | null>(null);
-  const [qrType, setQrType] = useState<'app' | 'browser'>('app');
+  const [qrType, setQrType] = useState<'app' | 'browser'>('browser');
   const [filter, setFilter] = useState<EntryFilter>({
     gateId: 'ALL',
     search: '',
