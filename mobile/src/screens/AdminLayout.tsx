@@ -19,13 +19,11 @@ import { Button } from '../components/UI';
 
 const ADMIN_NAV: Array<{ screen: AppScreen; icon: IconName; label: string }> = [
   { screen: 'dashboard', icon: 'grid', label: 'Dashboard' },
-  { screen: 'entries', icon: 'table', label: 'All Entries' },
   { screen: 'profile', icon: 'user', label: 'Profile' },
   { screen: 'subscription', icon: 'crown', label: 'Subscription' },
   { screen: 'help', icon: 'headset', label: 'Help / Support' },
   { screen: 'report', icon: 'chart', label: 'Report' },
   { screen: 'recovery', icon: 'lock', label: 'Password Recovery' },
-  { screen: 'notifications', icon: 'bell', label: 'Notification' },
   { screen: 'subAdmins', icon: 'users', label: 'Sub-Admin' },
 ];
 

@@ -43,7 +43,9 @@ export type IconName =
   | 'share'
   | 'eye'
   | 'eyeOff'
-  | 'help';
+  | 'help'
+  | 'globe'
+  | 'chevronDown';
 
 interface IconProps {
   name: IconName;
@@ -279,6 +281,17 @@ export function Icon({ name, size = 20, color = colors.purple, strokeWidth = 1.9
             <Path d="M9.5 9a2.5 2.5 0 0 1 4.9.7c0 1.8-2.4 2.2-2.4 3.8M12 17h.01" {...p} />
           </>
         );
+      case 'globe':
+        return (
+          <>
+            <Circle cx="12" cy="12" r="9" {...p} />
+            <Path d="M3 12h18" {...p} />
+            <Path d="M12 3a4.2 9 0 0 1 0 18" {...p} />
+            <Path d="M12 3a4.2 9 0 0 0 0 18" {...p} />
+          </>
+        );
+      case 'chevronDown':
+        return <Path d="m6 9 6 6 6-6" {...p} />;
     }
   };
 
