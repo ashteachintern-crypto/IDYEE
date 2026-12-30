@@ -11,6 +11,7 @@ import { useApp } from '../context/AppContext';
 import { cardShadow, colors, ORG_TYPES, radius } from '../theme';
 import { BrandLockup, Icon } from '../components/Icon';
 import { Button, Card, Field, ModalSheet, NoticeBox } from '../components/UI';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import {
   AdminAccessHeroIllustration,
   AdminCardIllustration,
@@ -30,7 +31,7 @@ import { LIVE_LOGIN_CREDENTIALS, TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '.
 export function WelcomeScreen() {
   const { width } = useWindowDimensions();
   const isWide = width >= 860;
-  const { go, apiUrl, setApiUrl, toast } = useApp();
+  const { go, apiUrl, setApiUrl, toast, language, t } = useApp();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [urlDraft, setUrlDraft] = useState(apiUrl);
 
@@ -43,45 +44,52 @@ export function WelcomeScreen() {
     >
       <View style={styles.portalHero}>
         <GateHeroIllustration />
-        <Text style={styles.portalHeading}>
-          Welcome to <Text style={styles.portalHeadingAccent}>IDYEE</Text>
-        </Text>
-        <Text style={styles.portalSubheading}>Please select your access type to continue.</Text>
+        {language === 'en' ? (
+          <Text style={styles.portalHeading}>
+            {t('Welcome to')} <Text style={styles.portalHeadingAccent}>IDYEE</Text>
+          </Text>
+        ) : (
+          <Text style={styles.portalHeading}>
+            <Text style={styles.portalHeadingAccent}>IDYEE</Text>{' '}
+            {language === 'hi' ? 'में आपका स्वागत है' : 'मध्ये आपले स्वागत आहे'}
+          </Text>
+        )}
+        <Text style={styles.portalSubheading}>{t('Please select your access type to continue.')}</Text>
       </View>
 
       <View style={[styles.portalCardsWrap, isWide ? styles.portalCardsWide : null]}>
         <View style={isWide ? styles.portalCardCol : null}>
           <PortalRoleCard
-            title="Individual"
-            subtitle="Visitors, Students, Delivery & Courier Services."
+            title={t('Individual')}
+            subtitle={t('Visitors, Students, Delivery & Courier Services.')}
             illustration={<IndividualCardIllustration />}
           >
-            <PortalButton title="Continue" onPress={() => go('individualLogin')} />
+            <PortalButton title={t('Continue')} onPress={() => go('individualLogin')} />
           </PortalRoleCard>
         </View>
 
         <View style={isWide ? styles.portalCardCol : null}>
           <PortalRoleCard
-            title="Admin"
-            subtitle="Residential, Commercial & College/Institute."
+            title={t('Admin')}
+            subtitle={t('Residential, Commercial & College/Institute.')}
             illustration={<AdminCardIllustration />}
           >
-            <PortalButton title="Continue" onPress={() => go('adminChoices')} />
+            <PortalButton title={t('Continue')} onPress={() => go('adminChoices')} />
           </PortalRoleCard>
         </View>
       </View>
 
-      <ModalSheet visible={settingsOpen} title="Live API Connection" onClose={() => setSettingsOpen(false)}>
-        <NoticeBox text="IDYEE uses the live API for sign-in and app data." />
+      <ModalSheet visible={settingsOpen} title={t('Live API Connection')} onClose={() => setSettingsOpen(false)}>
+        <NoticeBox text={t('IDYEE uses the live API for sign-in and app data.')} />
         <Field
-          label="Express API Base URL"
+          label={t('Express API Base URL')}
           value={urlDraft}
           onChangeText={setUrlDraft}
           placeholder="http://10.0.2.2:4000/api"
           autoCapitalize="none"
         />
         <Button
-          title="Save API URL"
+          title={t('Save API URL')}
           variant="ghost"
           fullWidth
           onPress={async () => {
@@ -97,41 +105,41 @@ export function WelcomeScreen() {
 }
 
 export function AdminChoicesScreen() {
-  const { go } = useApp();
+  const { go, t } = useApp();
 
   return (
-    <PortalPageShell>
-      <View style={styles.portalTopNav}>
+    <PortalPageShell
+      topLeftSlot={(
         <Pressable
           onPress={() => go('welcome')}
           style={({ pressed }) => [styles.portalBackBtn, pressed ? { opacity: 0.75 } : null]}
         >
           <Icon name="back" size={16} color={colors.navy} />
-          <Text style={styles.portalBackText}>Back</Text>
+          <Text style={styles.portalBackText}>{t('Back')}</Text>
         </Pressable>
-      </View>
-
+      )}
+    >
       <View style={styles.portalHero}>
         <AdminAccessHeroIllustration />
-        <Text style={styles.portalHeading}>Select your access</Text>
-        <Text style={styles.portalSubheading}>Choose the type of admin access you want to continue with.</Text>
+        <Text style={styles.portalHeading}>{t('Select your access')}</Text>
+        <Text style={styles.portalSubheading}>{t('Choose the type of admin access you want to continue with.')}</Text>
       </View>
 
       <View style={styles.portalCardsWrap}>
         <PortalRoleCard
-          title="Main Admin"
-          subtitle="Manage your organization, gates, users and reports."
+          title={t('Main Admin')}
+          subtitle={t('Manage your organization, gates, users and reports.')}
           illustration={<MainAdminIllustration />}
           cornerTone="blue"
-          badgeText="Primary"
+          badgeText={t('Primary')}
         >
           <PortalButton
-            title="Create admin account"
+            title={t('Create admin account')}
             leftIcon="userPlus"
             onPress={() => go('adminRegister')}
           />
           <PortalButton
-            title="Existing admin login"
+            title={t('Existing admin login')}
             variant="outline"
             leftIcon="login"
             showArrow={false}
@@ -140,26 +148,26 @@ export function AdminChoicesScreen() {
         </PortalRoleCard>
 
         <PortalRoleCard
-          title="Sub-Admin"
-          subtitle="Sub-Admin watchman or guard to verify QR passes and log entries."
+          title={t('Sub-Admin')}
+          subtitle={t('Sub-Admin watchman or guard to verify QR passes and log entries.')}
           illustration={<SubAdminIllustration />}
           cornerTone="mint"
         >
           <PortalButton
-            title="Sub Admin login"
+            title={t('Sub Admin login')}
             leftIcon="users"
             onPress={() => go('subAdminLogin')}
           />
         </PortalRoleCard>
 
         <PortalRoleCard
-          title="Sub Event Admin"
-          subtitle="Manage assigned college fest registrations and participant access."
+          title={t('Sub Event Admin')}
+          subtitle={t('Manage assigned college fest registrations and participant access.')}
           illustration={<SubEventAdminIllustration />}
           cornerTone="lavender"
         >
           <PortalButton
-            title="Event admin login"
+            title={t('Event admin login')}
             leftIcon="users"
             onPress={() => go('eventAdminLogin')}
           />
@@ -170,7 +178,7 @@ export function AdminChoicesScreen() {
 }
 
 export function AdminRegisterScreen() {
-  const { go, adminRegister, sendPhoneOtp, verifyPhoneOtp, toast } = useApp();
+  const { go, adminRegister, sendPhoneOtp, verifyPhoneOtp, toast, t } = useApp();
   const [org, setOrg] = useState(TEST_PREFILL_ENABLED ? `IDYEE Test Organization ${new Date().getFullYear()}` : '');
   const [type, setType] = useState<string>('College');
   const [address, setAddress] = useState(TEST_PREFILL_ENABLED ? 'Goregaon East, Mumbai, Maharashtra' : '');
@@ -217,29 +225,32 @@ export function AdminRegisterScreen() {
   return (
     <ScrollView style={styles.screenBg} contentContainerStyle={styles.centeredScreen}>
       <Card style={[styles.authBox, { maxWidth: 760 }]}>
-        <Button title="Back" icon="back" variant="ghost" small onPress={() => go('adminChoices')} style={{ alignSelf: 'flex-start' }} />
+        <View style={styles.authTopRow}>
+          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => go('adminChoices')} />
+          <LanguageSwitcher variant="light" compact />
+        </View>
         <View style={styles.authHeaderCenter}>
           <BrandLockup compact />
-          <Text style={styles.authHeading}>Register Your Organization</Text>
-          <Text style={styles.authSub}>Create your Main Admin account</Text>
+          <Text style={styles.authHeading}>{t('Register Your Organization')}</Text>
+          <Text style={styles.authSub}>{t('Create your Main Admin account')}</Text>
         </View>
 
-        <Field label="Organization Name *" value={org} onChangeText={setOrg} placeholder="e.g. Sunshine Heights" />
+        <Field label={t('Organization Name *')} value={org} onChangeText={setOrg} placeholder="e.g. Sunshine Heights" />
 
-        <Text style={styles.chipLabel}>Organization Type</Text>
+        <Text style={styles.chipLabel}>{t('Organization Type')}</Text>
         <View style={styles.chipWrap}>
-          {ORG_TYPES.map((t) => (
+          {ORG_TYPES.map((orgType) => (
             <Pressable
-              key={t}
-              onPress={() => setType(t)}
-              style={[styles.selectChip, type === t ? styles.selectChipActive : null]}
+              key={orgType}
+              onPress={() => setType(orgType)}
+              style={[styles.selectChip, type === orgType ? styles.selectChipActive : null]}
             >
-              <Text style={[styles.selectChipText, type === t ? styles.selectChipTextActive : null]}>{t}</Text>
+              <Text style={[styles.selectChipText, type === orgType ? styles.selectChipTextActive : null]}>{t(orgType)}</Text>
             </Pressable>
           ))}
         </View>
 
-        <Field label="Full Address" value={address} onChangeText={setAddress} placeholder="Enter full address" />
+        <Field label={t('Full Address')} value={address} onChangeText={setAddress} placeholder={t('Full Address')} />
 
         <LocationMapPicker
           value={coords}
@@ -249,8 +260,8 @@ export function AdminRegisterScreen() {
           onToast={toast}
         />
 
-        <Field label="Contact Person Name *" value={contact} onChangeText={setContact} placeholder="Full name" />
-        <Field label="Mobile Number *" value={mobile} onChangeText={setMobile} placeholder="+91 mobile number" keyboardType="phone-pad" />
+        <Field label={t('Contact Person Name *')} value={contact} onChangeText={setContact} placeholder={t('Full Name')} />
+        <Field label={t('Mobile Number *')} value={mobile} onChangeText={setMobile} placeholder="+91" keyboardType="phone-pad" />
         <PhoneOtpVerification
           mobile={mobile}
           purpose="REGISTER"
@@ -260,11 +271,11 @@ export function AdminRegisterScreen() {
           onVerifyOtp={verifyPhoneOtp}
           onToast={toast}
         />
-        <Field label="Email Address *" value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" />
-        <Field label="Password *" value={password} onChangeText={setPassword} placeholder="Min 6 characters" secureTextEntry />
+        <Field label={t('Email Address *')} value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" />
+        <Field label={t('Password *')} value={password} onChangeText={setPassword} placeholder="Min 6 characters" secureTextEntry />
 
         <Button
-          title="Register Organization"
+          title={t('Register Organization')}
           icon="arrow"
           fullWidth
           loading={busy}
@@ -276,18 +287,17 @@ export function AdminRegisterScreen() {
 
       <ModalSheet
         visible={Boolean(createdId)}
-        title="Registration Successful"
+        title={t('Registration Successful')}
         onClose={() => {
           setCreatedId(null);
           go('dashboard');
         }}
       >
         <Text style={styles.modalCopy}>
-          Your Admin User ID is <Text style={{ fontWeight: '800', color: colors.purple }}>{createdId}</Text>.
+          {t('Admin User ID')}: <Text style={{ fontWeight: '800', color: colors.purple }}>{createdId}</Text>
         </Text>
-        <Text style={[styles.modalCopy, { marginTop: 8 }]}>Use this ID to sign in to the Admin dashboard anytime.</Text>
         <Button
-          title="Open Dashboard"
+          title={t('Open Dashboard')}
           fullWidth
           onPress={() => {
             setCreatedId(null);
@@ -301,7 +311,7 @@ export function AdminRegisterScreen() {
 }
 
 export function AdminLoginScreen() {
-  const { go, adminLogin, toast } = useApp();
+  const { go, adminLogin, toast, t } = useApp();
   const [userId, setUserId] = useState(LIVE_LOGIN_CREDENTIALS.adminId);
   const [password, setPassword] = useState(LIVE_LOGIN_CREDENTIALS.adminPassword);
   const [busy, setBusy] = useState(false);
@@ -320,17 +330,20 @@ export function AdminLoginScreen() {
   return (
     <ScrollView style={styles.screenBg} contentContainerStyle={styles.centeredScreen}>
       <Card style={[styles.authBox, { maxWidth: 460 }]}>
-        <Button title="Back" icon="back" variant="ghost" small onPress={() => go('adminChoices')} style={{ alignSelf: 'flex-start' }} />
+        <View style={styles.authTopRow}>
+          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => go('adminChoices')} />
+          <LanguageSwitcher variant="light" compact />
+        </View>
         <View style={styles.authHeaderCenter}>
           <BrandLockup compact />
-          <Text style={styles.authHeading}>Admin Login</Text>
-          <Text style={styles.authSub}>Sign in with your Admin User ID</Text>
+          <Text style={styles.authHeading}>{t('Admin Login')}</Text>
+          <Text style={styles.authSub}>{t('Sign in with your Admin User ID')}</Text>
         </View>
-        <Field label="Admin User ID" value={userId} onChangeText={setUserId} placeholder="Your Admin User ID" autoCapitalize="characters" autoComplete="off" />
-        <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry autoComplete="off" />
-        <Button title="Login" icon="arrow" fullWidth loading={busy} onPress={handleLogin} style={{ marginTop: 10 }} />
+        <Field label={t('Admin User ID')} value={userId} onChangeText={setUserId} placeholder={t('Admin User ID')} autoCapitalize="characters" autoComplete="off" />
+        <Field label={t('Password')} value={password} onChangeText={setPassword} placeholder={t('Password')} secureTextEntry autoComplete="off" />
+        <Button title={t('Login')} icon="arrow" fullWidth loading={busy} onPress={handleLogin} style={{ marginTop: 10 }} />
         <Pressable onPress={() => go('recovery')} style={styles.savedDemoLink}>
-          <Text style={styles.savedDemoText}>Forgot Password? Recover account</Text>
+          <Text style={styles.savedDemoText}>{t('Forgot Password? Recover account')}</Text>
         </Pressable>
       </Card>
     </ScrollView>
@@ -338,7 +351,7 @@ export function AdminLoginScreen() {
 }
 
 export function SubAdminLoginScreen() {
-  const { go, subAdminLogin, toast } = useApp();
+  const { go, subAdminLogin, toast, t } = useApp();
   const [loginId, setLoginId] = useState(LIVE_LOGIN_CREDENTIALS.gateLoginId);
   const [password, setPassword] = useState(LIVE_LOGIN_CREDENTIALS.gatePassword);
   const [busy, setBusy] = useState(false);
@@ -357,24 +370,27 @@ export function SubAdminLoginScreen() {
   return (
     <ScrollView style={styles.screenBg} contentContainerStyle={styles.centeredScreen}>
       <Card style={[styles.authBox, { maxWidth: 460 }]}>
-        <Button title="Back" icon="back" variant="ghost" small onPress={() => go('adminChoices')} style={{ alignSelf: 'flex-start' }} />
+        <View style={styles.authTopRow}>
+          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => go('adminChoices')} />
+          <LanguageSwitcher variant="light" compact />
+        </View>
         <View style={styles.authHeaderCenter}>
           <View style={[styles.roleIcon, { backgroundColor: colors.emeraldSoft, marginBottom: 10 }]}>
             <Icon name="shield" size={24} color={colors.emeraldInk} />
           </View>
-          <Text style={styles.authHeading}>Sub-Admin Login</Text>
-          <Text style={styles.authSub}>Gate Watchman / Security Guard access</Text>
+          <Text style={styles.authHeading}>{t('Sub-Admin Login')}</Text>
+          <Text style={styles.authSub}>{t('Gate Watchman / Security Guard access')}</Text>
         </View>
-        <Field label="Login ID" value={loginId} onChangeText={setLoginId} placeholder="Login ID" autoCapitalize="none" autoComplete="off" />
-        <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry autoComplete="off" />
-        <Button title="Login" variant="green" icon="arrow" fullWidth loading={busy} onPress={handleLogin} style={{ marginTop: 10 }} />
+        <Field label={t('Login ID')} value={loginId} onChangeText={setLoginId} placeholder={t('Login ID')} autoCapitalize="none" autoComplete="off" />
+        <Field label={t('Password')} value={password} onChangeText={setPassword} placeholder={t('Password')} secureTextEntry autoComplete="off" />
+        <Button title={t('Login')} variant="green" icon="arrow" fullWidth loading={busy} onPress={handleLogin} style={{ marginTop: 10 }} />
       </Card>
     </ScrollView>
   );
 }
 
 export function EventAdminLoginScreen() {
-  const { go, eventAdminLogin, toast } = useApp();
+  const { go, eventAdminLogin, toast, t } = useApp();
   const [loginId, setLoginId] = useState(LIVE_LOGIN_CREDENTIALS.eventLoginId);
   const [password, setPassword] = useState(LIVE_LOGIN_CREDENTIALS.eventPassword);
   const [busy, setBusy] = useState(false);
@@ -393,24 +409,27 @@ export function EventAdminLoginScreen() {
   return (
     <ScrollView style={styles.screenBg} contentContainerStyle={styles.centeredScreen}>
       <Card style={[styles.authBox, { maxWidth: 460 }]}>
-        <Button title="Back" icon="back" variant="ghost" small onPress={() => go('adminChoices')} style={{ alignSelf: 'flex-start' }} />
+        <View style={styles.authTopRow}>
+          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => go('adminChoices')} />
+          <LanguageSwitcher variant="light" compact />
+        </View>
         <View style={styles.authHeaderCenter}>
           <View style={[styles.roleIcon, { backgroundColor: colors.amberSoft, marginBottom: 10 }]}>
             <Icon name="calendar" size={24} color={colors.amberInk} />
           </View>
-          <Text style={styles.authHeading}>Event Admin Login</Text>
-          <Text style={styles.authSub}>Manage your assigned fest or event</Text>
+          <Text style={styles.authHeading}>{t('Event Admin Login')}</Text>
+          <Text style={styles.authSub}>{t('Manage your assigned fest or event')}</Text>
         </View>
-        <Field label="Event Admin Login ID" value={loginId} onChangeText={setLoginId} placeholder="Login ID" autoCapitalize="none" autoComplete="off" />
-        <Field label="Password" value={password} onChangeText={setPassword} placeholder="Password" secureTextEntry autoComplete="off" />
-        <Button title="Login" icon="arrow" fullWidth loading={busy} onPress={handleLogin} style={{ marginTop: 10 }} />
+        <Field label={t('Event Admin Login ID')} value={loginId} onChangeText={setLoginId} placeholder={t('Login ID')} autoCapitalize="none" autoComplete="off" />
+        <Field label={t('Password')} value={password} onChangeText={setPassword} placeholder={t('Password')} secureTextEntry autoComplete="off" />
+        <Button title={t('Login')} icon="arrow" fullWidth loading={busy} onPress={handleLogin} style={{ marginTop: 10 }} />
       </Card>
     </ScrollView>
   );
 }
 
 export function RecoveryScreen() {
-  const { go, requestRecoveryOtp, resetPasswordWithOtp, toast, role } = useApp();
+  const { go, requestRecoveryOtp, resetPasswordWithOtp, toast, role, t } = useApp();
   const [userId, setUserId] = useState('');
   const [step, setStep] = useState<'request' | 'verify'>('request');
   const [hint, setHint] = useState('');
@@ -464,34 +483,36 @@ export function RecoveryScreen() {
   return (
     <ScrollView style={styles.screenBg} contentContainerStyle={styles.centeredScreen}>
       <Card style={[styles.authBox, { maxWidth: 480 }]}>
-        <Button
-          title="Back"
-          icon="back"
-          variant="ghost"
-          small
-          onPress={() => go(role === 'ADMIN' ? 'dashboard' : 'adminLogin')}
-          style={{ alignSelf: 'flex-start' }}
-        />
+        <View style={styles.authTopRow}>
+          <Button
+            title={t('Back')}
+            icon="back"
+            variant="ghost"
+            small
+            onPress={() => go(role === 'ADMIN' ? 'dashboard' : 'adminLogin')}
+          />
+          <LanguageSwitcher variant="light" compact />
+        </View>
         <View style={styles.authHeaderCenter}>
           <View style={[styles.roleIcon, { backgroundColor: colors.lavender, marginBottom: 10 }]}>
             <Icon name="lock" size={24} color={colors.purple} />
           </View>
-          <Text style={styles.authHeading}>Password Recovery</Text>
-          <Text style={styles.authSub}>Recover access using registered Phone & Email OTP</Text>
+          <Text style={styles.authHeading}>{t('Password Recovery')}</Text>
+          <Text style={styles.authSub}>{t('Recover access using registered Phone & Email OTP')}</Text>
         </View>
 
         {step === 'request' ? (
           <>
-            <Field label="Admin User ID" value={userId} onChangeText={setUserId} placeholder="Your Admin User ID" autoCapitalize="characters" />
-            <Button title="Send OTP" icon="arrow" fullWidth loading={busy} onPress={handleRequest} style={{ marginTop: 10 }} />
+            <Field label={t('Admin User ID')} value={userId} onChangeText={setUserId} placeholder={t('Admin User ID')} autoCapitalize="characters" />
+            <Button title={t('Send OTP')} icon="arrow" fullWidth loading={busy} onPress={handleRequest} style={{ marginTop: 10 }} />
           </>
         ) : (
           <>
             <NoticeBox text={hint} />
-            <Field label="Phone OTP" value={phoneOtp} onChangeText={setPhoneOtp} placeholder="000000" keyboardType="number-pad" />
-            <Field label="Email OTP" value={emailOtp} onChangeText={setEmailOtp} placeholder="000000" keyboardType="number-pad" />
-            <Field label="New Password" value={newPassword} onChangeText={setNewPassword} placeholder="Min 6 characters" secureTextEntry />
-            <Button title="Verify & Reset Password" variant="green" fullWidth loading={busy} onPress={handleReset} style={{ marginTop: 10 }} />
+            <Field label={t('Phone OTP')} value={phoneOtp} onChangeText={setPhoneOtp} placeholder="000000" keyboardType="number-pad" />
+            <Field label={t('Email OTP')} value={emailOtp} onChangeText={setEmailOtp} placeholder="000000" keyboardType="number-pad" />
+            <Field label={t('New Password')} value={newPassword} onChangeText={setNewPassword} placeholder="Min 6 characters" secureTextEntry />
+            <Button title={t('Verify & Reset Password')} variant="green" fullWidth loading={busy} onPress={handleReset} style={{ marginTop: 10 }} />
           </>
         )}
       </Card>
@@ -500,7 +521,7 @@ export function RecoveryScreen() {
 }
 
 export function IndividualLoginScreen() {
-  const { go, pendingGateId, individual, individualLogin, sendPhoneOtp, verifyPhoneOtp, toast } = useApp();
+  const { go, pendingGateId, individual, individualLogin, sendPhoneOtp, verifyPhoneOtp, toast, t } = useApp();
   const [name, setName] = useState(individual?.name ?? (TEST_PREFILL_ENABLED ? TEST_INDIVIDUAL.name : ''));
   const [mobile, setMobile] = useState(individual?.mobile ?? (TEST_PREFILL_ENABLED ? TEST_INDIVIDUAL.mobile : ''));
   const [mobileVerified, setMobileVerified] = useState(TEST_PREFILL_ENABLED);
@@ -533,20 +554,23 @@ export function IndividualLoginScreen() {
   return (
     <ScrollView style={styles.screenBg} contentContainerStyle={styles.centeredScreen}>
       <Card style={[styles.authBox, { maxWidth: 500 }]}>
-        <Button title="Back" icon="back" variant="ghost" small onPress={() => go('welcome')} style={{ alignSelf: 'flex-start' }} />
+        <View style={styles.authTopRow}>
+          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => go('welcome')} />
+          <LanguageSwitcher variant="light" compact />
+        </View>
         <View style={styles.authHeaderCenter}>
           <BrandLockup compact />
           <View style={[styles.roleIcon, { backgroundColor: colors.emeraldSoft, marginTop: 14 }]}>
             <Icon name="user" size={26} color={colors.emeraldInk} />
           </View>
-          <Text style={styles.authHeading}>Individual Login</Text>
+          <Text style={styles.authHeading}>{t('Individual Login')}</Text>
           <Text style={styles.authSub}>
-            {pendingGateId ? 'Sign in to continue to the scanned gate form.' : 'Visitors, students, delivery, courier & parcel services'}
+            {pendingGateId ? t('Sign in to continue to the scanned gate form.') : t('Visitors, students, delivery, courier & parcel services')}
           </Text>
         </View>
 
-        <Field label="Full Name" required value={name} onChangeText={setName} placeholder="Your full name" />
-        <Field label="Mobile Number" required value={mobile} onChangeText={setMobile} placeholder="10-digit mobile number" keyboardType="phone-pad" />
+        <Field label={t('Full Name')} required value={name} onChangeText={setName} placeholder={t('Full Name')} />
+        <Field label={t('Mobile Number')} required value={mobile} onChangeText={setMobile} placeholder={t('Mobile Number')} keyboardType="phone-pad" />
         <PhoneOtpVerification
           mobile={mobile}
           purpose="INDIVIDUAL_LOGIN"
@@ -557,10 +581,10 @@ export function IndividualLoginScreen() {
           onVerifyOtp={verifyPhoneOtp}
           onToast={toast}
         />
-        <Field label="Location" required value={location} onChangeText={setLocation} placeholder="e.g. Goregaon East" />
+        <Field label={t('Location')} required value={location} onChangeText={setLocation} placeholder="e.g. Goregaon East" />
 
         <Button
-          title="Login / Continue"
+          title={t('Login / Continue')}
           variant="green"
           icon="arrow"
           fullWidth
@@ -575,11 +599,12 @@ export function IndividualLoginScreen() {
 }
 
 const styles = StyleSheet.create({
-  portalTopNav: {
-    width: '100%',
-    maxWidth: 540,
-    alignItems: 'flex-start',
-    marginBottom: 4,
+  authTopRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    flexWrap: 'wrap',
   },
   portalBackBtn: {
     flexDirection: 'row',

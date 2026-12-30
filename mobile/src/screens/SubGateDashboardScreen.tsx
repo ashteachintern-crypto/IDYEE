@@ -3,9 +3,11 @@ import { ScrollView, Share, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
 import { isGateFieldEnabled } from '../gateCheckIn';
+import { formatTranslated } from '../i18n';
 import { colors } from '../theme';
 import type { EntryRecord } from '../types';
 import { BrandLockup } from '../components/Icon';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import {
   Button,
   Card,
@@ -32,6 +34,8 @@ export function SubGateDashboardScreen() {
     recordEntryExit,
     logout,
     toast,
+    t,
+    language,
   } = useApp();
 
   const [manualOpen, setManualOpen] = useState(false);
@@ -82,7 +86,7 @@ export function SubGateDashboardScreen() {
         message: `IDYEE Gate QR (${gate.name} — ${qrType === 'app' ? 'FOR IDYEE APP' : 'FOR BROWSER'}): ${qrPayload}`,
       });
     } catch {
-      toast('Unable to share QR');
+      toast(t('Unable to share QR'));
     }
   };
 
@@ -99,9 +103,9 @@ export function SubGateDashboardScreen() {
         qrType,
         kind: 'gate',
       });
-      toast(`Downloaded ${gate.name} QR poster`);
+      toast(`${gate.name} • ${t('QR downloaded')}`);
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to download QR');
+      toast(e instanceof Error ? e.message : t('Unable to download QR'));
     }
   };
 
@@ -111,7 +115,7 @@ export function SubGateDashboardScreen() {
         <LinearGradient colors={['#072748', colors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.top}>
           <BrandLockup inverted compact />
           <Button
-            title="Logout"
+            title={t('Logout')}
             icon="logout"
             small
             variant="ghost"
@@ -120,14 +124,18 @@ export function SubGateDashboardScreen() {
           />
         </LinearGradient>
 
+        <View style={styles.langStrip}>
+          <LanguageSwitcher variant="dark" compact />
+        </View>
+
         <ScrollView contentContainerStyle={styles.body}>
-          <Text style={styles.eyebrow}>GATE SUB-ADMIN DASHBOARD</Text>
-          <Text style={styles.heading}>{gate?.name ?? 'Assigned Gate'}</Text>
-          <Text style={styles.sub}>Guard Login: {subAdmin?.loginId ?? '—'}</Text>
+          <Text style={styles.eyebrow}>{t('GATE SUB-ADMIN DASHBOARD')}</Text>
+          <Text style={styles.heading}>{gate?.name ?? t('Assigned Gate')}</Text>
+          <Text style={styles.sub}>{t('Guard Login')}: {subAdmin?.loginId ?? '—'}</Text>
 
           <QrShowcaseCard
             eyebrow="GATE ACCESS"
-            title={gate?.name ?? 'Assigned Gate'}
+            title={gate?.name ?? t('Assigned Gate')}
             statusLabel="● Active"
             statusTone="green"
             containerRef={qrRef}
@@ -144,12 +152,12 @@ export function SubGateDashboardScreen() {
           />
 
           <Card style={styles.cardGap}>
-            <SectionHeader eyebrow="OPERATIONS" title="Manage Gate" />
+            <SectionHeader eyebrow={t('OPERATIONS')} title={t('Manage Gate')} />
             <View style={styles.btnRow}>
-              <Button title="Manual Entry" icon="plus" small onPress={() => setManualOpen(true)} style={{ flex: 1 }} />
-              <Button title="Edit Columns" icon="table" variant="secondary" small onPress={() => setTableOpen(true)} style={{ flex: 1 }} />
+              <Button title={t('Manual Entry')} icon="plus" small onPress={() => setManualOpen(true)} style={{ flex: 1 }} />
+              <Button title={t('Edit Columns')} icon="table" variant="secondary" small onPress={() => setTableOpen(true)} style={{ flex: 1 }} />
               <Button
-                title={activeFilterCount ? `Filter (${activeFilterCount})` : 'Filter'}
+                title={activeFilterCount ? `${t('Filter')} (${activeFilterCount})` : t('Filter')}
                 icon="filter"
                 variant="secondary"
                 small
@@ -159,7 +167,7 @@ export function SubGateDashboardScreen() {
           </Card>
 
           <Card style={styles.cardGap}>
-            <SectionHeader eyebrow="LOGS" title={`Gate Entries (${rows.length})`} />
+            <SectionHeader eyebrow={t('LOGS')} title={formatTranslated(language, 'gateEntriesCount', { count: rows.length })} />
             <EntriesTable
               entries={rows}
               extraColumns={gate?.fields ?? []}
@@ -177,14 +185,14 @@ export function SubGateDashboardScreen() {
       <ManualEntryModal visible={manualOpen} gate={gate} onClose={() => setManualOpen(false)} />
       <GateTableModal visible={tableOpen} gate={gate} onClose={() => setTableOpen(false)} />
 
-      <ModalSheet visible={filterOpen} title="Filter Gate Entries" onClose={() => setFilterOpen(false)}>
-        <Field label="Name" value={filterName} onChangeText={setFilterName} placeholder="Enter visitor name" />
-        <Field label="Mobile" value={filterMobile} onChangeText={setFilterMobile} placeholder="Enter mobile number" keyboardType="phone-pad" />
-        <Field label="Location" value={filterLocation} onChangeText={setFilterLocation} placeholder="Enter location" />
-        <Field label="Room Number / House Number" value={filterRoom} onChangeText={setFilterRoom} placeholder="e.g. A-204" />
+      <ModalSheet visible={filterOpen} title={t('Filter Gate Entries')} onClose={() => setFilterOpen(false)}>
+        <Field label={t('Name')} value={filterName} onChangeText={setFilterName} placeholder={t('Enter visitor name')} />
+        <Field label={t('Mobile')} value={filterMobile} onChangeText={setFilterMobile} placeholder={t('Enter mobile number')} keyboardType="phone-pad" />
+        <Field label={t('Location')} value={filterLocation} onChangeText={setFilterLocation} placeholder={t('Enter location')} />
+        <Field label={t('Room Number / House Number')} value={filterRoom} onChangeText={setFilterRoom} placeholder={t('e.g. A-204')} />
         <View style={styles.btnRow}>
           <Button
-            title="Clear"
+            title={t('Clear')}
             variant="secondary"
             onPress={() => {
               setFilterName('');
@@ -195,25 +203,27 @@ export function SubGateDashboardScreen() {
             }}
             style={{ flex: 1 }}
           />
-          <Button title="Apply" onPress={() => setFilterOpen(false)} style={{ flex: 1 }} />
+          <Button title={t('Apply')} onPress={() => setFilterOpen(false)} style={{ flex: 1 }} />
         </View>
       </ModalSheet>
 
-      <ModalSheet visible={Boolean(viewEntry)} title="Entry Details" onClose={() => setViewEntry(null)}>
+      <ModalSheet visible={Boolean(viewEntry)} title={t('Entry Details')} onClose={() => setViewEntry(null)}>
         {viewEntry ? (
           <View style={{ gap: 8 }}>
             <Text style={styles.entryName}>{viewEntry.name}</Text>
-            <Text style={styles.line}>Number: {viewEntry.mobile}</Text>
-            <Text style={styles.line}>Location: {viewEntry.details?.Location || '—'}</Text>
-            <Text style={styles.line}>Reason to Enter: {viewEntry.details?.['Reason to Enter'] || '—'}</Text>
+            <Text style={styles.line}>{t('Number')}: {viewEntry.mobile}</Text>
+            <Text style={styles.line}>{t('Location')}: {viewEntry.details?.Location || '—'}</Text>
             <Text style={styles.line}>
-              Room Number / House Number: {viewEntry.details?.['Room Number / House Number'] || '—'}
+              {t('Reason to Enter')}: {viewEntry.details?.['Reason to Enter'] ? t(viewEntry.details['Reason to Enter']) : '—'}
             </Text>
-            <Text style={styles.line}>Date: {viewEntry.entryDate}</Text>
-            <Text style={styles.line}>Time: {viewEntry.entryTime}</Text>
-            <Text style={styles.line}>Exit: {viewEntry.exitTime || 'Still inside'}</Text>
+            <Text style={styles.line}>
+              {t('Room Number / House Number')}: {viewEntry.details?.['Room Number / House Number'] || '—'}
+            </Text>
+            <Text style={styles.line}>{t('Date')}: {viewEntry.entryDate}</Text>
+            <Text style={styles.line}>{t('Time')}: {viewEntry.entryTime}</Text>
+            <Text style={styles.line}>{t('Exit')}: {viewEntry.exitTime || t('Still inside')}</Text>
             {viewEntry.details?.['Vehicle Number'] ? (
-              <Text style={styles.line}>Vehicle Number: {viewEntry.details['Vehicle Number']}</Text>
+              <Text style={styles.line}>{t('Vehicle Number')}: {viewEntry.details['Vehicle Number']}</Text>
             ) : null}
             {Object.entries(viewEntry.details || {})
               .filter(
@@ -223,24 +233,24 @@ export function SubGateDashboardScreen() {
               )
               .map(([k, v]) => (
                 <Text key={k} style={styles.line}>
-                  {k}: {v}
+                  {t(k)}: {v}
                 </Text>
               ))}
             <EntryMediaBadges details={viewEntry.details} />
             <View style={styles.btnRow}>
               {!viewEntry.exitTime ? (
                 <Button
-                  title="Mark Exit"
+                  title={t('Mark Exit')}
                   variant="green"
                   onPress={async () => {
                     await recordEntryExit(viewEntry.id);
-                    toast('Exit time recorded');
+                    toast(t('Exit time recorded'));
                     setViewEntry(null);
                   }}
                   style={{ flex: 1 }}
                 />
               ) : null}
-              <Button title="Close" variant="secondary" onPress={() => setViewEntry(null)} style={{ flex: 1 }} />
+              <Button title={t('Close')} variant="secondary" onPress={() => setViewEntry(null)} style={{ flex: 1 }} />
             </View>
           </View>
         ) : null}
@@ -267,6 +277,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  langStrip: {
+    backgroundColor: '#082b57',
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    alignItems: 'flex-end',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.12)',
   },
   body: {
     padding: 16,

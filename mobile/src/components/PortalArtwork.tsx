@@ -2,16 +2,20 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import Svg, { Circle, Ellipse, Line, Path, Polygon, Rect } from 'react-native-svg';
+import { useApp } from '../context/AppContext';
 import { cardShadow, colors } from '../theme';
 import { Icon, type IconName } from './Icon';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface PortalPageShellProps {
   children: React.ReactNode;
   onSecurityPress?: () => void;
+  topLeftSlot?: React.ReactNode;
 }
 
 /** Shared navy top bar, soft sky gradient, and subtle cityscape backdrop for auth entry screens. */
-export function PortalPageShell({ children, onSecurityPress }: PortalPageShellProps) {
+export function PortalPageShell({ children, onSecurityPress, topLeftSlot }: PortalPageShellProps) {
+  const { t } = useApp();
   return (
     <LinearGradient colors={['#eaf2fd', '#f4f8fe', '#e4eefb']} style={styles.root}>
       <View style={styles.topBar}>
@@ -22,7 +26,7 @@ export function PortalPageShell({ children, onSecurityPress }: PortalPageShellPr
           <View style={styles.brandDivider} />
           <View>
             <Text style={styles.brandName}>IDYEE</Text>
-            <Text style={styles.brandTag}>SMART ENTRY</Text>
+            <Text style={styles.brandTag}>{t('SMART ENTRY')}</Text>
           </View>
         </View>
 
@@ -33,13 +37,17 @@ export function PortalPageShell({ children, onSecurityPress }: PortalPageShellPr
           style={({ pressed }) => [styles.topRightChip, pressed && onSecurityPress ? { opacity: 0.78 } : null]}
         >
           <Icon name="shield" size={16} color={colors.white} strokeWidth={2} />
-          <Text style={styles.topRightText}>Secure • Simple • Smart</Text>
+          <Text style={styles.topRightText}>{t('Secure • Simple • Smart')}</Text>
         </Pressable>
       </View>
 
       <View style={styles.bodyWrap}>
         <PortalScenicBackdrop />
         <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
+          <View style={styles.langBar}>
+            <View>{topLeftSlot}</View>
+            <LanguageSwitcher variant="light" compact />
+          </View>
           {children}
         </ScrollView>
       </View>
@@ -441,9 +449,18 @@ const styles = StyleSheet.create({
   scrollContent: {
     flexGrow: 1,
     paddingHorizontal: 18,
-    paddingTop: 18,
+    paddingTop: 14,
     paddingBottom: 34,
     alignItems: 'center',
+  },
+  langBar: {
+    width: '100%',
+    maxWidth: 900,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    marginBottom: 8,
   },
   heroHalo: {
     alignItems: 'center',

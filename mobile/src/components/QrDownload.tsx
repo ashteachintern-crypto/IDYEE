@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { Platform, Share, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 import { cardShadow, colors } from '../theme';
+import { useApp } from '../context/AppContext';
 import { Button, Card, Pill, SectionHeader } from './UI';
 
 export type QrModeType = 'app' | 'browser';
@@ -25,8 +26,9 @@ export function QrLabeledFrame({
   label,
   containerRef,
 }: QrPosterProps & { containerRef?: React.RefObject<any> }) {
+  const { t } = useApp();
   const isApp = qrType === 'app';
-  const badgeText = isApp ? 'FOR IDYEE APP' : 'FOR BROWSER';
+  const badgeText = isApp ? t('FOR IDYEE APP') : t('FOR BROWSER');
 
   return (
     <View style={styles.qrFrame}>
@@ -755,12 +757,13 @@ export function QrShowcaseCard({
   onShare,
   style,
 }: QrShowcaseCardProps) {
+  const { t } = useApp();
   return (
     <Card style={[styles.showcaseCard, style]}>
       <SectionHeader
-        eyebrow={eyebrow}
-        title={title}
-        right={statusLabel ? <Pill label={statusLabel} tone={statusTone} /> : undefined}
+        eyebrow={t(eyebrow)}
+        title={t(title)}
+        right={statusLabel ? <Pill label={t(statusLabel)} tone={statusTone} /> : undefined}
       />
       <View style={[styles.showcaseBox, !wide && styles.showcaseBoxMobile]}>
         <QrLabeledFrame
@@ -775,7 +778,7 @@ export function QrShowcaseCard({
         {wide ? <View style={styles.showcaseDivider} /> : null}
         <View style={[styles.actionPanel, !wide && styles.actionPanelMobile]}>
           <Button
-            title="Download QR"
+            title={t('Download QR')}
             icon="download"
             fullWidth
             onPress={onDownload}
@@ -783,7 +786,7 @@ export function QrShowcaseCard({
           />
           <View style={styles.secondaryRow}>
             <Button
-              title="Switch QR"
+              title={t('Switch QR')}
               icon="refresh"
               variant="ghost"
               small
@@ -791,7 +794,7 @@ export function QrShowcaseCard({
               style={styles.secondaryBtn}
             />
             <Button
-              title="Share QR"
+              title={t('Share QR')}
               icon="share"
               variant="secondary"
               small

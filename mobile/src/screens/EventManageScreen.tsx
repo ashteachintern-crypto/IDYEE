@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import * as Clipboard from 'expo-clipboard';
 import { ScrollView, Share, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import { useApp } from '../context/AppContext';
+import { formatTranslated } from '../i18n';
 import { colors, REQUIRED_EVENT_ID_CARD_FIELDS } from '../theme';
-import { BrandLockup, Icon } from '../components/Icon';
+import { BrandLockup } from '../components/Icon';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import {
   Button,
   Card,
@@ -43,6 +45,7 @@ function withRequiredEventCardFields(fields: string[] = []) {
 export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean }) {
   const { width } = useWindowDimensions();
   const isWide = width >= 880;
+  const showHeaderLang = width >= 640;
   const {
     selectedEventId,
     selectedEventDetail,
@@ -59,6 +62,8 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
     go,
     logout,
     toast,
+    t,
+    language,
   } = useApp();
 
   const [fieldsOpen, setFieldsOpen] = useState(false);
@@ -180,19 +185,19 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
       return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day;
     };
     if (!isCalendarDate(scheduleStartDate) || !isCalendarDate(scheduleEndDate)) {
-      toast('Enter valid dates in YYYY-MM-DD format');
+      toast(t('Enter valid dates in YYYY-MM-DD format'));
       return;
     }
     if (scheduleEndDate < scheduleStartDate) {
-      toast('End date cannot be before start date');
+      toast(t('End date cannot be before start date'));
       return;
     }
     if (!timePattern.test(scheduleStartTime) || !timePattern.test(scheduleEndTime)) {
-      toast('Enter valid times in HH:MM format');
+      toast(t('Enter valid times in HH:MM format'));
       return;
     }
     if (scheduleEndDate === scheduleStartDate && scheduleEndTime <= scheduleStartTime) {
-      toast('End time must be after start time when both dates match');
+      toast(t('End time must be after start time when both dates match'));
       return;
     }
 
@@ -205,9 +210,9 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
         endTime: scheduleEndTime,
       });
       setScheduleOpen(false);
-      toast('Event schedule updated');
+      toast(t('Event schedule updated'));
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to update event schedule');
+      toast(e instanceof Error ? e.message : t('Unable to update event schedule'));
     } finally {
       setScheduleBusy(false);
     }
@@ -233,15 +238,15 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
 
   const handleSaveFields = async () => {
     if (!ev || !fieldDraft.length) {
-      toast('Add at least one field');
+      toast(t('Add at least one field'));
       return;
     }
     try {
       await saveEventFields(ev.id, withRequiredEventCardFields(fieldDraft));
       setFieldsOpen(false);
-      toast('Event ID card fields saved');
+      toast(t('Event ID card fields saved'));
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to save fields');
+      toast(e instanceof Error ? e.message : t('Unable to save fields'));
     }
   };
 
@@ -250,9 +255,9 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
     setPendingDecisionId(requestId);
     try {
       await decideEventRequest(ev.id, requestId, approve);
-      toast(approve ? 'Participant approved' : 'Request rejected');
+      toast(t(approve ? 'Participant approved' : 'Request rejected'));
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to update request');
+      toast(e instanceof Error ? e.message : t('Unable to update request'));
     } finally {
       setPendingDecisionId(null);
     }
@@ -267,7 +272,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
         message: `IDYEE Event QR (${ev.name} — ${ev.eventCode} — ${qrType === 'app' ? 'FOR IDYEE APP' : 'FOR BROWSER'}): ${payload}`,
       });
     } catch {
-      toast('Unable to share QR');
+      toast(t('Unable to share QR'));
     }
   };
 
@@ -275,9 +280,9 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
     if (!ev) return;
     try {
       await Clipboard.setStringAsync(ev.eventCode);
-      toast('Event ID copied');
+      toast(t('Event ID copied'));
     } catch {
-      toast('Unable to copy Event ID');
+      toast(t('Unable to copy Event ID'));
     }
   };
 
@@ -297,9 +302,9 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
         qrType,
         kind: 'event',
       });
-      toast(`Downloaded ${ev.name} QR poster`);
+      toast(`${ev.name} • ${t('QR downloaded')}`);
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to download QR');
+      toast(e instanceof Error ? e.message : t('Unable to download QR'));
     }
   };
 
@@ -307,57 +312,66 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
     <View style={styles.root}>
       <View style={styles.topbar}>
         <BrandLockup compact />
-        <Button
-          title={isSubAdmin ? 'Logout' : 'Back to Dashboard'}
-          icon={isSubAdmin ? 'logout' : 'back'}
-          variant="ghost"
-          small
-          onPress={() => (isSubAdmin ? void logout('adminChoices') : go('dashboard'))}
-        />
+        <View style={styles.topbarRight}>
+          {showHeaderLang ? <LanguageSwitcher variant="light" compact /> : null}
+          <Button
+            title={t(isSubAdmin ? 'Logout' : 'Back to Dashboard')}
+            icon={isSubAdmin ? 'logout' : 'back'}
+            variant="ghost"
+            small
+            onPress={() => (isSubAdmin ? void logout('adminChoices') : go('dashboard'))}
+          />
+        </View>
       </View>
+
+      {!showHeaderLang ? (
+        <View style={styles.mobileLangBar}>
+          <LanguageSwitcher variant="light" compact />
+        </View>
+      ) : null}
 
       <ScrollView contentContainerStyle={styles.container}>
         {!ev ? (
           <Card>
-            <EmptyState text="No event selected." />
+            <EmptyState text={t('No event selected.')} />
           </Card>
         ) : (
           <>
             <View style={styles.head}>
               <View>
-                <Text style={styles.eyebrow}>EVENT MANAGEMENT</Text>
+                <Text style={styles.eyebrow}>{t('EVENT MANAGEMENT')}</Text>
                 <Text style={styles.title}>{ev.name}</Text>
-                <Text style={styles.sub}>Event ID: {ev.eventCode}</Text>
+                <Text style={styles.sub}>{t('Event ID')}: {ev.eventCode}</Text>
               </View>
-              <Pill label={`${participants.length} Approved`} tone="green" />
+              <Pill label={`${participants.length} ${t('Approved')}`} tone="green" />
             </View>
 
             <View style={[styles.grid, isWide ? { flexDirection: 'row' } : null]}>
               <Card style={isWide ? { flex: 1 } : null}>
                 <SectionHeader
-                  eyebrow="SCHEDULE"
-                  title="Event Details"
+                  eyebrow={t('SCHEDULE')}
+                  title={t('Event Details')}
                 />
                 <Text style={styles.line}>
-                  Start: <Text style={styles.bold}>{ev.startDate} • {ev.startTime}</Text>
+                  {t('Start')}: <Text style={styles.bold}>{ev.startDate} • {ev.startTime}</Text>
                 </Text>
                 <Text style={styles.line}>
-                  End: <Text style={styles.bold}>{ev.endDate} • {ev.endTime}</Text>
+                  {t('End')}: <Text style={styles.bold}>{ev.endDate} • {ev.endTime}</Text>
                 </Text>
                 <View style={styles.eventCodeRow}>
                   <Text style={[styles.line, { flex: 1 }]}>
-                    Event ID Code: <Text style={[styles.bold, { color: colors.purple }]}>{ev.eventCode}</Text>
+                    {t('Event ID Code')}: <Text style={[styles.bold, { color: colors.purple }]}>{ev.eventCode}</Text>
                   </Text>
-                  <Button title="Copy ID" variant="secondary" small onPress={() => void copyEventCode()} />
+                  <Button title={t('Copy ID')} variant="secondary" small onPress={() => void copyEventCode()} />
                 </View>
                 <Text style={[styles.line, { marginTop: 8, marginBottom: 12 }]}>
-                  Required ID Card Fields: {ev.fields.join(', ') || 'None yet'}
+                  {t('Required ID Card Fields')}: {ev.fields.map((f) => t(f)).join(', ') || t('None yet')}
                 </Text>
                 <View style={styles.actions}>
-                  <Button title="Edit Schedule" icon="clock" variant="secondary" onPress={handleOpenSchedule} />
-                  <Button title="Create / Edit Event ID Card" icon="edit" variant="secondary" onPress={handleOpenFields} />
+                  <Button title={t('Edit Schedule')} icon="clock" variant="secondary" onPress={handleOpenSchedule} />
+                  <Button title={t('Create / Edit Event ID Card')} icon="edit" variant="secondary" onPress={handleOpenFields} />
                   {!isSubAdmin ? (
-                    <Button title="Delete Event" icon="trash" variant="danger" onPress={() => setDeleteOpen(true)} />
+                    <Button title={t('Delete Event')} icon="trash" variant="danger" onPress={() => setDeleteOpen(true)} />
                   ) : null}
                 </View>
               </Card>
@@ -384,12 +398,12 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
             <View style={[styles.grid, isWide ? { flexDirection: 'row' } : null, { marginTop: 16 }]}>
               <Card style={isWide ? { flex: 1 } : null}>
                 <SectionHeader
-                  eyebrow="APPROVALS"
-                  title="Pending Requests"
+                  eyebrow={t('APPROVALS')}
+                  title={t('Pending Requests')}
                   right={(
                     <View style={styles.sectionHeaderActions}>
                       <Pill label={String(pending.length)} tone="amber" />
-                      <Button title="Filter" icon="filter" variant="secondary" small onPress={() => openFilter('requests')} />
+                      <Button title={t('Filter')} icon="filter" variant="secondary" small onPress={() => openFilter('requests')} />
                     </View>
                   )}
                 />
@@ -404,13 +418,13 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
 
               <Card style={isWide ? { flex: 1 } : null}>
                 <SectionHeader
-                  eyebrow="ROSTER"
-                  title="Total Participants"
+                  eyebrow={t('ROSTER')}
+                  title={t('Total Participants')}
                   right={
                     <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
                       <Pill label={String(participants.length)} tone="green" />
                       <Button
-                        title="Filter"
+                        title={t('Filter')}
                         icon="filter"
                         variant="secondary"
                         small
@@ -429,9 +443,9 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
 
             <Card style={{ marginTop: 16 }}>
               <SectionHeader
-                eyebrow="ATTENDANCE LOG"
-                title={`Event Entry Scans (${filteredScans.length})`}
-                right={<Button title="Filter" icon="filter" variant="secondary" small onPress={() => openFilter('scans')} />}
+                eyebrow={t('ATTENDANCE LOG')}
+                title={formatTranslated(language, 'eventScansCount', { count: filteredScans.length })}
+                right={<Button title={t('Filter')} icon="filter" variant="secondary" small onPress={() => openFilter('scans')} />}
               />
               <EventScansTable
                 scans={filteredScans}
@@ -445,28 +459,28 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
       </ScrollView>
 
       {/* Edit Event ID Card Modal */}
-      <ModalSheet visible={fieldsOpen} title="Create / Edit Event ID Card" onClose={() => setFieldsOpen(false)}>
-        <Text style={[styles.sub, { marginBottom: 10 }]}>Add all details required from participants.</Text>
+      <ModalSheet visible={fieldsOpen} title={t('Create / Edit Event ID Card')} onClose={() => setFieldsOpen(false)}>
+        <Text style={[styles.sub, { marginBottom: 10 }]}>{t('Add all details required from participants.')}</Text>
         <View style={styles.inlineRow}>
           <TextInput
             value={newField}
             onChangeText={setNewField}
             onSubmitEditing={handleAddField}
-            placeholder="e.g. Department, Roll No."
+            placeholder={t('e.g. Department, Roll No.')}
             placeholderTextColor={colors.subtle}
             style={styles.inlineInput}
           />
-          <Button title="Add" small onPress={handleAddField} />
+          <Button title={t('Add')} small onPress={handleAddField} />
         </View>
         {fieldDraft.length ? (
           fieldDraft.map((f, idx) => (
             <View key={`${f}_${idx}`} style={styles.fieldChip}>
-              <Text style={[styles.bold, { flex: 1 }]}>{f}</Text>
+              <Text style={[styles.bold, { flex: 1 }]}>{t(f)}</Text>
               {REQUIRED_EVENT_ID_CARD_FIELDS.some((required) => required.toLowerCase() === f.trim().toLowerCase()) ? (
-                <Pill label="Required" tone="purple" />
+                <Pill label={t('Required')} tone="purple" />
               ) : (
                 <Button
-                  title="Remove"
+                  title={t('Remove')}
                   variant="danger"
                   small
                   onPress={() => setFieldDraft((prev) => prev.filter((_, i) => i !== idx))}
@@ -475,16 +489,16 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
             </View>
           ))
         ) : (
-          <EmptyState text="No fields added" />
+          <EmptyState text={t('No fields added')} />
         )}
-        <Button title="Save Fields" fullWidth onPress={handleSaveFields} style={{ marginTop: 12 }} />
+        <Button title={t('Save Fields')} fullWidth onPress={handleSaveFields} style={{ marginTop: 12 }} />
       </ModalSheet>
 
-      <ModalSheet visible={scheduleOpen} title="Edit Event Schedule" onClose={() => setScheduleOpen(false)}>
-        <Text style={[styles.sub, { marginBottom: 10 }]}>Update when this event starts and ends.</Text>
+      <ModalSheet visible={scheduleOpen} title={t('Edit Event Schedule')} onClose={() => setScheduleOpen(false)}>
+        <Text style={[styles.sub, { marginBottom: 10 }]}>{t('Update when this event starts and ends.')}</Text>
         <View style={styles.scheduleRow}>
           <Field
-            label="Start Date"
+            label={t('Start Date')}
             value={scheduleStartDate}
             onChangeText={setScheduleStartDate}
             placeholder="YYYY-MM-DD"
@@ -493,7 +507,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
             style={{ flex: 1 }}
           />
           <Field
-            label="Start Time"
+            label={t('Start Time')}
             value={scheduleStartTime}
             onChangeText={setScheduleStartTime}
             placeholder="HH:MM"
@@ -504,7 +518,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
         </View>
         <View style={styles.scheduleRow}>
           <Field
-            label="End Date"
+            label={t('End Date')}
             value={scheduleEndDate}
             onChangeText={setScheduleEndDate}
             placeholder="YYYY-MM-DD"
@@ -513,7 +527,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
             style={{ flex: 1 }}
           />
           <Field
-            label="End Time"
+            label={t('End Time')}
             value={scheduleEndTime}
             onChangeText={setScheduleEndTime}
             placeholder="HH:MM"
@@ -523,7 +537,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
           />
         </View>
         <Button
-          title="Save Schedule"
+          title={t('Save Schedule')}
           icon="check"
           fullWidth
           loading={scheduleBusy}
@@ -533,14 +547,15 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
       </ModalSheet>
 
       {/* Delete Event Confirmation Modal */}
-      <ModalSheet visible={deleteOpen} title="Delete Event" onClose={() => setDeleteOpen(false)}>
+      <ModalSheet visible={deleteOpen} title={t('Delete Event')} onClose={() => setDeleteOpen(false)}>
         <Text style={styles.line}>
-          Are you sure you want to delete <Text style={styles.bold}>{ev?.name}</Text>? All requests, participants, and scan logs will be permanently removed.
+          {t('Are you sure you want to delete')} <Text style={styles.bold}>{ev?.name}</Text>?{' '}
+          {t('All requests, participants, and scan logs will be permanently removed.')}
         </Text>
         <View style={styles.actions}>
-          <Button title="Cancel" variant="secondary" onPress={() => setDeleteOpen(false)} style={{ flex: 1 }} />
+          <Button title={t('Cancel')} variant="secondary" onPress={() => setDeleteOpen(false)} style={{ flex: 1 }} />
           <Button
-            title="Delete Event"
+            title={t('Delete Event')}
             variant="danger"
             loading={deleteBusy}
             onPress={async () => {
@@ -549,10 +564,10 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
               try {
                 await deleteEvent(ev.id);
                 setDeleteOpen(false);
-                toast(`${ev.name} deleted`);
+                toast(`${ev.name} • ${t('Deleted')}`);
                 go('dashboard');
               } catch (e) {
-                toast(e instanceof Error ? e.message : 'Unable to delete event');
+                toast(e instanceof Error ? e.message : t('Unable to delete event'));
               } finally {
                 setDeleteBusy(false);
               }
@@ -565,21 +580,21 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
       {/* Event Data Filter Modal */}
       <ModalSheet
         visible={filterOpen}
-        title={filterTarget === 'requests' ? 'Filter Pending Requests' : filterTarget === 'scans' ? 'Filter Event Scans' : 'Filter Participants'}
+        title={t(filterTarget === 'requests' ? 'Filter Pending Requests' : filterTarget === 'scans' ? 'Filter Event Scans' : 'Filter Participants')}
         onClose={() => setFilterOpen(false)}
       >
         {(filterTarget === 'scans' ? ['Name', 'Number', 'Date', 'Time', ...eventDataFields] : personFilterFields).map((field) => (
           <Field
             key={field}
-            label={field}
+            label={t(field)}
             value={filterValues[field] ?? ''}
             onChangeText={(value) => setFilterValues((prev) => ({ ...prev, [field]: value }))}
-            placeholder={`Search ${field}`}
+            placeholder={formatTranslated(language, 'searchField', { field: t(field) })}
           />
         ))}
         <View style={styles.actions}>
           <Button
-            title="Clear Filter"
+            title={t('Clear Filter')}
             variant="secondary"
             onPress={() => {
               setAppliedFilters((prev) => ({ ...prev, [filterTarget]: {} }));
@@ -589,7 +604,7 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
             style={{ flex: 1 }}
           />
           <Button
-            title="Apply Filter"
+            title={t('Apply Filter')}
             onPress={() => {
               setAppliedFilters((prev) => ({ ...prev, [filterTarget]: filterValues }));
               setFilterOpen(false);
@@ -622,6 +637,7 @@ function EventDataTable({
   rows: EventTableRow[];
   emptyText: string;
 }) {
+  const { t } = useApp();
   const tableWidth = 34 + columns.reduce((width, column) => width + column.width, 0);
   return (
     <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator>
@@ -630,7 +646,7 @@ function EventDataTable({
           <Text style={[styles.requestHeaderText, { width: 34 }]}>#</Text>
           {columns.map((column) => (
             <Text key={column.key} style={[styles.requestHeaderText, { width: column.width }]} numberOfLines={1}>
-              {column.label}
+              {t(column.label)}
             </Text>
           ))}
         </View>
@@ -649,7 +665,7 @@ function EventDataTable({
           </View>
         )) : (
           <View style={styles.requestEmpty}>
-            <EmptyState text={emptyText} />
+            <EmptyState text={t(emptyText)} />
           </View>
         )}
       </View>
@@ -724,6 +740,7 @@ function PendingRequestsTable({
   pendingDecisionId: string | null;
   onDecide: (requestId: string, approve: boolean) => void;
 }) {
+  const { t } = useApp();
   const reservedFields = new Set([
     'name', 'full name', 'number', 'mobile', 'mobile number', 'phone', 'email', 'college', 'college name',
   ]);
@@ -738,16 +755,16 @@ function PendingRequestsTable({
       <View style={[styles.requestTable, { width: tableWidth }]}>
         <View style={styles.requestHeaderRow}>
           <Text style={[styles.requestHeaderText, styles.requestIndexColumn]}>#</Text>
-          <Text style={[styles.requestHeaderText, styles.requestNameColumn]}>Name</Text>
-          <Text style={[styles.requestHeaderText, styles.requestNumberColumn]}>Number</Text>
-          <Text style={[styles.requestHeaderText, styles.requestEmailColumn]}>Email</Text>
-          <Text style={[styles.requestHeaderText, styles.requestCollegeColumn]}>College name</Text>
+          <Text style={[styles.requestHeaderText, styles.requestNameColumn]}>{t('Name')}</Text>
+          <Text style={[styles.requestHeaderText, styles.requestNumberColumn]}>{t('Number')}</Text>
+          <Text style={[styles.requestHeaderText, styles.requestEmailColumn]}>{t('Email')}</Text>
+          <Text style={[styles.requestHeaderText, styles.requestCollegeColumn]}>{t('College name')}</Text>
           {additionalFields.map((field) => (
             <Text key={field} style={[styles.requestHeaderText, styles.requestCustomColumn]} numberOfLines={1}>
-              {field}
+              {t(field)}
             </Text>
           ))}
-          <Text style={[styles.requestHeaderText, styles.requestActionColumn]}>Actions</Text>
+          <Text style={[styles.requestHeaderText, styles.requestActionColumn]}>{t('Actions')}</Text>
         </View>
         {requests.length ? requests.map((request, index) => {
           const data = request.data ?? {};
@@ -755,7 +772,7 @@ function PendingRequestsTable({
             <View key={request.id} style={[styles.requestDataRow, index % 2 ? styles.requestDataRowAlt : null]}>
               <Text style={[styles.requestCell, styles.requestIndexColumn]}>{index + 1}</Text>
               <Text style={[styles.requestCell, styles.requestNameColumn]} numberOfLines={1}>
-                {data['Full Name'] || data.Name || 'Participant'}
+                {data['Full Name'] || data.Name || t('Participant')}
               </Text>
               <Text style={[styles.requestCell, styles.requestNumberColumn]} numberOfLines={1}>
                 {data.Number || data['Mobile Number'] || request.mobile || '—'}
@@ -773,7 +790,7 @@ function PendingRequestsTable({
               ))}
               <View style={[styles.requestActionColumn, styles.requestActions]}>
                 <Button
-                  title="Approve"
+                  title={t('Approve')}
                   variant="green"
                   small
                   icon="check"
@@ -782,7 +799,7 @@ function PendingRequestsTable({
                   onPress={() => onDecide(request.id, true)}
                 />
                 <Button
-                  title="Reject"
+                  title={t('Reject')}
                   variant="danger"
                   small
                   icon="close"
@@ -795,7 +812,7 @@ function PendingRequestsTable({
           );
         }) : (
           <View style={styles.requestEmpty}>
-            <EmptyState text={emptyText} />
+            <EmptyState text={t(emptyText)} />
           </View>
         )}
       </View>
@@ -817,6 +834,19 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  topbarRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+  },
+  mobileLangBar: {
+    backgroundColor: colors.surface,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    alignItems: 'flex-end',
   },
   container: {
     padding: 18,

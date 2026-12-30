@@ -2,6 +2,7 @@ import React from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { colors, OPTIONAL_GATE_FIELDS } from '../theme';
 import { customFieldNames } from '../gateCheckIn';
+import { useApp } from '../context/AppContext';
 import type { EntryRecord } from '../types';
 import { SignaturePreview } from './CaptureModals';
 import { Button, EmptyState, Pill } from './UI';
@@ -31,6 +32,7 @@ export function EntriesTable({
   onView,
   emptyText = 'No entries recorded yet.',
 }: EntriesTableProps) {
+  const { t } = useApp();
   const optionalCols = OPTIONAL_GATE_FIELDS.filter((col) => extraColumns.includes(col));
   const customCols = customFieldNames(extraColumns);
   const dynamicCols = [...optionalCols, ...customCols];
@@ -45,20 +47,20 @@ export function EntriesTable({
         {/* Core columns plus enabled gate fields */}
         <View style={styles.headerRow}>
           <Text style={[styles.th, styles.colIndex]}>#</Text>
-          <Text style={[styles.th, styles.colName]}>Name</Text>
-          <Text style={[styles.th, styles.colNumber]}>Number</Text>
-          {enabledFixedDetails.includes('Location') ? <Text style={[styles.th, styles.colLocation]}>Location</Text> : null}
-          {enabledFixedDetails.includes('Reason to Enter') ? <Text style={[styles.th, styles.colReason]}>Reason to Enter</Text> : null}
-          {enabledFixedDetails.includes('Room Number / House Number') ? <Text style={[styles.th, styles.colRoom]}>Room / House No.</Text> : null}
-          <Text style={[styles.th, styles.colDate]}>Date</Text>
-          <Text style={[styles.th, styles.colTime]}>Time</Text>
+          <Text style={[styles.th, styles.colName]}>{t('Name')}</Text>
+          <Text style={[styles.th, styles.colNumber]}>{t('Number')}</Text>
+          {enabledFixedDetails.includes('Location') ? <Text style={[styles.th, styles.colLocation]}>{t('Location')}</Text> : null}
+          {enabledFixedDetails.includes('Reason to Enter') ? <Text style={[styles.th, styles.colReason]}>{t('Reason to Enter')}</Text> : null}
+          {enabledFixedDetails.includes('Room Number / House Number') ? <Text style={[styles.th, styles.colRoom]}>{t('Room / House No.')}</Text> : null}
+          <Text style={[styles.th, styles.colDate]}>{t('Date')}</Text>
+          <Text style={[styles.th, styles.colTime]}>{t('Time')}</Text>
           {dynamicCols.map((col) => (
             <Text key={col} style={[styles.th, styles.colOpt]}>
-              {col}
+              {t(col)}
             </Text>
           ))}
-          {showExit ? <Text style={[styles.th, styles.colExit]}>Exit</Text> : null}
-          <Text style={[styles.th, styles.colAction]}>Action</Text>
+          {showExit ? <Text style={[styles.th, styles.colExit]}>{t('Exit')}</Text> : null}
+          <Text style={[styles.th, styles.colAction]}>{t('Action')}</Text>
         </View>
 
         <ScrollView
@@ -98,7 +100,7 @@ export function EntriesTable({
 
               {enabledFixedDetails.includes('Reason to Enter') ? (
                 <Text style={[styles.td, styles.colReason]} numberOfLines={1}>
-                  {entry.details?.['Reason to Enter'] || '—'}
+                  {entry.details?.['Reason to Enter'] ? t(entry.details['Reason to Enter']) : '—'}
                 </Text>
               ) : null}
 
@@ -139,7 +141,7 @@ export function EntriesTable({
                 if (col === 'Biometric') {
                   return (
                     <View key={col} style={styles.colOpt}>
-                      {val ? <Pill label="Verified" tone="green" /> : <Text style={styles.td}>—</Text>}
+                      {val ? <Pill label={t('Verified')} tone="green" /> : <Text style={styles.td}>—</Text>}
                     </View>
                   );
                 }
@@ -157,19 +159,19 @@ export function EntriesTable({
                       {entry.exitTime}
                     </Text>
                   ) : (
-                    <Pill label="Inside" tone="green" />
+                    <Pill label={t('Inside')} tone="green" />
                   )}
                 </View>
               ) : null}
 
               <View style={styles.colAction}>
-                <Button title="View" variant="secondary" small onPress={() => onView(entry)} />
+                <Button title={t('View')} variant="secondary" small onPress={() => onView(entry)} />
               </View>
             </View>
           ))
         ) : (
           <View style={styles.emptyWrap}>
-            <EmptyState text={emptyText} />
+            <EmptyState text={t(emptyText)} />
           </View>
         )}
         </ScrollView>

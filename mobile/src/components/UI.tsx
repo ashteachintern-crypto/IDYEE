@@ -247,6 +247,7 @@ export function SelectField({
   placeholder = 'Select an option',
   allowCustom = false,
   customPlaceholder = 'Type a custom value',
+  formatOption,
   style,
 }: {
   label: string;
@@ -256,9 +257,11 @@ export function SelectField({
   placeholder?: string;
   allowCustom?: boolean;
   customPlaceholder?: string;
+  formatOption?: (option: string) => string;
   style?: StyleProp<ViewStyle>;
 }) {
   const [open, setOpen] = React.useState(false);
+  const displayOption = (option: string) => (formatOption ? formatOption(option) : option);
 
   return (
     <View style={[styles.field, style, open ? styles.selectFieldOpen : null]}>
@@ -269,7 +272,9 @@ export function SelectField({
         onPress={() => setOpen((current) => !current)}
         style={[styles.selectTrigger, open ? styles.selectTriggerOpen : null]}
       >
-        <Text style={[styles.selectValue, !value ? styles.selectPlaceholder : null]}>{value || placeholder}</Text>
+        <Text style={[styles.selectValue, !value ? styles.selectPlaceholder : null]}>
+          {value ? displayOption(value) : placeholder}
+        </Text>
         <Text style={styles.selectChevron}>{open ? '⌃' : '⌄'}</Text>
       </Pressable>
       {open ? (
@@ -302,7 +307,7 @@ export function SelectField({
               ]}
             >
               <Text style={[styles.selectOptionText, value === option ? styles.selectOptionTextActive : null]}>
-                {option}
+                {displayOption(option)}
               </Text>
             </Pressable>
           ))}

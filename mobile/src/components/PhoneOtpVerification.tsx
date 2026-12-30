@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { useApp } from '../context/AppContext';
 import { colors } from '../theme';
 import { Icon } from './Icon';
 import { Button, Pill } from './UI';
@@ -25,6 +26,7 @@ export function PhoneOtpVerification({
   onVerifyOtp,
   onToast,
 }: PhoneOtpVerificationProps) {
+  const { t } = useApp();
   const { width } = useWindowDimensions();
   const isNarrow = width < 430;
   const [sent, setSent] = useState(false);
@@ -105,9 +107,9 @@ export function PhoneOtpVerification({
       <View style={styles.verifiedBar}>
         <View style={styles.verifiedLeft}>
           <Icon name="check" size={16} color={colors.emeraldInk} />
-          <Text style={styles.verifiedText}>Mobile number verified ({mobile.trim()})</Text>
+          <Text style={styles.verifiedText}>{t('OTP Verified')} ({mobile.trim()})</Text>
         </View>
-        <Pill label="OTP Verified" tone="green" />
+        <Pill label={t('OTP Verified')} tone="green" />
       </View>
     );
   }
@@ -118,11 +120,11 @@ export function PhoneOtpVerification({
         <View style={styles.labelRow}>
           <Icon name="shield" size={14} color={colors.purple} />
           <Text style={styles.label}>
-            Mobile OTP Verification{required ? <Text style={styles.requiredMark}> *</Text> : null}
+            {t('Mobile OTP Verification')}{required ? <Text style={styles.requiredMark}> *</Text> : null}
           </Text>
         </View>
         <Button
-          title={cooldown > 0 ? `Resend (${cooldown}s)` : sent ? 'Resend OTP' : 'Send OTP'}
+          title={cooldown > 0 ? `${t('Resend OTP')} (${cooldown}s)` : sent ? t('Resend OTP') : t('Send OTP')}
           small
           variant={sent ? 'secondary' : 'primary'}
           loading={sending}
@@ -136,14 +138,14 @@ export function PhoneOtpVerification({
           <View style={styles.smsContent}>
             <Text style={styles.smsTitle}>IDYEE SMS • Free In-App OTP</Text>
             <Text style={styles.smsBody}>
-              Your verification code is <Text style={styles.smsCode}>{inAppSmsCode}</Text> (valid 5 min)
+              OTP: <Text style={styles.smsCode}>{inAppSmsCode}</Text>
             </Text>
           </View>
           <Pressable
             onPress={() => setCode(inAppSmsCode)}
             style={[styles.autofillBtn, isNarrow ? styles.autofillBtnCompact : null]}
           >
-            <Text style={styles.autofillText}>Auto-fill</Text>
+            <Text style={styles.autofillText}>{t('Auto-fill')}</Text>
           </Pressable>
         </View>
       ) : null}
@@ -152,15 +154,15 @@ export function PhoneOtpVerification({
         <View style={[styles.otpRow, isNarrow ? styles.otpRowCompact : null]}>
           <TextInput
             value={code}
-            onChangeText={(t) => setCode(t.replace(/\D/g, '').slice(0, 6))}
-            placeholder="Enter 6-digit OTP"
+            onChangeText={(tVal) => setCode(tVal.replace(/\D/g, '').slice(0, 6))}
+            placeholder="000000"
             placeholderTextColor={colors.subtle}
             keyboardType="number-pad"
             maxLength={6}
             style={[styles.otpInput, isNarrow ? styles.otpInputCompact : null]}
           />
           <Button
-            title="Verify OTP"
+            title={t('Verify OTP')}
             variant="green"
             small={!isNarrow}
             icon="check"
@@ -172,7 +174,7 @@ export function PhoneOtpVerification({
         </View>
       ) : (
         <Text style={styles.hint}>
-          Tap <Text style={{ fontWeight: '700', color: colors.navy }}>Send OTP</Text> to receive a free 6-digit verification code right here (no paid SMS service used).
+          {t('Send OTP')} → 6-digit OTP
         </Text>
       )}
     </View>

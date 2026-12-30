@@ -11,6 +11,7 @@ import {
   type DemoDatabase,
 } from '../api/demoStore';
 import { getStoredItem, removeStoredItem, setStoredItem } from '../storage';
+import { translate, type AppLanguage } from '../i18n';
 import { REQUIRED_EVENT_ID_CARD_FIELDS, timeNowLabel, todayIso } from '../theme';
 import type {
   AdminOrg,
@@ -31,6 +32,7 @@ import type {
 
 const TOKEN_KEY = 'idyee_jwt_token';
 const API_URL_KEY = 'idyee_api_url';
+const LANGUAGE_KEY = 'idyee_language';
 
 function withRequiredEventCardFields(fields: string[] = []): string[] {
   const required = new Set(REQUIRED_EVENT_ID_CARD_FIELDS.map((field) => field.toLowerCase()));
@@ -167,6 +169,9 @@ interface AppContextValue {
   sendEventRequest: (eventId: string, data: Record<string, string>) => Promise<void>;
   scanEventQr: (params: { eventId?: string; eventCode?: string }) => Promise<{ verified: boolean; message: string; participantName?: string; eventName?: string }>;
   submitSupportIssue: (category: string, message: string, contact: string) => Promise<void>;
+  language: AppLanguage;
+  setLanguage: (lang: AppLanguage) => Promise<void>;
+  t: (text: string) => string;
 }
 
 const AppContext = createContext<AppContextValue | null>(null);
@@ -175,6 +180,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [booting, setBooting] = useState(true);
   const [mode] = useState<AppMode>('live');
   const [apiUrl, setApiUrlState] = useState(getDefaultApiUrl());
+  const [language, setLanguageState] = useState<AppLanguage>('en');
   const [screen, setScreen] = useState<AppScreen>('welcome');
   const [eventCardEditorRequestId, setEventCardEditorRequestId] = useState<string | null>(null);
   const [mobileTab, setMobileTab] = useState<MobileTab>('Home');
@@ -280,11 +286,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     (async () => {
       const savedUrl = await getStoredItem(API_URL_KEY);
       const savedToken = await getStoredItem(TOKEN_KEY);
+      const savedLanguage = await getStoredItem(LANGUAGE_KEY);
       const initialUrl = Platform.OS === 'web' ? window.location.href : await Linking.getInitialURL().catch(() => null);
       const target = initialUrl ? parseQrTarget(initialUrl) : null;
       const gateLink = target?.kind === 'gate' ? target : null;
       if (savedUrl) setApiUrlState(savedUrl);
       if (savedToken) setToken(savedToken);
+      if (savedLanguage === 'en' || savedLanguage === 'hi' || savedLanguage === 'mr') {
+        setLanguageState(savedLanguage);
+      }
 
       if (gateLink) {
         setPendingGateId(gateLink.id);
@@ -314,6 +324,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setApiUrlState(clean);
     await setStoredItem(API_URL_KEY, clean);
   }, []);
+
+  const setLanguage = useCallback(async (lang: AppLanguage) => {
+    setLanguageState(lang);
+    await setStoredItem(LANGUAGE_KEY, lang);
+  }, []);
+
+  const t = useCallback((text: string) => translate(language, text), [language]);
 
   const go = useCallback((s: AppScreen) => {
     if (s === 'welcome') setPendingGateId(null);
@@ -1439,6 +1456,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         sendEventRequest,
         scanEventQr,
         submitSupportIssue,
+        language,
+        setLanguage,
+        t,
       }}
     >
       {children}

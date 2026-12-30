@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useApp } from '../context/AppContext';
 import { customFieldNames, entryDetails, FIXED_GATE_FIELDS_CONFIG_MARKER, isGateFieldEnabled } from '../gateCheckIn';
+import { formatTranslated } from '../i18n';
 import { colors, FIXED_TABLE_COLUMNS, OPTIONAL_GATE_FIELDS, REASON_TO_ENTER_OPTIONS, todayIso } from '../theme';
 import type { EntryRecord, Gate } from '../types';
 import { Icon } from '../components/Icon';
@@ -50,7 +51,7 @@ export function GateTableModal({
   gate: Gate | null;
   onClose: () => void;
 }) {
-  const { updateGateTable, toast } = useApp();
+  const { updateGateTable, toast, t, language } = useApp();
   const [selectedFields, setSelectedFields] = useState<string[]>([]);
   const [customFields, setCustomFields] = useState<string[]>([]);
   const [newCustom, setNewCustom] = useState('');
@@ -78,7 +79,7 @@ export function GateTableModal({
   const validateNewField = () => {
     const clean = newCustom.trim();
     if (!clean) {
-      toast('Enter a custom field name');
+      toast(t('Enter a custom field name'));
       return;
     }
     const lower = clean.toLowerCase();
@@ -121,10 +122,10 @@ export function GateTableModal({
         [...customFields, ...(pending ? [pending] : []), FIXED_GATE_FIELDS_CONFIG_MARKER],
         exitEnabled,
       );
-      toast('Gate table settings saved');
+      toast(t('Gate table settings saved'));
       onClose();
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to save table settings');
+      toast(e instanceof Error ? e.message : t('Unable to save table settings'));
     }
   };
 
@@ -139,36 +140,36 @@ export function GateTableModal({
   return (
     <ModalSheet
       visible={visible}
-      title={`Add Table • ${gate.name}`}
+      title={formatTranslated(language, 'addTableTitle', { gate: gate.name })}
       onClose={onClose}
       footer={(
         <View style={styles.modalBtnRow}>
-          <Button title="Cancel" variant="secondary" onPress={onClose} style={{ flex: 1 }} />
-          <Button title="Save fields" onPress={handleSave} style={{ flex: 1 }} />
+          <Button title={t('Cancel')} variant="secondary" onPress={onClose} style={{ flex: 1 }} />
+          <Button title={t('Save fields')} onPress={handleSave} style={{ flex: 1 }} />
         </View>
       )}
     >
-      <Text style={[styles.fieldCaption, { marginTop: 4 }]}>Optional Gate Features</Text>
+      <Text style={[styles.fieldCaption, { marginTop: 4 }]}>{t('Optional Gate Features')}</Text>
 
-      <Text style={[styles.fieldCaption, { marginTop: 12 }]}>Custom Field</Text>
+      <Text style={[styles.fieldCaption, { marginTop: 12 }]}>{t('Custom Field')}</Text>
       <View style={styles.inlineInputRow}>
         <TextInput
           value={newCustom}
           onChangeText={setNewCustom}
-          placeholder="e.g. Company Name, Floor No., Blood Group"
+          placeholder={t('e.g. Company Name, Floor No., Blood Group')}
           placeholderTextColor={colors.subtle}
           autoComplete="off"
           returnKeyType="done"
           onSubmitEditing={addCustomField}
           style={styles.inlineInput}
         />
-        <Button title="Add" small onPress={addCustomField} />
+        <Button title={t('Add')} small onPress={addCustomField} />
       </View>
 
       <View style={styles.toggleRow}>
         <View style={{ flex: 1, paddingRight: 10 }}>
-          <Text style={styles.toggleLabel}>Exit</Text>
-          <Text style={styles.toggleSub}>Show Exit button on Individual screen when leaving</Text>
+          <Text style={styles.toggleLabel}>{t('Exit')}</Text>
+          <Text style={styles.toggleSub}>{t('Show Exit button on Individual screen when leaving')}</Text>
         </View>
         <ToggleSwitch value={exitEnabled} onToggle={() => setExitEnabled((v) => !v)} />
       </View>
@@ -176,8 +177,8 @@ export function GateTableModal({
       {GATE_ENTRY_FIELDS.map((field) => (
         <View key={field.key} style={styles.toggleRow}>
           <View style={{ flex: 1, paddingRight: 10 }}>
-            <Text style={styles.toggleLabel}>{field.label}</Text>
-            <Text style={styles.toggleSub}>{field.description}</Text>
+            <Text style={styles.toggleLabel}>{t(field.label)}</Text>
+            <Text style={styles.toggleSub}>{t(field.description)}</Text>
           </View>
           <ToggleSwitch value={selectedFields.includes(field.key)} onToggle={() => toggleField(field.key)} />
         </View>
@@ -186,8 +187,8 @@ export function GateTableModal({
       {OPTIONAL_GATE_FIELDS.map((field) => (
         <View key={field} style={styles.toggleRow}>
           <View style={{ flex: 1, paddingRight: 10 }}>
-            <Text style={styles.toggleLabel}>{field}</Text>
-            <Text style={styles.toggleSub}>{DESCRIPTIONS[field]}</Text>
+            <Text style={styles.toggleLabel}>{t(field)}</Text>
+            <Text style={styles.toggleSub}>{t(DESCRIPTIONS[field])}</Text>
           </View>
           <ToggleSwitch value={selectedFields.includes(field)} onToggle={() => toggleField(field)} />
         </View>
@@ -195,12 +196,12 @@ export function GateTableModal({
 
       {customFields.length ? (
         <>
-          <Text style={[styles.fieldCaption, { marginTop: 12 }]}>Custom Fields</Text>
+          <Text style={[styles.fieldCaption, { marginTop: 12 }]}>{t('Custom Fields')}</Text>
           {customFields.map((field) => (
             <View key={field} style={styles.toggleRow}>
               <View style={{ flex: 1, paddingRight: 10 }}>
-                <Text style={styles.toggleLabel}>{field}</Text>
-                <Text style={styles.toggleSub}>Show on the check-in form and in the gate table</Text>
+                <Text style={styles.toggleLabel}>{t(field)}</Text>
+                <Text style={styles.toggleSub}>{t('Show on the check-in form and in the gate table')}</Text>
               </View>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
                 <Pressable onPress={() => removeCustomField(field)} style={styles.removeCustomBtn}>
@@ -226,7 +227,7 @@ export function ManualEntryModal({
   gate: Gate | null;
   onClose: () => void;
 }) {
-  const { recordManualEntry, toast } = useApp();
+  const { recordManualEntry, toast, t, language } = useApp();
   const [name, setName] = useState(TEST_PREFILL_ENABLED ? TEST_ENTRY.name : '');
   const [mobile, setMobile] = useState(TEST_PREFILL_ENABLED ? TEST_ENTRY.mobile : '');
   const [location, setLocation] = useState(TEST_PREFILL_ENABLED ? TEST_ENTRY.location : '');
@@ -258,56 +259,57 @@ export function ManualEntryModal({
     const res = await verifyBiometricIdentity();
     if (res.verified) {
       setExtras((prev) => ({ ...prev, Biometric: res.label }));
-      toast('Biometric verified');
+      toast(t('Biometric verified'));
     } else {
-      toast('Biometric verification cancelled');
+      toast(t('Biometric verification cancelled'));
     }
   };
 
   const handleSave = async () => {
     if (!name.trim() || mobile.trim().length < 6) {
-      toast('Name and number are required');
+      toast(t('Name and number are required'));
       return;
     }
     const details = entryDetails(gate, location, reason, roomNo, extras);
     try {
       await recordManualEntry(gate.id, name.trim(), mobile.trim(), details);
-      toast('Entry recorded successfully');
+      toast(t('Entry recorded successfully'));
       onClose();
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to save entry');
+      toast(e instanceof Error ? e.message : t('Unable to save entry'));
     }
   };
 
   return (
     <>
-      <ModalSheet visible={visible} title={`Manual Entry • ${gate.name}`} onClose={onClose}>
-        <Field label="Name *" value={name} onChangeText={setName} placeholder="Visitor name" />
-        <Field label="Number *" value={mobile} onChangeText={setMobile} placeholder="Mobile number" keyboardType="phone-pad" />
+      <ModalSheet visible={visible} title={formatTranslated(language, 'manualEntryTitle', { gate: gate.name })} onClose={onClose}>
+        <Field label={t('Name *')} value={name} onChangeText={setName} placeholder={t('Visitor name')} />
+        <Field label={t('Number *')} value={mobile} onChangeText={setMobile} placeholder={t('Mobile number')} keyboardType="phone-pad" />
         {isGateFieldEnabled(gate, 'Location') ? (
-          <Field label="Location" value={location} onChangeText={setLocation} placeholder="e.g. Goregaon East" />
+          <Field label={t('Location')} value={location} onChangeText={setLocation} placeholder={t('e.g. Goregaon East')} />
         ) : null}
         {isGateFieldEnabled(gate, 'Reason to Enter') ? (
           <SelectField
-            label="Reason to Enter"
+            label={t('Reason to Enter')}
             value={reason}
             onChange={setReason}
             options={REASON_TO_ENTER_OPTIONS}
-            placeholder="Select a reason"
+            formatOption={t}
+            placeholder={t('Select a reason')}
             allowCustom
-            customPlaceholder="Type a custom reason"
+            customPlaceholder={t('Type a custom reason')}
           />
         ) : null}
         {isGateFieldEnabled(gate, 'Room Number / House Number') ? (
-          <Field label="Room Number / House Number" value={roomNo} onChangeText={setRoomNo} placeholder="e.g. A-204" />
+          <Field label={t('Room Number / House Number')} value={roomNo} onChangeText={setRoomNo} placeholder={t('e.g. A-204')} />
         ) : null}
 
         {has('Vehicle Number') ? (
           <Field
-            label="Vehicle Number"
+            label={t('Vehicle Number')}
             value={extras['Vehicle Number'] ?? ''}
             onChangeText={(v) => setExtras((prev) => ({ ...prev, 'Vehicle Number': v }))}
-            placeholder="e.g. MH-02-AB-1234"
+            placeholder={t('e.g. MH-02-AB-1234')}
             autoCapitalize="characters"
           />
         ) : null}
@@ -315,10 +317,10 @@ export function ManualEntryModal({
         {enabledCustomFields.map((field) => (
           <Field
             key={field}
-            label={field}
+            label={t(field)}
             value={typeof extras[field] === 'string' ? extras[field] : ''}
             onChangeText={(v) => setExtras((prev) => ({ ...prev, [field]: v }))}
-            placeholder={`Enter ${field}`}
+            placeholder={formatTranslated(language, 'enterField', { field })}
           />
         ))}
 
@@ -359,18 +361,18 @@ export function ManualEntryModal({
           />
         ) : null}
 
-        <Button title="Submit Entry" fullWidth onPress={handleSave} style={{ marginTop: 12 }} />
+        <Button title={t('Submit Entry')} fullWidth onPress={handleSave} style={{ marginTop: 12 }} />
       </ModalSheet>
 
       <CameraCaptureModal
         visible={Boolean(cameraTarget)}
-        title={cameraTarget === 'Face Photo' ? 'Capture Face Photo' : 'Capture Vehicle Photo'}
+        title={cameraTarget === 'Face Photo' ? t('Capture Face Photo') : t('Capture Vehicle Photo')}
         facing={cameraTarget === 'Face Photo' ? 'front' : 'back'}
         onClose={() => setCameraTarget(null)}
         onCapture={(uri) => {
           if (cameraTarget) {
             setExtras((prev) => ({ ...prev, [cameraTarget]: uri }));
-            toast(`${cameraTarget} captured`);
+            toast(t('Photo captured'));
           }
         }}
       />
@@ -380,7 +382,7 @@ export function ManualEntryModal({
         onClose={() => setSigOpen(false)}
         onSave={(sig) => {
           setExtras((prev) => ({ ...prev, Signature: sig }));
-          toast('Signature saved');
+          toast(t('Signature saved'));
         }}
       />
     </>
@@ -394,7 +396,7 @@ export function FilterEntriesModal({
   visible: boolean;
   onClose: () => void;
 }) {
-  const { gates, filter, setFilter, refreshEntries, go } = useApp();
+  const { gates, filter, setFilter, refreshEntries, go, t } = useApp();
   const [gateId, setGateId] = useState(filter.gateId);
   const [name, setName] = useState(TEST_PREFILL_ENABLED ? filter.name || 'Rahul Sharma' : filter.name ?? '');
   const [mobile, setMobile] = useState(TEST_PREFILL_ENABLED ? filter.mobile || '9876543210' : filter.mobile ?? '');
@@ -418,14 +420,14 @@ export function FilterEntriesModal({
   };
 
   return (
-    <ModalSheet visible={visible} title="Filter Gate Entries" onClose={onClose}>
-      <Text style={styles.fieldCaption}>Select Gate</Text>
+    <ModalSheet visible={visible} title={t('Filter Gate Entries')} onClose={onClose}>
+      <Text style={styles.fieldCaption}>{t('Select Gate')}</Text>
       <View style={styles.chipWrap}>
         <Pressable
           onPress={() => setGateId('ALL')}
           style={[styles.filterChip, gateId === 'ALL' ? styles.filterChipActive : null]}
         >
-          <Text style={[styles.filterChipText, gateId === 'ALL' ? styles.filterChipTextActive : null]}>All Gates</Text>
+          <Text style={[styles.filterChipText, gateId === 'ALL' ? styles.filterChipTextActive : null]}>{t('All Gates')}</Text>
         </Pressable>
         {gates.map((g) => (
           <Pressable
@@ -437,24 +439,24 @@ export function FilterEntriesModal({
           </Pressable>
         ))}
       </View>
-      <Field label="Name" value={name} onChangeText={setName} placeholder="Enter visitor name" />
+      <Field label={t('Name')} value={name} onChangeText={setName} placeholder={t('Enter visitor name')} />
       <Field
-        label="Mobile"
+        label={t('Mobile')}
         value={mobile}
         onChangeText={setMobile}
-        placeholder="Enter mobile number"
+        placeholder={t('Enter mobile number')}
         keyboardType="phone-pad"
       />
-      <Field label="Location" value={location} onChangeText={setLocation} placeholder="Enter location" />
+      <Field label={t('Location')} value={location} onChangeText={setLocation} placeholder={t('Enter location')} />
       <Field
-        label="Room Number / House Number"
+        label={t('Room Number / House Number')}
         value={room}
         onChangeText={setRoom}
-        placeholder="e.g. A-204"
+        placeholder={t('e.g. A-204')}
       />
       <View style={styles.modalBtnRow}>
         <Button
-          title="Clear"
+          title={t('Clear')}
           variant="secondary"
           onPress={() => {
             setGateId('ALL');
@@ -465,7 +467,7 @@ export function FilterEntriesModal({
           }}
           style={{ flex: 1 }}
         />
-        <Button title="Apply" onPress={apply} style={{ flex: 1 }} />
+        <Button title={t('Apply')} onPress={apply} style={{ flex: 1 }} />
       </View>
     </ModalSheet>
   );
@@ -494,6 +496,8 @@ export function AdminDashboardScreen() {
     recordEntryExit,
     go,
     toast,
+    t,
+    language,
   } = useApp();
 
   const [gateSearch, setGateSearch] = useState('');
@@ -531,26 +535,26 @@ export function AdminDashboardScreen() {
 
   const handleAddGate = async () => {
     if (!newGateName.trim()) {
-      toast('Enter a gate name');
+      toast(t('Enter a gate name'));
       return;
     }
     try {
       const g = await createGate(newGateName.trim());
       setNewGateName(TEST_PREFILL_ENABLED ? 'Test Gate' : '');
       setAddGateOpen(false);
-      toast(`${g.name} created successfully`);
+      toast(`${g.name} • ${t('Gate created')}`);
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to create gate');
+      toast(e instanceof Error ? e.message : t('Unable to create gate'));
     }
   };
 
   const handleCreateEvent = async () => {
     if (!evName.trim() || !evStartDate || !evEndDate || !evStartTime || !evEndTime) {
-      toast('Complete all event details');
+      toast(t('Complete all event details'));
       return;
     }
     if (evEndDate < evStartDate) {
-      toast('End date cannot be before start date');
+      toast(t('End date cannot be before start date'));
       return;
     }
     try {
@@ -563,11 +567,11 @@ export function AdminDashboardScreen() {
       });
       setEvName(TEST_PREFILL_ENABLED ? 'IDYEE Test Event' : '');
       setCreateEventOpen(false);
-      toast(`Event created (${ev.eventCode})`);
+      toast(`${t('Event created')} (${ev.eventCode})`);
       openEventCardEditor(ev.id);
       go('eventManage');
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to create event');
+      toast(e instanceof Error ? e.message : t('Unable to create event'));
     }
   };
 
@@ -628,16 +632,16 @@ export function AdminDashboardScreen() {
       <View style={styles.twoCol}>
         <Card>
           <SectionHeader
-            eyebrow="YOUR LOCATIONS"
-            title="Manage gates"
-            right={<Button title="Add gate" icon="plus" small onPress={() => setAddGateOpen(true)} />}
+            eyebrow={t('YOUR LOCATIONS')}
+            title={t('Manage gates')}
+            right={<Button title={t('Add gate')} icon="plus" small onPress={() => setAddGateOpen(true)} />}
           />
           <View style={styles.searchBox}>
             <Icon name="search" size={16} color={colors.subtle} />
             <TextInput
               value={gateSearch}
               onChangeText={setGateSearch}
-              placeholder="Search gates..."
+              placeholder={t('Search gates...')}
               placeholderTextColor={colors.subtle}
               style={styles.searchInput}
             />
@@ -654,13 +658,15 @@ export function AdminDashboardScreen() {
                   <View style={{ flex: 1 }}>
                     <Text style={styles.rowTitle}>{g.name}</Text>
                     <Text style={styles.rowSub}>
-                      {g.exitEnabled ? 'Entry + Exit enabled' : 'Entry only'} • {g.fields.length}{' '}
-                      {g.fields.length === 1 ? 'field' : 'fields'}
+                      {formatTranslated(language, 'gateSummary', {
+                        exitEnabled: g.exitEnabled ? 1 : 0,
+                        count: g.fields.length,
+                      })}
                     </Text>
                   </View>
                   <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                     <Button
-                      title={selected ? 'Active' : 'Open'}
+                      title={t(selected ? 'Active' : 'Open')}
                       variant={selected ? 'primary' : 'secondary'}
                       small
                       onPress={() => setSelectedGateId(g.id)}
@@ -677,15 +683,15 @@ export function AdminDashboardScreen() {
               );
             })
           ) : (
-            <EmptyState text="No matching gates" />
+            <EmptyState text={t('No matching gates')} />
           )}
 
           <View style={styles.divider} />
 
           <SectionHeader
-            eyebrow="EVENTS"
-            title="Manage events"
-            right={<Button title="Create event" icon="plus" variant="secondary" small onPress={() => setCreateEventOpen(true)} />}
+            eyebrow={t('EVENTS')}
+            title={t('Manage events')}
+            right={<Button title={t('Create event')} icon="plus" variant="secondary" small onPress={() => setCreateEventOpen(true)} />}
           />
           {events.length ? (
             events.map((ev) => (
@@ -693,12 +699,12 @@ export function AdminDashboardScreen() {
                 <View style={{ flex: 1 }}>
                   <Text style={styles.rowTitle}>{ev.name}</Text>
                   <Text style={styles.rowSub}>
-                    {ev.startDate} – {ev.endDate} • ID: {ev.eventCode}
+                    {ev.startDate} – {ev.endDate} • {t('ID')}: {ev.eventCode}
                   </Text>
                 </View>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
                   <Button
-                    title="Manage"
+                    title={t('Manage')}
                     variant="secondary"
                     small
                     onPress={async () => {
@@ -717,7 +723,7 @@ export function AdminDashboardScreen() {
               </View>
             ))
           ) : (
-            <EmptyState text="No events created yet" />
+            <EmptyState text={t('No events created yet')} />
           )}
         </Card>
       </View>
@@ -725,14 +731,14 @@ export function AdminDashboardScreen() {
       {/* Recent Entries (Includes restored Add Table button from Prototype #1!) */}
       <Card style={{ marginTop: 16 }}>
         <SectionHeader
-          eyebrow="LIVE ACTIVITY"
-          title={`Recent entries${activeGate ? ` • ${activeGate.name}` : ''}`}
+          eyebrow={t('LIVE ACTIVITY')}
+          title={activeGate ? formatTranslated(language, 'recentEntriesTitle', { gate: activeGate.name }) : t('Recent entries')}
         />
         <View style={styles.entryToolbar}>
           <View style={styles.actionRow}>
-            <Button title="Filter" icon="filter" variant="secondary" small onPress={() => setFilterOpen(true)} />
-            <Button title="Add Table" icon="table" variant="secondary" small onPress={() => setTableOpen(true)} />
-            <Button title="Manual entry" icon="plus" small onPress={() => setManualOpen(true)} />
+            <Button title={t('Filter')} icon="filter" variant="secondary" small onPress={() => setFilterOpen(true)} />
+            <Button title={t('Add Table')} icon="table" variant="secondary" small onPress={() => setTableOpen(true)} />
+            <Button title={t('Manual entry')} icon="plus" small onPress={() => setManualOpen(true)} />
           </View>
         </View>
 
@@ -749,22 +755,22 @@ export function AdminDashboardScreen() {
         />
 
         <View style={styles.tableFooter}>
-          <Text style={styles.rowSub}>Refreshes every 5 seconds. Scroll right for more fields.</Text>
-          <Button title="View all entries" icon="arrow" variant="ghost" small onPress={() => go('entries')} />
+          <Text style={styles.rowSub}>{t('Refreshes every 5 seconds. Scroll right for more fields.')}</Text>
+          <Button title={t('View all entries')} icon="arrow" variant="ghost" small onPress={() => go('entries')} />
         </View>
       </Card>
 
       {/* Modals */}
-      <ModalSheet visible={addGateOpen} title="Add Gate" onClose={() => setAddGateOpen(false)}>
-        <Field label="Gate Name" value={newGateName} onChangeText={setNewGateName} placeholder="e.g. Gate 3 — Main Lobby" />
-        <Button title="Create Gate" fullWidth onPress={handleAddGate} style={{ marginTop: 10 }} />
+      <ModalSheet visible={addGateOpen} title={t('Add Gate')} onClose={() => setAddGateOpen(false)}>
+        <Field label={t('Gate Name')} value={newGateName} onChangeText={setNewGateName} placeholder={t('e.g. Gate 3 — Main Lobby')} />
+        <Button title={t('Create Gate')} fullWidth onPress={handleAddGate} style={{ marginTop: 10 }} />
       </ModalSheet>
 
-      <ModalSheet visible={createEventOpen} title="Create Event" onClose={() => setCreateEventOpen(false)}>
-        <Field label="Event Name" value={evName} onChangeText={setEvName} placeholder="e.g. Ubuntu Fest" />
+      <ModalSheet visible={createEventOpen} title={t('Create Event')} onClose={() => setCreateEventOpen(false)}>
+        <Field label={t('Event Name')} value={evName} onChangeText={setEvName} placeholder={t('e.g. Ubuntu Fest')} />
         <View style={styles.twoInputRow}>
           <Field
-            label="Start Date"
+            label={t('Start Date')}
             value={evStartDate}
             onChangeText={setEvStartDate}
             placeholder="YYYY-MM-DD"
@@ -773,7 +779,7 @@ export function AdminDashboardScreen() {
             style={{ flex: 1 }}
           />
           <Field
-            label="End Date"
+            label={t('End Date')}
             value={evEndDate}
             onChangeText={setEvEndDate}
             placeholder="YYYY-MM-DD"
@@ -784,7 +790,7 @@ export function AdminDashboardScreen() {
         </View>
         <View style={styles.twoInputRow}>
           <Field
-            label="Start Time"
+            label={t('Start Time')}
             value={evStartTime}
             onChangeText={setEvStartTime}
             placeholder="09:00"
@@ -793,7 +799,7 @@ export function AdminDashboardScreen() {
             style={{ flex: 1 }}
           />
           <Field
-            label="End Time"
+            label={t('End Time')}
             value={evEndTime}
             onChangeText={setEvEndTime}
             placeholder="18:00"
@@ -802,21 +808,23 @@ export function AdminDashboardScreen() {
             style={{ flex: 1 }}
           />
         </View>
-        <Button title="Create Event" fullWidth onPress={handleCreateEvent} style={{ marginTop: 10 }} />
+        <Button title={t('Create Event')} fullWidth onPress={handleCreateEvent} style={{ marginTop: 10 }} />
       </ModalSheet>
 
       <GateTableModal visible={tableOpen} gate={activeGate} onClose={() => setTableOpen(false)} />
       <ManualEntryModal visible={manualOpen} gate={activeGate} onClose={() => setManualOpen(false)} />
       <FilterEntriesModal visible={filterOpen} onClose={() => setFilterOpen(false)} />
 
-      <ModalSheet visible={Boolean(confirmDeleteGate)} title="Delete Gate" onClose={() => setConfirmDeleteGate(null)}>
+      <ModalSheet visible={Boolean(confirmDeleteGate)} title={t('Delete Gate')} onClose={() => setConfirmDeleteGate(null)}>
         <Text style={styles.detailLine}>
-          Are you sure you want to delete <Text style={{ fontWeight: '700', color: colors.navy }}>{confirmDeleteGate?.name}</Text>? All entries and sub-admin logins linked to this gate will also be removed.
+          {t('Are you sure you want to delete')}{' '}
+          <Text style={{ fontWeight: '700', color: colors.navy }}>{confirmDeleteGate?.name}</Text>?{' '}
+          {t('All entries and sub-admin logins linked to this gate will also be removed.')}
         </Text>
         <View style={styles.modalBtnRow}>
-          <Button title="Cancel" variant="secondary" onPress={() => setConfirmDeleteGate(null)} style={{ flex: 1 }} />
+          <Button title={t('Cancel')} variant="secondary" onPress={() => setConfirmDeleteGate(null)} style={{ flex: 1 }} />
           <Button
-            title="Delete Gate"
+            title={t('Delete Gate')}
             variant="danger"
             loading={deleting}
             onPress={async () => {
@@ -824,10 +832,10 @@ export function AdminDashboardScreen() {
               setDeleting(true);
               try {
                 await deleteGate(confirmDeleteGate.id);
-                toast(`${confirmDeleteGate.name} deleted`);
+                toast(`${confirmDeleteGate.name} • ${t('Deleted')}`);
                 setConfirmDeleteGate(null);
               } catch (e) {
-                toast(e instanceof Error ? e.message : 'Unable to delete gate');
+                toast(e instanceof Error ? e.message : t('Unable to delete gate'));
               } finally {
                 setDeleting(false);
               }
@@ -837,14 +845,16 @@ export function AdminDashboardScreen() {
         </View>
       </ModalSheet>
 
-      <ModalSheet visible={Boolean(confirmDeleteEvent)} title="Delete Event" onClose={() => setConfirmDeleteEvent(null)}>
+      <ModalSheet visible={Boolean(confirmDeleteEvent)} title={t('Delete Event')} onClose={() => setConfirmDeleteEvent(null)}>
         <Text style={styles.detailLine}>
-          Are you sure you want to delete <Text style={{ fontWeight: '700', color: colors.navy }}>{confirmDeleteEvent?.name}</Text>? All requests, participants, and scan logs for this event will be permanently removed.
+          {t('Are you sure you want to delete')}{' '}
+          <Text style={{ fontWeight: '700', color: colors.navy }}>{confirmDeleteEvent?.name}</Text>?{' '}
+          {t('All requests, participants, and scan logs for this event will be permanently removed.')}
         </Text>
         <View style={styles.modalBtnRow}>
-          <Button title="Cancel" variant="secondary" onPress={() => setConfirmDeleteEvent(null)} style={{ flex: 1 }} />
+          <Button title={t('Cancel')} variant="secondary" onPress={() => setConfirmDeleteEvent(null)} style={{ flex: 1 }} />
           <Button
-            title="Delete Event"
+            title={t('Delete Event')}
             variant="danger"
             loading={deleting}
             onPress={async () => {
@@ -852,10 +862,10 @@ export function AdminDashboardScreen() {
               setDeleting(true);
               try {
                 await deleteEvent(confirmDeleteEvent.id);
-                toast(`${confirmDeleteEvent.name} deleted`);
+                toast(`${confirmDeleteEvent.name} • ${t('Deleted')}`);
                 setConfirmDeleteEvent(null);
               } catch (e) {
-                toast(e instanceof Error ? e.message : 'Unable to delete event');
+                toast(e instanceof Error ? e.message : t('Unable to delete event'));
               } finally {
                 setDeleting(false);
               }
@@ -865,22 +875,24 @@ export function AdminDashboardScreen() {
         </View>
       </ModalSheet>
 
-      <ModalSheet visible={Boolean(viewEntry)} title="Entry Details" onClose={() => setViewEntry(null)}>
+      <ModalSheet visible={Boolean(viewEntry)} title={t('Entry Details')} onClose={() => setViewEntry(null)}>
         {viewEntry ? (
           <View style={{ gap: 8 }}>
             <Text style={styles.detailName}>{viewEntry.name}</Text>
-            <Text style={styles.detailLine}>Number: {viewEntry.mobile}</Text>
-            <Text style={styles.detailLine}>Location: {viewEntry.details?.Location || '—'}</Text>
-            <Text style={styles.detailLine}>Reason to Enter: {viewEntry.details?.['Reason to Enter'] || '—'}</Text>
+            <Text style={styles.detailLine}>{t('Number')}: {viewEntry.mobile}</Text>
+            <Text style={styles.detailLine}>{t('Location')}: {viewEntry.details?.Location || '—'}</Text>
             <Text style={styles.detailLine}>
-              Room Number / House Number: {viewEntry.details?.['Room Number / House Number'] || '—'}
+              {t('Reason to Enter')}: {viewEntry.details?.['Reason to Enter'] ? t(viewEntry.details['Reason to Enter']) : '—'}
             </Text>
-            <Text style={styles.detailLine}>Gate: {viewEntry.gateName}</Text>
-            <Text style={styles.detailLine}>Date: {viewEntry.entryDate}</Text>
-            <Text style={styles.detailLine}>Time: {viewEntry.entryTime}</Text>
-            <Text style={styles.detailLine}>Exit: {viewEntry.exitTime || 'Still inside'}</Text>
+            <Text style={styles.detailLine}>
+              {t('Room Number / House Number')}: {viewEntry.details?.['Room Number / House Number'] || '—'}
+            </Text>
+            <Text style={styles.detailLine}>{t('Gate')}: {viewEntry.gateName}</Text>
+            <Text style={styles.detailLine}>{t('Date')}: {viewEntry.entryDate}</Text>
+            <Text style={styles.detailLine}>{t('Time')}: {viewEntry.entryTime}</Text>
+            <Text style={styles.detailLine}>{t('Exit')}: {viewEntry.exitTime || t('Still inside')}</Text>
             {viewEntry.details?.['Vehicle Number'] ? (
-              <Text style={styles.detailLine}>Vehicle Number: {viewEntry.details['Vehicle Number']}</Text>
+              <Text style={styles.detailLine}>{t('Vehicle Number')}: {viewEntry.details['Vehicle Number']}</Text>
             ) : null}
             {Object.entries(viewEntry.details || {})
               .filter(
@@ -890,24 +902,24 @@ export function AdminDashboardScreen() {
               )
               .map(([k, v]) => (
                 <Text key={k} style={styles.detailLine}>
-                  {k}: {v}
+                  {t(k)}: {v}
                 </Text>
               ))}
             <EntryMediaBadges details={viewEntry.details} />
             <View style={styles.modalBtnRow}>
               {!viewEntry.exitTime ? (
                 <Button
-                  title="Mark Exit"
+                  title={t('Mark Exit')}
                   variant="green"
                   onPress={async () => {
                     await recordEntryExit(viewEntry.id);
-                    toast('Exit time recorded');
+                    toast(t('Exit time recorded'));
                     setViewEntry(null);
                   }}
                   style={{ flex: 1 }}
                 />
               ) : null}
-              <Button title="Close" variant="secondary" onPress={() => setViewEntry(null)} style={{ flex: 1 }} />
+              <Button title={t('Close')} variant="secondary" onPress={() => setViewEntry(null)} style={{ flex: 1 }} />
             </View>
           </View>
         ) : null}

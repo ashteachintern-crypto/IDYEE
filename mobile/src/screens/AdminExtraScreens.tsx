@@ -23,7 +23,7 @@ import { AdminLayout } from './AdminLayout';
 import { FilterEntriesModal } from './AdminDashboardScreen';
 
 export function EntriesScreen() {
-  const { entries, gates, filter, refreshEntries, recordEntryExit, toast } = useApp();
+  const { entries, gates, filter, refreshEntries, recordEntryExit, toast, t } = useApp();
   const [filterOpen, setFilterOpen] = useState(false);
   const [viewEntry, setViewEntry] = useState<EntryRecord | null>(null);
 
@@ -37,23 +37,23 @@ export function EntriesScreen() {
     : FIXED_GATE_DETAIL_COLUMNS.filter((field) => selectedGate && isGateFieldEnabled(selectedGate, field));
 
   useEffect(() => {
-    void refreshEntries().catch((e) => toast(e instanceof Error ? e.message : 'Unable to load entries'));
+    void refreshEntries().catch((e) => toast(e instanceof Error ? e.message : t('Unable to load entries')));
     const refreshTimer = setInterval(() => {
       void refreshEntries().catch(() => {});
     }, 5000);
     return () => clearInterval(refreshTimer);
-  }, [refreshEntries, toast]);
+  }, [refreshEntries, t, toast]);
 
   return (
     <AdminLayout
       title="All Entries"
       subtitle="Search and review entry records across gates"
-      actions={<Button title="Filter" icon="filter" variant="secondary" small onPress={() => setFilterOpen(true)} />}
+      actions={<Button title={t('Filter')} icon="filter" variant="secondary" small onPress={() => setFilterOpen(true)} />}
     >
       <Card>
         <SectionHeader
-          eyebrow={filter.search ? `SEARCH: "${filter.search}"` : 'RECORDS'}
-          title={`Entry Records (${entries.length})`}
+          eyebrow={filter.search ? `${t('SEARCH')}: "${filter.search}"` : t('RECORDS')}
+          title={`${t('Entry Records')} (${entries.length})`}
         />
         <EntriesTable
           entries={entries}
@@ -67,22 +67,24 @@ export function EntriesScreen() {
 
       <FilterEntriesModal visible={filterOpen} onClose={() => setFilterOpen(false)} />
 
-      <ModalSheet visible={Boolean(viewEntry)} title="Entry Details" onClose={() => setViewEntry(null)}>
+      <ModalSheet visible={Boolean(viewEntry)} title={t('Entry Details')} onClose={() => setViewEntry(null)}>
         {viewEntry ? (
           <View style={{ gap: 8 }}>
             <Text style={styles.detailTitle}>{viewEntry.name}</Text>
-            <Text style={styles.detailLine}>Number: {viewEntry.mobile}</Text>
-            <Text style={styles.detailLine}>Location: {viewEntry.details?.Location || '—'}</Text>
-            <Text style={styles.detailLine}>Reason to Enter: {viewEntry.details?.['Reason to Enter'] || '—'}</Text>
+            <Text style={styles.detailLine}>{t('Number')}: {viewEntry.mobile}</Text>
+            <Text style={styles.detailLine}>{t('Location')}: {viewEntry.details?.Location || '—'}</Text>
             <Text style={styles.detailLine}>
-              Room Number / House Number: {viewEntry.details?.['Room Number / House Number'] || '—'}
+              {t('Reason to Enter')}: {viewEntry.details?.['Reason to Enter'] ? t(viewEntry.details['Reason to Enter']) : '—'}
             </Text>
-            <Text style={styles.detailLine}>Gate: {viewEntry.gateName}</Text>
-            <Text style={styles.detailLine}>Date: {viewEntry.entryDate}</Text>
-            <Text style={styles.detailLine}>Time: {viewEntry.entryTime}</Text>
-            <Text style={styles.detailLine}>Exit: {viewEntry.exitTime || 'Still inside'}</Text>
+            <Text style={styles.detailLine}>
+              {t('Room Number / House Number')}: {viewEntry.details?.['Room Number / House Number'] || '—'}
+            </Text>
+            <Text style={styles.detailLine}>{t('Gate')}: {viewEntry.gateName}</Text>
+            <Text style={styles.detailLine}>{t('Date')}: {viewEntry.entryDate}</Text>
+            <Text style={styles.detailLine}>{t('Time')}: {viewEntry.entryTime}</Text>
+            <Text style={styles.detailLine}>{t('Exit')}: {viewEntry.exitTime || t('Still inside')}</Text>
             {viewEntry.details?.['Vehicle Number'] ? (
-              <Text style={styles.detailLine}>Vehicle Number: {viewEntry.details['Vehicle Number']}</Text>
+              <Text style={styles.detailLine}>{t('Vehicle Number')}: {viewEntry.details['Vehicle Number']}</Text>
             ) : null}
             {Object.entries(viewEntry.details || {})
               .filter(
@@ -92,24 +94,24 @@ export function EntriesScreen() {
               )
               .map(([k, v]) => (
                 <Text key={k} style={styles.detailLine}>
-                  {k}: {v}
+                  {t(k)}: {v}
                 </Text>
               ))}
             <EntryMediaBadges details={viewEntry.details} />
             <View style={styles.btnRow}>
               {!viewEntry.exitTime ? (
                 <Button
-                  title="Mark Exit"
+                  title={t('Mark Exit')}
                   variant="green"
                   onPress={async () => {
                     await recordEntryExit(viewEntry.id);
-                    toast('Exit time recorded');
+                    toast(t('Exit time recorded'));
                     setViewEntry(null);
                   }}
                   style={{ flex: 1 }}
                 />
               ) : null}
-              <Button title="Close" variant="secondary" onPress={() => setViewEntry(null)} style={{ flex: 1 }} />
+              <Button title={t('Close')} variant="secondary" onPress={() => setViewEntry(null)} style={{ flex: 1 }} />
             </View>
           </View>
         ) : null}
@@ -119,15 +121,15 @@ export function EntriesScreen() {
 }
 
 export function SubAdminsScreen() {
-  const { subAdminItems, refreshSubAdmins, saveSubAdminLogin, toast } = useApp();
+  const { subAdminItems, refreshSubAdmins, saveSubAdminLogin, toast, t } = useApp();
   const [editing, setEditing] = useState<SubAdminListItem | null>(null);
   const [loginId, setLoginId] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    void refreshSubAdmins().catch((e) => toast(e instanceof Error ? e.message : 'Unable to load sub-admins'));
-  }, [refreshSubAdmins, toast]);
+    void refreshSubAdmins().catch((e) => toast(e instanceof Error ? e.message : t('Unable to load sub-admins')));
+  }, [refreshSubAdmins, t, toast]);
 
   const openEditor = (item: SubAdminListItem) => {
     setEditing(item);
@@ -137,16 +139,16 @@ export function SubAdminsScreen() {
 
   const handleSave = async () => {
     if (!editing || !loginId.trim() || password.length < 4) {
-      toast('Enter Login ID and password (min 4 chars)');
+      toast(t('Enter Login ID and password (min 4 chars)'));
       return;
     }
     setBusy(true);
     try {
       await saveSubAdminLogin(editing.kind, editing.targetId, loginId.trim(), password);
-      toast('Login credentials saved');
+      toast(t('Login credentials saved'));
       setEditing(null);
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to save login');
+      toast(e instanceof Error ? e.message : t('Unable to save login'));
     } finally {
       setBusy(false);
     }
@@ -155,7 +157,7 @@ export function SubAdminsScreen() {
   return (
     <AdminLayout title="Sub-Admin" subtitle="Create login credentials for each gate and event">
       <Card>
-        <SectionHeader eyebrow="ACCESS CONTROL" title="Gates & Events" />
+        <SectionHeader eyebrow={t('ACCESS CONTROL')} title={t('Gates & Events')} />
         {subAdminItems.length ? (
           subAdminItems.map((item) => (
             <View key={`${item.kind}_${item.targetId}`} style={styles.listCard}>
@@ -169,12 +171,12 @@ export function SubAdminsScreen() {
               <View style={{ flex: 1 }}>
                 <Text style={styles.title}>{item.name}</Text>
                 <Text style={styles.sub}>
-                  {item.kind === 'gate' ? 'Gate Sub-Admin' : 'Event Admin'}
-                  {item.loginId ? ` • ID: ${item.loginId}` : ' • No login yet'}
+                  {item.kind === 'gate' ? t('Gate Sub-Admin') : t('Event Admin')}
+                  {item.loginId ? ` • ${t('ID')}: ${item.loginId}` : ` • ${t('No login yet')}`}
                 </Text>
               </View>
               <Button
-                title={item.hasLogin ? 'Edit Login' : 'Create Login'}
+                title={item.hasLogin ? t('Edit Login') : t('Create Login')}
                 variant="secondary"
                 small
                 onPress={() => openEditor(item)}
@@ -182,21 +184,21 @@ export function SubAdminsScreen() {
             </View>
           ))
         ) : (
-          <EmptyState text="Create a gate or event first." />
+          <EmptyState text={t('Create a gate or event first.')} />
         )}
       </Card>
 
-      <ModalSheet visible={Boolean(editing)} title={editing ? `Login • ${editing.name}` : 'Login'} onClose={() => setEditing(null)}>
-        <Field label="Login ID" value={loginId} onChangeText={setLoginId} autoCapitalize="none" />
-        <Field label="Password" value={password} onChangeText={setPassword} placeholder="Set password (min 4 chars)" secureTextEntry />
-        <Button title="Save Credentials" fullWidth loading={busy} onPress={handleSave} style={{ marginTop: 12 }} />
+      <ModalSheet visible={Boolean(editing)} title={editing ? `${t('Login')} • ${editing.name}` : t('Login')} onClose={() => setEditing(null)}>
+        <Field label={t('Login ID')} value={loginId} onChangeText={setLoginId} autoCapitalize="none" />
+        <Field label={t('Password')} value={password} onChangeText={setPassword} placeholder={t('Set password (min 4 chars)')} secureTextEntry />
+        <Button title={t('Save Credentials')} fullWidth loading={busy} onPress={handleSave} style={{ marginTop: 12 }} />
       </ModalSheet>
     </AdminLayout>
   );
 }
 
 export function ReportScreen() {
-  const { gates, exportReportCsv, toast } = useApp();
+  const { gates, exportReportCsv, toast, t } = useApp();
   const [from, setFrom] = useState(todayIso());
   const [to, setTo] = useState(todayIso());
   const [gateId, setGateId] = useState('ALL');
@@ -217,16 +219,16 @@ export function ReportScreen() {
         link.download = `IDYEE-Report-${from}-to-${to}.csv`;
         link.click();
         URL.revokeObjectURL(url);
-        toast('Report downloaded as CSV');
+        toast(t('Report downloaded as CSV'));
       } else {
         await Share.share({
           title: `IDYEE-Report-${from}-to-${to}.csv`,
           message: csv,
         });
-        toast('Report exported');
+        toast(t('Report exported'));
       }
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to export report');
+      toast(e instanceof Error ? e.message : t('Unable to export report'));
     } finally {
       setBusy(false);
     }
@@ -236,17 +238,17 @@ export function ReportScreen() {
     <AdminLayout title="Report" subtitle="Download CSV report for selected date range and gate">
       <Card style={{ maxWidth: 720 }}>
         <View style={styles.twoRow}>
-          <Field label="Date From" value={from} onChangeText={setFrom} placeholder="YYYY-MM-DD" style={{ flex: 1 }} />
-          <Field label="Date To" value={to} onChangeText={setTo} placeholder="YYYY-MM-DD" style={{ flex: 1 }} />
+          <Field label={t('Date From')} value={from} onChangeText={setFrom} placeholder="YYYY-MM-DD" style={{ flex: 1 }} />
+          <Field label={t('Date To')} value={to} onChangeText={setTo} placeholder="YYYY-MM-DD" style={{ flex: 1 }} />
         </View>
 
-        <Text style={styles.fieldCaption}>Select Gate</Text>
+        <Text style={styles.fieldCaption}>{t('Select Gate')}</Text>
         <View style={styles.chipWrap}>
           <Pressable
             onPress={() => setGateId('ALL')}
             style={[styles.chip, gateId === 'ALL' ? styles.chipActive : null]}
           >
-            <Text style={[styles.chipText, gateId === 'ALL' ? styles.chipTextActive : null]}>All Gates</Text>
+            <Text style={[styles.chipText, gateId === 'ALL' ? styles.chipTextActive : null]}>{t('All Gates')}</Text>
           </Pressable>
           {gates.map((g) => (
             <Pressable
@@ -259,11 +261,11 @@ export function ReportScreen() {
           ))}
         </View>
 
-        <Button title="Download Report (CSV)" icon="download" loading={busy} onPress={handleDownload} style={{ marginTop: 12 }} />
+        <Button title={t('Download Report (CSV)')} icon="download" loading={busy} onPress={handleDownload} style={{ marginTop: 12 }} />
 
         {preview ? (
           <View style={styles.csvBox}>
-            <Text style={styles.csvTitle}>Exported CSV Preview</Text>
+            <Text style={styles.csvTitle}>{t('Exported CSV Preview')}</Text>
             <Text style={styles.csvText}>{preview.slice(0, 600)}</Text>
           </View>
         ) : null}
@@ -273,7 +275,7 @@ export function ReportScreen() {
 }
 
 export function ProfileScreen() {
-  const { admin, updateAdminProfile, deleteAccount, toast } = useApp();
+  const { admin, updateAdminProfile, deleteAccount, toast, t } = useApp();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [org, setOrg] = useState(admin?.org ?? '');
@@ -318,9 +320,9 @@ export function ProfileScreen() {
         latitude: coords?.latitude ?? null,
         longitude: coords?.longitude ?? null,
       });
-      toast('Profile updated');
+      toast(t('Profile updated'));
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to update profile');
+      toast(e instanceof Error ? e.message : t('Unable to update profile'));
     } finally {
       setBusy(false);
     }
@@ -329,10 +331,10 @@ export function ProfileScreen() {
   return (
     <AdminLayout title="Profile" subtitle="Organization and registered contact details">
       <Card style={{ maxWidth: 720 }}>
-        <SectionHeader eyebrow="ORGANIZATION" title="Organization Profile" />
-        <Field label="Organization Name" value={org} onChangeText={setOrg} />
-        <Field label="Organization Type" value={type} onChangeText={setType} />
-        <Field label="Full Address" value={address} onChangeText={setAddress} />
+        <SectionHeader eyebrow={t('ORGANIZATION')} title={t('Organization Profile')} />
+        <Field label={t('Organization Name')} value={org} onChangeText={setOrg} />
+        <Field label={t('Organization Type')} value={type} onChangeText={setType} />
+        <Field label={t('Full Address')} value={address} onChangeText={setAddress} />
         <LocationMapPicker
           value={coords}
           onChange={setCoords}
@@ -340,30 +342,32 @@ export function ProfileScreen() {
           onAddressDetected={setAddress}
           onToast={toast}
         />
-        <Field label="Contact Person" value={contact} onChangeText={setContact} />
-        <Field label="Mobile Number" value={mobile} onChangeText={setMobile} keyboardType="phone-pad" />
-        <Field label="Email Address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
-        <Field label="Admin User ID" value={admin?.userId ?? ''} onChangeText={() => {}} editable={false} />
-        <NoticeBox text="Editing requires verification of the registered phone and email in production. Current build allows saving directly." />
-        <Button title="Save Changes" loading={busy} onPress={handleSave} />
+        <Field label={t('Contact Person')} value={contact} onChangeText={setContact} />
+        <Field label={t('Mobile Number')} value={mobile} onChangeText={setMobile} keyboardType="phone-pad" />
+        <Field label={t('Email Address')} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
+        <Field label={t('Admin User ID')} value={admin?.userId ?? ''} onChangeText={() => {}} editable={false} />
+        <NoticeBox text={t('Editing requires verification of the registered phone and email in production. Current build allows saving directly.')} />
+        <Button title={t('Save Changes')} loading={busy} onPress={handleSave} />
       </Card>
 
       <Card style={{ maxWidth: 720, marginTop: 16 }}>
-        <SectionHeader eyebrow="DANGER ZONE" title="Delete Account" />
+        <SectionHeader eyebrow={t('DANGER ZONE')} title={t('Delete Account')} />
         <Text style={[styles.sub, { marginBottom: 12 }]}>
-          Permanently delete your organization account along with all gates, entries, events, and sub-admin logins. This cannot be undone.
+          {t('Permanently delete your organization account along with all gates, entries, events, and sub-admin logins. This cannot be undone.')}
         </Text>
-        <Button title="Delete Account" icon="trash" variant="danger" onPress={() => setDeleteOpen(true)} />
+        <Button title={t('Delete Account')} icon="trash" variant="danger" onPress={() => setDeleteOpen(true)} />
       </Card>
 
-      <ModalSheet visible={deleteOpen} title="Delete Account" onClose={() => setDeleteOpen(false)}>
+      <ModalSheet visible={deleteOpen} title={t('Delete Account')} onClose={() => setDeleteOpen(false)}>
         <Text style={styles.detailLine}>
-          Are you sure you want to permanently delete <Text style={{ fontWeight: '700', color: colors.navy }}>{admin?.org || 'your account'}</Text>? All data will be removed immediately.
+          {t('Are you sure you want to permanently delete')}{' '}
+          <Text style={{ fontWeight: '700', color: colors.navy }}>{admin?.org || t('your account')}</Text>?{' '}
+          {t('All data will be removed immediately.')}
         </Text>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-          <Button title="Cancel" variant="secondary" onPress={() => setDeleteOpen(false)} style={{ flex: 1 }} />
+          <Button title={t('Cancel')} variant="secondary" onPress={() => setDeleteOpen(false)} style={{ flex: 1 }} />
           <Button
-            title="Delete Account"
+            title={t('Delete Account')}
             variant="danger"
             loading={deleteBusy}
             onPress={async () => {
@@ -371,9 +375,9 @@ export function ProfileScreen() {
               try {
                 await deleteAccount();
                 setDeleteOpen(false);
-                toast('Account deleted');
+                toast(t('Account deleted'));
               } catch (e) {
-                toast(e instanceof Error ? e.message : 'Unable to delete account');
+                toast(e instanceof Error ? e.message : t('Unable to delete account'));
               } finally {
                 setDeleteBusy(false);
               }
@@ -387,6 +391,7 @@ export function ProfileScreen() {
 }
 
 export function SubscriptionScreen() {
+  const { t } = useApp();
   const plans = [
     {
       name: 'Monthly Plan',
@@ -407,15 +412,15 @@ export function SubscriptionScreen() {
       <View style={styles.planGrid}>
         {plans.map((p) => (
           <Card key={p.name} style={{ flex: 1, minWidth: 260 }}>
-            <Pill label="PLAN PREVIEW" tone="purple" />
-            <Text style={styles.planTitle}>{p.name}</Text>
-            <Text style={styles.planPrice}>{p.price}</Text>
-            <Text style={styles.sub}>{p.desc}</Text>
+            <Pill label={t('PLAN PREVIEW')} tone="purple" />
+            <Text style={styles.planTitle}>{t(p.name)}</Text>
+            <Text style={styles.planPrice}>{t(p.price)}</Text>
+            <Text style={styles.sub}>{t(p.desc)}</Text>
             <View style={{ marginTop: 14, gap: 8 }}>
               {p.features.map((f) => (
                 <View key={f} style={styles.planFeature}>
                   <Icon name="check" size={16} color={colors.emeraldInk} />
-                  <Text style={styles.detailLine}>{f}</Text>
+                  <Text style={styles.detailLine}>{t(f)}</Text>
                 </View>
               ))}
             </View>
@@ -437,7 +442,7 @@ const HELP_ITEMS = [
 ];
 
 export function HelpScreen() {
-  const { submitSupportIssue, toast } = useApp();
+  const { submitSupportIssue, toast, t } = useApp();
   const [selected, setSelected] = useState<{ title: string; body: string } | null>(null);
   const [issueText, setIssueText] = useState(TEST_PREFILL_ENABLED ? 'Testing the support form from the demo app.' : '');
   const [contact, setContact] = useState(TEST_PREFILL_ENABLED ? 'tester@idyee.app' : '');
@@ -445,7 +450,7 @@ export function HelpScreen() {
 
   const sendIssue = async () => {
     if (issueText.trim().length < 5) {
-      toast('Please describe the issue');
+      toast(t('Please describe the issue'));
       return;
     }
     setBusy(true);
@@ -454,9 +459,9 @@ export function HelpScreen() {
       setIssueText(TEST_PREFILL_ENABLED ? 'Testing the support form from the demo app.' : '');
       setContact(TEST_PREFILL_ENABLED ? 'tester@idyee.app' : '');
       setSelected(null);
-      toast('Support request submitted');
+      toast(t('Support request submitted'));
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to send request');
+      toast(e instanceof Error ? e.message : t('Unable to send request'));
     } finally {
       setBusy(false);
     }
@@ -469,37 +474,37 @@ export function HelpScreen() {
           <View style={[styles.iconTile, { width: 52, height: 52, borderRadius: 16, backgroundColor: colors.lavender }]}>
             <Icon name="help" size={26} color={colors.purple} />
           </View>
-          <Text style={styles.planTitle}>How can we help?</Text>
-          <Text style={[styles.sub, { marginBottom: 12 }]}>Get answers or connect with IDYEE support.</Text>
+          <Text style={styles.planTitle}>{t('How can we help?')}</Text>
+          <Text style={[styles.sub, { marginBottom: 12 }]}>{t('Get answers or connect with IDYEE support.')}</Text>
           <Button
-            title="Chat with Support"
+            title={t('Chat with Support')}
             variant="green"
             icon="headset"
             onPress={() => setSelected({ title: 'Chat with Support', body: 'Live support chat is coming soon. Leave a message below to log a support ticket.' })}
           />
         </View>
 
-        <SectionHeader eyebrow="RESOURCES" title="Quick Help" />
+        <SectionHeader eyebrow={t('RESOURCES')} title={t('Quick Help')} />
         {HELP_ITEMS.map((item) => (
           <View key={item.title} style={styles.listCard}>
-            <Text style={[styles.title, { flex: 1 }]}>{item.title}</Text>
-            <Button title="Open" variant="secondary" small onPress={() => setSelected(item)} />
+            <Text style={[styles.title, { flex: 1 }]}>{t(item.title)}</Text>
+            <Button title={t('Open')} variant="secondary" small onPress={() => setSelected(item)} />
           </View>
         ))}
 
-        <NoticeBox text="Official email and phone details will be added before Play Store publication." />
+        <NoticeBox text={t('Official email and phone details will be added before Play Store publication.')} />
       </Card>
 
-      <ModalSheet visible={Boolean(selected)} title={selected?.title ?? ''} onClose={() => setSelected(null)}>
-        <Text style={[styles.detailLine, { lineHeight: 20, marginBottom: 12 }]}>{selected?.body}</Text>
+      <ModalSheet visible={Boolean(selected)} title={selected ? t(selected.title) : ''} onClose={() => setSelected(null)}>
+        <Text style={[styles.detailLine, { lineHeight: 20, marginBottom: 12 }]}>{selected ? t(selected.body) : ''}</Text>
         {(selected?.title === 'Report an Issue' || selected?.title === 'Chat with Support') ? (
           <>
-            <Field label="Message" value={issueText} onChangeText={setIssueText} placeholder="Describe your issue or question" multiline />
-            <Field label="Reply Email / Mobile" value={contact} onChangeText={setContact} placeholder="Optional contact info" />
-            <Button title="Submit Ticket" fullWidth loading={busy} onPress={sendIssue} style={{ marginTop: 10 }} />
+            <Field label={t('Message')} value={issueText} onChangeText={setIssueText} placeholder={t('Describe your issue or question')} multiline />
+            <Field label={t('Reply Email / Mobile')} value={contact} onChangeText={setContact} placeholder={t('Optional contact info')} />
+            <Button title={t('Submit Ticket')} fullWidth loading={busy} onPress={sendIssue} style={{ marginTop: 10 }} />
           </>
         ) : (
-          <Button title="Close" fullWidth onPress={() => setSelected(null)} />
+          <Button title={t('Close')} fullWidth onPress={() => setSelected(null)} />
         )}
       </ModalSheet>
     </AdminLayout>
@@ -507,7 +512,7 @@ export function HelpScreen() {
 }
 
 export function NotificationsScreen() {
-  const { notifications, refreshNotifications, sendNotification, toast } = useApp();
+  const { notifications, refreshNotifications, sendNotification, toast, t } = useApp();
   const [composeOpen, setComposeOpen] = useState(false);
   const [title, setTitle] = useState(TEST_PREFILL_ENABLED ? 'IDYEE Test Announcement' : '');
   const [body, setBody] = useState(TEST_PREFILL_ENABLED ? 'This sample message is ready for a quick announcement test.' : '');
@@ -518,7 +523,7 @@ export function NotificationsScreen() {
 
   const handleSend = async () => {
     if (!title.trim() || !body.trim()) {
-      toast('Enter a title and message');
+      toast(t('Enter a title and message'));
       return;
     }
     try {
@@ -526,9 +531,9 @@ export function NotificationsScreen() {
       setTitle(TEST_PREFILL_ENABLED ? 'IDYEE Test Announcement' : '');
       setBody(TEST_PREFILL_ENABLED ? 'This sample message is ready for a quick announcement test.' : '');
       setComposeOpen(false);
-      toast('Notification posted');
+      toast(t('Notification posted'));
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Unable to send notification');
+      toast(e instanceof Error ? e.message : t('Unable to send notification'));
     }
   };
 
@@ -536,7 +541,7 @@ export function NotificationsScreen() {
     <AdminLayout
       title="Notification"
       subtitle="Notifications sent by IDYEE"
-      actions={<Button title="New Announcement" icon="plus" small onPress={() => setComposeOpen(true)} />}
+      actions={<Button title={t('New Announcement')} icon="plus" small onPress={() => setComposeOpen(true)} />}
     >
       <Card style={{ maxWidth: 740 }}>
         {notifications.length ? (
@@ -553,14 +558,14 @@ export function NotificationsScreen() {
             </View>
           ))
         ) : (
-          <EmptyState text="No notifications yet" />
+          <EmptyState text={t('No notifications yet')} />
         )}
       </Card>
 
-      <ModalSheet visible={composeOpen} title="Send Announcement" onClose={() => setComposeOpen(false)}>
-        <Field label="Title" value={title} onChangeText={setTitle} placeholder="e.g. Gate 2 Maintenance" />
-        <Field label="Message" value={body} onChangeText={setBody} placeholder="Announcement details..." multiline />
-        <Button title="Post Notification" fullWidth onPress={handleSend} style={{ marginTop: 10 }} />
+      <ModalSheet visible={composeOpen} title={t('Send Announcement')} onClose={() => setComposeOpen(false)}>
+        <Field label={t('Title')} value={title} onChangeText={setTitle} placeholder={t('e.g. Gate 2 Maintenance')} />
+        <Field label={t('Message')} value={body} onChangeText={setBody} placeholder={t('Announcement details...')} multiline />
+        <Button title={t('Post Notification')} fullWidth onPress={handleSend} style={{ marginTop: 10 }} />
       </ModalSheet>
     </AdminLayout>
   );

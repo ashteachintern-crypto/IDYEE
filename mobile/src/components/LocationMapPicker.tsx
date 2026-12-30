@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import * as Location from 'expo-location';
 import { colors } from '../theme';
+import { useApp } from '../context/AppContext';
 import { Icon } from './Icon';
 import { Button, Pill } from './UI';
 import { InteractiveMapView } from './InteractiveMapView';
@@ -30,6 +31,7 @@ export function LocationMapPicker({
   onAddressDetected,
   onToast,
 }: LocationMapPickerProps) {
+  const { t } = useApp();
   const [searchQuery, setSearchQuery] = useState('');
   const [searching, setSearching] = useState(false);
   const [locating, setLocating] = useState(false);
@@ -77,7 +79,7 @@ export function LocationMapPicker({
   const handleSearch = async () => {
     const query = (searchQuery.trim() || address?.trim() || '');
     if (!query) {
-      notify('Type an address, city, or landmark to search');
+      notify(t('Type an address, city, or landmark to search'));
       return;
     }
     setSearching(true);
@@ -89,7 +91,7 @@ export function LocationMapPicker({
       if (!res.ok) throw new Error('Search service unavailable');
       const results = (await res.json()) as Array<{ lat: string; lon: string; display_name?: string }>;
       if (!results.length) {
-        notify('Location not found — try a broader address or drag the pin');
+        notify(t('Location not found — try a broader address or drag the pin'));
         return;
       }
       const next: MapCoords = {
@@ -101,9 +103,9 @@ export function LocationMapPicker({
       if (results[0].display_name) {
         setDetectedAddress(results[0].display_name);
       }
-      notify('Pin moved to searched location');
+      notify(t('Pin moved to searched location'));
     } catch {
-      notify('Unable to search address right now');
+      notify(t('Unable to search address right now'));
     } finally {
       setSearching(false);
     }
@@ -114,7 +116,7 @@ export function LocationMapPicker({
     try {
       const { status } = await Location.requestForegroundPermissionsAsync();
       if (status !== 'granted') {
-        notify('Location permission denied — tap the map directly to place your pin');
+        notify(t('Location permission denied — tap the map directly to place your pin'));
         return;
       }
       const pos = await Location.getCurrentPositionAsync({});
@@ -125,12 +127,12 @@ export function LocationMapPicker({
       onChange(next);
       focusBoth(next, 16);
       void reverseGeocode(next);
-      notify('GPS location pinned');
+      notify(t('GPS location pinned'));
     } catch {
       const fallback = DEFAULT_MAP_COORDS;
       onChange(fallback);
       focusBoth(fallback, 15);
-      notify('GPS unavailable — centered on default map pin (drag to adjust)');
+      notify(t('GPS unavailable — centered on default map pin (drag to adjust)'));
     } finally {
       setLocating(false);
     }
@@ -142,7 +144,7 @@ export function LocationMapPicker({
     try {
       await Linking.openURL(url);
     } catch {
-      notify('Unable to open external map app');
+      notify(t('Unable to open external map app'));
     }
   };
 
@@ -151,10 +153,10 @@ export function LocationMapPicker({
       <View style={styles.headerRow}>
         <View style={styles.titleRow}>
           <Icon name="pin" size={16} color={colors.purple} />
-          <Text style={styles.label}>Pin on Map</Text>
+          <Text style={styles.label}>{t('Pin on Map')}</Text>
         </View>
         <Pill
-          label={value ? `${value.latitude.toFixed(4)}, ${value.longitude.toFixed(4)}` : 'Tap map to pin'}
+          label={value ? `${value.latitude.toFixed(4)}, ${value.longitude.toFixed(4)}` : t('Tap map to pin')}
           tone={value ? 'green' : 'purple'}
         />
       </View>
@@ -165,14 +167,14 @@ export function LocationMapPicker({
           <TextInput
             value={searchQuery}
             onChangeText={setSearchQuery}
-            placeholder={address?.trim() ? 'Search or tap Find for Full Address' : 'Search street or city...'}
+            placeholder={address?.trim() ? t('Search or tap Find for Full Address') : t('Search street or city...')}
             placeholderTextColor={colors.subtle}
             returnKeyType="search"
             onSubmitEditing={() => void handleSearch()}
             style={styles.searchInput}
           />
         </View>
-        <Button title="Find" small loading={searching} onPress={() => void handleSearch()} />
+        <Button title={t('Find')} small loading={searching} onPress={() => void handleSearch()} />
       </View>
 
       <View style={styles.mapFrame}>
@@ -181,7 +183,7 @@ export function LocationMapPicker({
 
       <View style={styles.toolbar}>
         <Button
-          title="Use My GPS"
+          title={t('Use My GPS')}
           icon="pin"
           variant="secondary"
           small
@@ -189,7 +191,7 @@ export function LocationMapPicker({
           onPress={() => void handleUseGps()}
         />
         <Button
-          title="Expand Map"
+          title={t('Expand Map')}
           icon="search"
           variant="ghost"
           small
@@ -202,7 +204,7 @@ export function LocationMapPicker({
           }}
         />
         <Button
-          title="Open Maps"
+          title={t('Open Maps')}
           icon="arrow"
           variant="ghost"
           small
@@ -215,18 +217,18 @@ export function LocationMapPicker({
           onPress={() => {
             onAddressDetected(detectedAddress);
             setDetectedAddress(null);
-            notify('Full Address updated from map pin');
+            notify(t('Full Address updated from map pin'));
           }}
           style={styles.detectedBar}
         >
           <Icon name="pin" size={14} color={colors.purple} />
           <Text style={styles.detectedText} numberOfLines={2}>
-            Use detected address: <Text style={styles.detectedBold}>{detectedAddress}</Text>
+            {t('Use detected address')}: <Text style={styles.detectedBold}>{detectedAddress}</Text>
           </Text>
         </Pressable>
       ) : (
         <Text style={styles.helperText}>
-          Tap anywhere on the map or drag the purple pin to mark your exact gate.
+          {t('Tap anywhere on the map or drag the purple pin to mark your exact gate.')}
         </Text>
       )}
 
@@ -235,14 +237,14 @@ export function LocationMapPicker({
         <View style={styles.modalRoot}>
           <View style={styles.modalHeader}>
             <View style={{ flex: 1 }}>
-              <Text style={styles.modalTitle}>Adjust Map Pin</Text>
+              <Text style={styles.modalTitle}>{t('Adjust Map Pin')}</Text>
               <Text style={styles.modalSub}>
                 {value
-                  ? `Selected: ${value.latitude.toFixed(6)}, ${value.longitude.toFixed(6)}`
-                  : 'Tap anywhere to drop your pin'}
+                  ? `${t('Selected')}: ${value.latitude.toFixed(6)}, ${value.longitude.toFixed(6)}`
+                  : t('Tap anywhere to drop your pin')}
               </Text>
             </View>
-            <Button title="Done" variant="green" small icon="check" onPress={() => setExpanded(false)} />
+            <Button title={t('Done')} variant="green" small icon="check" onPress={() => setExpanded(false)} />
           </View>
           <View style={styles.modalSearchWrap}>
             <View style={styles.searchInputWrap}>
@@ -250,15 +252,15 @@ export function LocationMapPicker({
               <TextInput
                 value={searchQuery}
                 onChangeText={setSearchQuery}
-                placeholder="Search address or landmark..."
+                placeholder={t('Search address or landmark...')}
                 placeholderTextColor={colors.subtle}
                 returnKeyType="search"
                 onSubmitEditing={() => void handleSearch()}
                 style={styles.searchInput}
               />
             </View>
-            <Button title="Find" small loading={searching} onPress={() => void handleSearch()} />
-            <Button title="GPS" small variant="secondary" loading={locating} onPress={() => void handleUseGps()} />
+            <Button title={t('Find')} small loading={searching} onPress={() => void handleSearch()} />
+            <Button title={t('GPS')} small variant="secondary" loading={locating} onPress={() => void handleUseGps()} />
           </View>
           <View style={{ flex: 1, padding: 12 }}>
             <InteractiveMapView value={value} focusTarget={modalFocusTarget} height={560} onChange={handleMapChange} />

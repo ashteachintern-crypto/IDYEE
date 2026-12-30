@@ -4,9 +4,11 @@ import { useCameraPermissions } from 'expo-camera';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
 import { customFieldNames, entryDetails, isGateFieldEnabled, parseQrTarget } from '../gateCheckIn';
+import { formatTranslated } from '../i18n';
 import { cardShadow, colors, REASON_TO_ENTER_OPTIONS } from '../theme';
 import type { EntryRecord, EventItem, Gate, IndividualPassSummary } from '../types';
 import { BrandLockup, Icon, type IconName } from '../components/Icon';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { Button, Card, EmptyState, Field, ModalSheet, NoticeBox, Pill, SelectField } from '../components/UI';
 import {
   CameraCaptureModal,
@@ -53,6 +55,8 @@ export function IndividualAppScreen() {
     submitSupportIssue,
     logout,
     toast,
+    t,
+    language,
   } = useApp();
 
   const [activityScope, setActivityScope] = useState<'all' | 'today'>('all');
@@ -142,10 +146,10 @@ export function IndividualAppScreen() {
       try {
         setActivity(await refreshIndividualActivity(scope));
       } catch (e) {
-        toast(e instanceof Error ? e.message : 'Unable to load activity');
+        toast(e instanceof Error ? e.message : t('Unable to load activity'));
       }
     },
-    [activityScope, refreshIndividualActivity, toast],
+    [activityScope, refreshIndividualActivity, t, toast],
   );
 
   useEffect(() => {
@@ -372,8 +376,8 @@ export function IndividualAppScreen() {
         setExitConfirm({ entry: res.entry, gateName: res.gate.name });
       } else {
         toast(defaultsSaved
-          ? `Entry recorded at ${res.gate.name}`
-          : 'Entry recorded, but Room Number and Reason were not saved to your profile');
+          ? `${t('Entry recorded at')} • ${res.gate.name}`
+          : t('Entry recorded, but Room Number and Reason were not saved to your profile'));
         setMobileTab('Home');
         await loadActivity(activityScope);
       }
@@ -388,9 +392,9 @@ export function IndividualAppScreen() {
     const res = await verifyBiometricIdentity();
     if (res.verified) {
       setCheckInExtras((prev) => ({ ...prev, Biometric: res.label }));
-      toast('Biometric verified');
+      toast(t('Biometric verified'));
     } else {
-      toast('Biometric verification cancelled');
+      toast(t('Biometric verification cancelled'));
     }
   };
 
@@ -403,10 +407,14 @@ export function IndividualAppScreen() {
         {/* Mobile Gradient Header */}
         <LinearGradient colors={['#072748', colors.purple]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.mobileTop}>
           <BrandLockup inverted compact />
-          <Pressable onPress={() => toast('No new notifications')} style={styles.bellBtn}>
+          <Pressable onPress={() => toast(t('No new notifications'))} style={styles.bellBtn}>
             <Icon name="bell" size={18} color={colors.white} />
           </Pressable>
         </LinearGradient>
+
+        <View style={styles.langStrip}>
+          <LanguageSwitcher variant="light" compact />
+        </View>
 
         <ScrollView contentContainerStyle={styles.mobileBody}>
           {mobileTab === 'Home' ? (
@@ -419,9 +427,9 @@ export function IndividualAppScreen() {
               >
                 <View style={styles.heroRow}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.heroEyebrow}>WELCOME BACK</Text>
-                    <Text style={styles.heroName}>{individual?.name ?? 'User'} 👋</Text>
-                    <Text style={styles.heroSub}>Verified IDYEE user</Text>
+                    <Text style={styles.heroEyebrow}>{t('WELCOME BACK')}</Text>
+                    <Text style={styles.heroName}>{individual?.name ?? t('User')} 👋</Text>
+                    <Text style={styles.heroSub}>{t('Verified IDYEE user')}</Text>
                   </View>
                   <View style={styles.heroAvatar}>
                     {profileFacePhoto ? (
@@ -434,34 +442,34 @@ export function IndividualAppScreen() {
 
                 <View style={styles.passMini}>
                   <View>
-                    <Text style={styles.passEyebrow}>YOUR ENTRY PASS</Text>
-                    <Text style={styles.passLabel}>Active access pass</Text>
+                    <Text style={styles.passEyebrow}>{t('YOUR ENTRY PASS')}</Text>
+                    <Text style={styles.passLabel}>{t('Active access pass')}</Text>
                   </View>
                   <Icon name="qr" size={30} color={colors.purple} />
                 </View>
               </LinearGradient>
 
               <View style={styles.sectionTitleRow}>
-                <Text style={styles.sectionTitle}>Quick actions</Text>
-                <Text style={styles.sectionHint}>Everything you need</Text>
+                <Text style={styles.sectionTitle}>{t('Quick actions')}</Text>
+                <Text style={styles.sectionHint}>{t('Everything you need')}</Text>
               </View>
 
               <View style={styles.quickGrid}>
                 <Pressable onPress={() => void openApprovedPasses()} style={styles.quickBtn}>
-                  <Text style={styles.quickText}>Approved Passes</Text>
+                  <Text style={styles.quickText}>{t('Approved Passes')}</Text>
                 </Pressable>
                 <Pressable onPress={openPassesModal} style={styles.quickBtn}>
                   <View style={[styles.quickIcon, { backgroundColor: colors.emeraldSoft }]}>
                     <Icon name="ticket" size={19} color={colors.emeraldInk} />
                   </View>
-                  <Text style={styles.quickText}>Request pass</Text>
+                  <Text style={styles.quickText}>{t('Request pass')}</Text>
                 </Pressable>
               </View>
 
               <View style={styles.sectionTitleRow}>
-                <Text style={styles.sectionTitle}>Recent activity</Text>
+                <Text style={styles.sectionTitle}>{t('Recent activity')}</Text>
                 <Pressable onPress={() => setMobileTab('Activity')}>
-                  <Text style={[styles.sectionHint, { color: colors.purple, fontWeight: '700' }]}>View all →</Text>
+                  <Text style={[styles.sectionHint, { color: colors.purple, fontWeight: '700' }]}>{t('View all →')}</Text>
                 </Pressable>
               </View>
 
@@ -483,7 +491,7 @@ export function IndividualAppScreen() {
                       </View>
                       {canExit ? (
                         <Button
-                          title="Exit"
+                          title={t('Exit')}
                           variant="danger"
                           icon="logout"
                           fullWidth
@@ -495,7 +503,7 @@ export function IndividualAppScreen() {
                   );
                 })
               ) : (
-                <EmptyState text="Your gate activity will appear here." />
+                <EmptyState text={t('Your gate activity will appear here.')} />
               )}
             </>
           ) : null}
@@ -503,19 +511,19 @@ export function IndividualAppScreen() {
           {mobileTab === 'Activity' ? (
             <>
               <View style={styles.sectionTitleRow}>
-                <Text style={styles.sectionTitle}>Your activity</Text>
+                <Text style={styles.sectionTitle}>{t('Your activity')}</Text>
                 <View style={styles.scopeRow}>
                   <Pressable
                     onPress={() => setActivityScope('all')}
                     style={[styles.scopeChip, activityScope === 'all' ? styles.scopeChipActive : null]}
                   >
-                    <Text style={[styles.scopeText, activityScope === 'all' ? styles.scopeTextActive : null]}>All Dates</Text>
+                    <Text style={[styles.scopeText, activityScope === 'all' ? styles.scopeTextActive : null]}>{t('All Dates')}</Text>
                   </Pressable>
                   <Pressable
                     onPress={() => setActivityScope('today')}
                     style={[styles.scopeChip, activityScope === 'today' ? styles.scopeChipActive : null]}
                   >
-                    <Text style={[styles.scopeText, activityScope === 'today' ? styles.scopeTextActive : null]}>Today</Text>
+                    <Text style={[styles.scopeText, activityScope === 'today' ? styles.scopeTextActive : null]}>{t('Today')}</Text>
                   </Pressable>
                 </View>
               </View>
@@ -531,19 +539,22 @@ export function IndividualAppScreen() {
                       <View style={{ flex: 1 }}>
                         <Text style={styles.activityTitle}>{e.gateName}</Text>
                         <Text style={styles.activitySub}>
-                          {e.entryDate} · Time {e.entryTime}
-                          {e.exitTime ? ` · Exit ${e.exitTime}` : ''}
+                          {e.entryDate} · {t('Time')} {e.entryTime}
+                          {e.exitTime ? ` · ${t('Exit')} ${e.exitTime}` : ''}
                         </Text>
                         {e.details?.['Reason to Enter'] || e.details?.['Room Number / House Number'] ? (
                           <Text style={styles.activitySub} numberOfLines={1}>
-                            {[e.details['Reason to Enter'], e.details['Room Number / House Number']].filter(Boolean).join(' • ')}
+                            {[
+                              e.details['Reason to Enter'] ? t(e.details['Reason to Enter']) : '',
+                              e.details['Room Number / House Number'],
+                            ].filter(Boolean).join(' • ')}
                           </Text>
                         ) : null}
                       </View>
                       <View style={{ alignItems: 'flex-end', gap: 5 }}>
                         {canExit ? (
                           <Button
-                            title="Exit"
+                            title={t('Exit')}
                             variant="danger"
                             small
                             icon="logout"
@@ -555,7 +566,7 @@ export function IndividualAppScreen() {
                   );
                 })
               ) : (
-                <EmptyState text={activityScope === 'today' ? 'No gate entries recorded today.' : 'Your gate activity will appear here.'} />
+                <EmptyState text={t(activityScope === 'today' ? 'No gate entries recorded today.' : 'Your gate activity will appear here.')} />
               )}
             </>
           ) : null}
@@ -574,24 +585,24 @@ export function IndividualAppScreen() {
                   )}
                 </View>
                 <Text style={styles.heroName}>{individual?.name}</Text>
-                <Text style={styles.heroSub}>Verified IDYEE user</Text>
+                <Text style={styles.heroSub}>{t('Verified IDYEE user')}</Text>
               </LinearGradient>
 
               <Card>
-                <Text style={styles.cardHeading}>Personal details</Text>
-                <Text style={styles.detailRow}>Name: <Text style={styles.bold}>{individual?.name}</Text></Text>
-                <Text style={styles.detailRow}>Mobile: <Text style={styles.bold}>{individual?.mobile}</Text></Text>
-                <Text style={styles.detailRow}>Location: <Text style={styles.bold}>{individual?.location || '\u2014'}</Text></Text>
+                <Text style={styles.cardHeading}>{t('Personal details')}</Text>
+                <Text style={styles.detailRow}>{t('Name')}: <Text style={styles.bold}>{individual?.name}</Text></Text>
+                <Text style={styles.detailRow}>{t('Mobile')}: <Text style={styles.bold}>{individual?.mobile}</Text></Text>
+                <Text style={styles.detailRow}>{t('Location')}: <Text style={styles.bold}>{individual?.location || '\u2014'}</Text></Text>
                 {Array.from(profileAdditionalDetails.entries()).map(([field, value]) => (
                   <Text key={field} style={styles.detailRow}>
-                    {field}: <Text style={styles.bold}>{value}</Text>
+                    {t(field)}: <Text style={styles.bold}>{t(value)}</Text>
                   </Text>
                 ))}
                 {Object.keys(profileMediaDetails).length ? (
                   <EntryMediaBadges details={profileMediaDetails} />
                 ) : null}
                 <Button
-                  title="Edit profile"
+                  title={t('Edit profile')}
                   variant="green"
                   icon="edit"
                   onPress={() => {
@@ -605,14 +616,14 @@ export function IndividualAppScreen() {
                   style={{ marginTop: 14 }}
                 />
                 <Button
-                  title="Switch View / Logout"
+                  title={t('Switch View / Logout')}
                   variant="ghost"
                   icon="logout"
                   onPress={() => void logout('welcome')}
                   style={{ marginTop: 8 }}
                 />
                 <Button
-                  title="Delete Account"
+                  title={t('Delete Account')}
                   variant="danger"
                   icon="trash"
                   onPress={() => setDeleteAcctOpen(true)}
@@ -624,15 +635,15 @@ export function IndividualAppScreen() {
 
           {mobileTab === 'More' ? (
             <Card>
-              <Text style={styles.cardHeading}>More services</Text>
+              <Text style={styles.cardHeading}>{t('More services')}</Text>
               {MORE_ITEMS.map((item) => (
                 <View key={item} style={styles.moreRow}>
-                  <Text style={styles.moreLabel}>{item}</Text>
-                  <Button title="Open" variant="secondary" small onPress={() => setInfoModal(item)} />
+                  <Text style={styles.moreLabel}>{t(item)}</Text>
+                  <Button title={t('Open')} variant="secondary" small onPress={() => setInfoModal(item)} />
                 </View>
               ))}
               <Button
-                title="Switch View / Logout"
+                title={t('Switch View / Logout')}
                 variant="ghost"
                 icon="logout"
                 fullWidth
@@ -650,12 +661,12 @@ export function IndividualAppScreen() {
               { label: 'Home', icon: 'home' },
               { label: 'Activity', icon: 'clock' },
             ] as Array<{ label: 'Home' | 'Activity'; icon: IconName }>
-          ).map((t) => {
-            const active = mobileTab === t.label;
+          ).map((navItem) => {
+            const active = mobileTab === navItem.label;
             return (
-              <Pressable key={t.label} onPress={() => setMobileTab(t.label)} style={styles.navBtn}>
-                <Icon name={t.icon} size={20} color={active ? colors.purple : '#9892aa'} />
-                <Text style={[styles.navText, active ? { color: colors.purple } : null]}>{t.label}</Text>
+              <Pressable key={navItem.label} onPress={() => setMobileTab(navItem.label)} style={styles.navBtn}>
+                <Icon name={navItem.icon} size={20} color={active ? colors.purple : '#9892aa'} />
+                <Text style={[styles.navText, active ? { color: colors.purple } : null]}>{t(navItem.label)}</Text>
               </Pressable>
             );
           })}
@@ -669,12 +680,12 @@ export function IndividualAppScreen() {
               { label: 'Profile', icon: 'user' },
               { label: 'More', icon: 'menu' },
             ] as Array<{ label: 'Profile' | 'More'; icon: IconName }>
-          ).map((t) => {
-            const active = mobileTab === t.label;
+          ).map((navItem) => {
+            const active = mobileTab === navItem.label;
             return (
-              <Pressable key={t.label} onPress={() => setMobileTab(t.label)} style={styles.navBtn}>
-                <Icon name={t.icon} size={20} color={active ? colors.purple : '#9892aa'} />
-                <Text style={[styles.navText, active ? { color: colors.purple } : null]}>{t.label}</Text>
+              <Pressable key={navItem.label} onPress={() => setMobileTab(navItem.label)} style={styles.navBtn}>
+                <Icon name={navItem.icon} size={20} color={active ? colors.purple : '#9892aa'} />
+                <Text style={[styles.navText, active ? { color: colors.purple } : null]}>{t(navItem.label)}</Text>
               </Pressable>
             );
           })}
@@ -684,35 +695,35 @@ export function IndividualAppScreen() {
       {/* Approved Passes Modal */}
       <ModalSheet
         visible={approvedPassesOpen}
-        title="Approved Passes"
+        title={t('Approved Passes')}
         onClose={() => setApprovedPassesOpen(false)}
       >
         {passesLoading ? (
-          <Text style={styles.activitySub}>Loading approved passes...</Text>
+          <Text style={styles.activitySub}>{t('Loading approved passes...')}</Text>
         ) : passes.approvedPasses.length ? (
           passes.approvedPasses.map((pass) => (
             <View key={pass.id} style={styles.approvedPassCard}>
               <View style={{ flex: 1 }}>
                 <Text style={styles.activityTitle}>{pass.event.name}</Text>
-                <Text style={styles.activitySub}>Event ID: {pass.event.eventCode}</Text>
+                <Text style={styles.activitySub}>{t('Event ID')}: {pass.event.eventCode}</Text>
                 <Text style={styles.activitySub}>
                   {pass.event.startDate === pass.event.endDate
                     ? pass.event.startDate
                     : `${pass.event.startDate} \u2013 ${pass.event.endDate}`}
                 </Text>
               </View>
-              <Pill label="Approved" tone="green" />
+              <Pill label={t('Approved')} tone="green" />
             </View>
           ))
         ) : (
-          <EmptyState text="No approved event passes yet." />
+          <EmptyState text={t('No approved event passes yet.')} />
         )}
       </ModalSheet>
 
       {/* Bottom Scan Camera Modal */}
       <ModalSheet
         visible={cameraScanOpen}
-        title="Scan QR Code"
+        title={t('Scan QR Code')}
         onClose={() => {
           setCameraScanOpen(false);
           setScanBusyMessage('');
@@ -737,23 +748,23 @@ export function IndividualAppScreen() {
                 {scanBusyMessage ? (
                   <View style={styles.scanBusyBadge}>
                     <ActivityIndicator size="small" color={colors.white} />
-                    <Text style={styles.scanOverlayText}>{scanBusyMessage}</Text>
+                    <Text style={styles.scanOverlayText}>{t(scanBusyMessage)}</Text>
                   </View>
                 ) : (
                   <>
                     <View style={styles.scanFrame} />
-                    <Text style={styles.scanOverlayText}>Point camera at QR code</Text>
+                    <Text style={styles.scanOverlayText}>{t('Point camera at QR code')}</Text>
                   </>
                 )}
               </View>
             </View>
-            {scanError ? <NoticeBox text={scanError} /> : null}
+            {scanError ? <NoticeBox text={t(scanError)} /> : null}
           </>
         ) : (
           <>
-            {cameraError ? <NoticeBox text={cameraError} /> : null}
+            {cameraError ? <NoticeBox text={t(cameraError)} /> : null}
             <Button
-              title={cameraError ? 'Retry Camera Scanner' : 'Open Camera Scanner'}
+              title={t(cameraError ? 'Retry Camera Scanner' : 'Open Camera Scanner')}
               icon="camera"
               fullWidth
               onPress={() => void openCameraScanner()}
@@ -765,38 +776,39 @@ export function IndividualAppScreen() {
       {/* Gate Check-In Form (Fixed fields + enabled optional features) */}
       <ModalSheet
         visible={Boolean(checkInGate)}
-        title={checkInGate ? `Check In • ${checkInGate.name}` : 'Check In'}
+        title={checkInGate ? formatTranslated(language, 'checkInTitle', { gate: checkInGate.name }) : t('Check In')}
         onClose={() => setCheckInGate(null)}
       >
         {checkInGate ? (
           <>
             {checkInGate.organization ? <Text style={styles.detailRow}>{checkInGate.organization.org}</Text> : null}
-            <Field label="Name" value={individual?.name ?? ''} onChangeText={() => {}} editable={false} />
-            <Field label="Number" value={individual?.mobile ?? ''} onChangeText={() => {}} editable={false} />
+            <Field label={t('Name')} value={individual?.name ?? ''} onChangeText={() => {}} editable={false} />
+            <Field label={t('Number')} value={individual?.mobile ?? ''} onChangeText={() => {}} editable={false} />
             {isGateFieldEnabled(checkInGate, 'Location') ? (
-              <Field label="Location" value={checkInLocation} onChangeText={setCheckInLocation} placeholder="Your city / area" />
+              <Field label={t('Location')} value={checkInLocation} onChangeText={setCheckInLocation} placeholder={t('Your city / area')} />
             ) : null}
             {isGateFieldEnabled(checkInGate, 'Reason to Enter') ? (
               <SelectField
-                label="Reason to Enter"
+                label={t('Reason to Enter')}
                 value={checkInReason}
                 onChange={setCheckInReason}
                 options={REASON_TO_ENTER_OPTIONS}
-                placeholder="Select a reason"
+                formatOption={t}
+                placeholder={t('Select a reason')}
                 allowCustom
-                customPlaceholder="Type a custom reason"
+                customPlaceholder={t('Type a custom reason')}
               />
             ) : null}
             {isGateFieldEnabled(checkInGate, 'Room Number / House Number') ? (
-              <Field label="Room Number / House Number" value={checkInRoom} onChangeText={setCheckInRoom} placeholder="e.g. A-204" />
+              <Field label={t('Room Number / House Number')} value={checkInRoom} onChangeText={setCheckInRoom} placeholder={t('e.g. A-204')} />
             ) : null}
 
             {(checkInGate.fields || []).includes('Vehicle Number') ? (
               <Field
-                label="Vehicle Number"
+                label={t('Vehicle Number')}
                 value={checkInExtras['Vehicle Number'] ?? ''}
                 onChangeText={(v) => setCheckInExtras((prev) => ({ ...prev, 'Vehicle Number': v }))}
-                placeholder="e.g. MH-02-AB-1234"
+                placeholder={t('e.g. MH-02-AB-1234')}
                 autoCapitalize="characters"
               />
             ) : null}
@@ -804,10 +816,10 @@ export function IndividualAppScreen() {
             {customFields.map((field) => (
                 <Field
                   key={field}
-                  label={field}
+                  label={t(field)}
                   value={typeof checkInExtras[field] === 'string' ? checkInExtras[field] : ''}
                   onChangeText={(v) => setCheckInExtras((prev) => ({ ...prev, [field]: v }))}
-                  placeholder={`Enter ${field}`}
+                  placeholder={formatTranslated(language, 'enterField', { field })}
                 />
               ))}
 
@@ -848,9 +860,9 @@ export function IndividualAppScreen() {
               />
             ) : null}
 
-            {checkInNotice ? <NoticeBox text={checkInNotice} /> : null}
+            {checkInNotice ? <NoticeBox text={t(checkInNotice)} /> : null}
             <Button
-              title="Submit Entry"
+              title={t('Submit Entry')}
               variant="green"
               fullWidth
               loading={checkInBusy}
@@ -869,7 +881,7 @@ export function IndividualAppScreen() {
         onCapture={(uri) => {
           if (checkInCamera) {
             setCheckInExtras((prev) => ({ ...prev, [checkInCamera]: uri }));
-            toast(`${checkInCamera} captured`);
+            toast(t('Photo captured'));
           }
         }}
       />
@@ -879,26 +891,26 @@ export function IndividualAppScreen() {
         onClose={() => setCheckInSigOpen(false)}
         onSave={(sig) => {
           setCheckInExtras((prev) => ({ ...prev, Signature: sig }));
-          toast('Signature saved');
+          toast(t('Signature saved'));
         }}
       />
 
       {/* Exit Confirmation */}
-      <ModalSheet visible={Boolean(exitConfirm)} title="Exit Confirmation" onClose={() => setExitConfirm(null)}>
+      <ModalSheet visible={Boolean(exitConfirm)} title={t('Exit Confirmation')} onClose={() => setExitConfirm(null)}>
         {exitConfirm ? (
           <>
             <Text style={styles.detailRow}>
-              Existing entry found at <Text style={styles.bold}>{exitConfirm.gateName}</Text>.
+              {t('Existing entry found at')} <Text style={styles.bold}>{exitConfirm.gateName}</Text>.
             </Text>
-            <Text style={styles.detailRow}>Entry time: {exitConfirm.entry.entryTime}</Text>
+            <Text style={styles.detailRow}>{t('Entry time')}: {exitConfirm.entry.entryTime}</Text>
             <Button
-              title="Confirm Exit"
+              title={t('Confirm Exit')}
               variant="danger"
               fullWidth
               onPress={async () => {
                 await confirmIndividualExit(exitConfirm.entry.id);
                 setExitConfirm(null);
-                toast('Exit time recorded');
+                toast(t('Exit time recorded'));
                 setMobileTab('Activity');
                 await loadActivity(activityScope);
               }}
@@ -911,27 +923,31 @@ export function IndividualAppScreen() {
       {/* Event Scan Verification Result */}
       <ModalSheet
         visible={Boolean(eventScanResult)}
-        title={eventScanResult?.verified ? 'Participant Verified' : 'Entry Not Verified'}
+        title={t(eventScanResult?.verified ? 'Participant Verified' : 'Entry Not Verified')}
         onClose={() => setEventScanResult(null)}
       >
         {eventScanResult ? (
           <View style={{ gap: 8 }}>
-            <Pill label={eventScanResult.verified ? 'Approved' : 'Denied'} tone={eventScanResult.verified ? 'green' : 'rose'} />
+            <Pill label={t(eventScanResult.verified ? 'Approved' : 'Denied')} tone={eventScanResult.verified ? 'green' : 'rose'} />
             {eventScanResult.participantName ? <Text style={styles.bold}>{eventScanResult.participantName}</Text> : null}
             {eventScanResult.eventName ? <Text style={styles.detailRow}>{eventScanResult.eventName}</Text> : null}
-            <Text style={styles.detailRow}>{eventScanResult.message}</Text>
-            <Button title="OK" fullWidth onPress={() => setEventScanResult(null)} style={{ marginTop: 10 }} />
+            <Text style={styles.detailRow}>{t(eventScanResult.message)}</Text>
+            <Button title={t('OK')} fullWidth onPress={() => setEventScanResult(null)} style={{ marginTop: 10 }} />
           </View>
         ) : null}
       </ModalSheet>
 
       {/* Event Registration / Passes Modal */}
-      <ModalSheet visible={passModalOpen} title={loadedEvent ? `${loadedEvent.name} Registration` : 'Event Passes & Registration'} onClose={() => setPassModalOpen(false)}>
+      <ModalSheet
+        visible={passModalOpen}
+        title={loadedEvent ? `${loadedEvent.name} • ${t('Registration')}` : t('Event Passes & Registration')}
+        onClose={() => setPassModalOpen(false)}
+      >
         {!loadedEvent ? (
           <>
-            <Field label="Enter Event ID" value={passCode} onChangeText={setPassCode} placeholder="e.g. UBUNTU26" autoCapitalize="characters" />
+            <Field label={t('Enter Event ID')} value={passCode} onChangeText={setPassCode} placeholder="e.g. UBUNTU26" autoCapitalize="characters" />
             <Button
-              title="Continue"
+              title={t('Continue')}
               fullWidth
               onPress={async () => {
                 try {
@@ -957,7 +973,7 @@ export function IndividualAppScreen() {
                   });
                   setRegForm(initialForm);
                 } catch (e) {
-                  toast(e instanceof Error ? e.message : 'Event ID not found');
+                  toast(e instanceof Error ? e.message : t('Event ID not found'));
                 }
               }}
               style={{ marginTop: 8, marginBottom: 14 }}
@@ -965,14 +981,14 @@ export function IndividualAppScreen() {
 
             {pendingPassRequests.length > 0 ? (
               <>
-                <Text style={[styles.cardHeading, { marginTop: 10 }]}>Pending Requests</Text>
+                <Text style={[styles.cardHeading, { marginTop: 10 }]}>{t('Pending Requests')}</Text>
                 {pendingPassRequests.map((r) => (
                   <View key={r.id} style={styles.activityCard}>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.activityTitle}>{r.event.name}</Text>
                       <Text style={styles.activitySub}>{r.event.eventCode}</Text>
                     </View>
-                    <Pill label="Pending" tone="amber" />
+                    <Pill label={t('Pending')} tone="amber" />
                   </View>
                 ))}
               </>
@@ -983,23 +999,23 @@ export function IndividualAppScreen() {
             {loadedEvent.fields.map((f) => (
               <Field
                 key={f}
-                label={f}
+                label={t(f)}
                 value={regForm[f] ?? ''}
                 onChangeText={(v) => setRegForm((prev) => ({ ...prev, [f]: v }))}
-                placeholder={`Enter ${f}`}
+                placeholder={formatTranslated(language, 'enterField', { field: f })}
               />
             ))}
             <Button
-              title="Send Request"
+              title={t('Send Request')}
               variant="green"
               fullWidth
               onPress={async () => {
                 try {
                   await sendEventRequest(loadedEvent.id, regForm);
                   setPassModalOpen(false);
-                  toast('Request sent to Admin');
+                  toast(t('Request sent to Admin'));
                 } catch (e) {
-                  toast(e instanceof Error ? e.message : 'Unable to send request');
+                  toast(e instanceof Error ? e.message : t('Unable to send request'));
                 }
               }}
               style={{ marginTop: 10 }}
@@ -1009,46 +1025,47 @@ export function IndividualAppScreen() {
       </ModalSheet>
 
       {/* Edit Profile Modal */}
-      <ModalSheet visible={editProfileOpen} title="Edit Profile" onClose={() => setEditProfileOpen(false)}>
-        <Field label="Name" value={editName} onChangeText={setEditName} />
-        <Field label="Mobile Number" value={editMobile} onChangeText={setEditMobile} keyboardType="phone-pad" />
-        <Field label="Location" value={editLocation} onChangeText={setEditLocation} />
+      <ModalSheet visible={editProfileOpen} title={t('Edit Profile')} onClose={() => setEditProfileOpen(false)}>
+        <Field label={t('Name')} value={editName} onChangeText={setEditName} />
+        <Field label={t('Mobile Number')} value={editMobile} onChangeText={setEditMobile} keyboardType="phone-pad" />
+        <Field label={t('Location')} value={editLocation} onChangeText={setEditLocation} />
         <SelectField
-          label="Default Reason to Enter"
+          label={t('Default Reason to Enter')}
           value={editReasonToEnter}
           onChange={setEditReasonToEnter}
           options={REASON_TO_ENTER_OPTIONS}
-          placeholder="Select a reason"
+          formatOption={t}
+          placeholder={t('Select a reason')}
           allowCustom
-          customPlaceholder="Type a custom reason"
+          customPlaceholder={t('Type a custom reason')}
         />
         <Field
-          label="Room Number / House Number"
+          label={t('Room Number / House Number')}
           value={editRoomNumber}
           onChangeText={setEditRoomNumber}
-          placeholder="e.g. A-204"
+          placeholder={t('e.g. A-204')}
         />
-        <NoticeBox text="Changing mobile requires OTP verification in production." />
+        <NoticeBox text={t('Changing mobile requires OTP verification in production.')} />
         <Button
-          title="Save Changes"
+          title={t('Save Changes')}
           fullWidth
           onPress={async () => {
             await updateIndividualProfile(editName, editMobile, editLocation, editReasonToEnter, editRoomNumber);
             setEditProfileOpen(false);
-            toast('Profile updated');
+            toast(t('Profile updated'));
           }}
         />
       </ModalSheet>
 
       {/* Delete Account Confirmation Modal */}
-      <ModalSheet visible={deleteAcctOpen} title="Delete Account" onClose={() => setDeleteAcctOpen(false)}>
+      <ModalSheet visible={deleteAcctOpen} title={t('Delete Account')} onClose={() => setDeleteAcctOpen(false)}>
         <Text style={styles.detailRow}>
-          Are you sure you want to permanently delete your account ({individual?.name || individual?.mobile})? This cannot be undone.
+          {t('Are you sure you want to permanently delete your account')} ({individual?.name || individual?.mobile})? {t('This cannot be undone.')}
         </Text>
         <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
-          <Button title="Cancel" variant="secondary" onPress={() => setDeleteAcctOpen(false)} style={{ flex: 1 }} />
+          <Button title={t('Cancel')} variant="secondary" onPress={() => setDeleteAcctOpen(false)} style={{ flex: 1 }} />
           <Button
-            title="Delete Account"
+            title={t('Delete Account')}
             variant="danger"
             loading={deleteAcctBusy}
             onPress={async () => {
@@ -1056,9 +1073,9 @@ export function IndividualAppScreen() {
               try {
                 await deleteAccount();
                 setDeleteAcctOpen(false);
-                toast('Account deleted');
+                toast(t('Account deleted'));
               } catch (e) {
-                toast(e instanceof Error ? e.message : 'Unable to delete account');
+                toast(e instanceof Error ? e.message : t('Unable to delete account'));
               } finally {
                 setDeleteAcctBusy(false);
               }
@@ -1069,30 +1086,30 @@ export function IndividualAppScreen() {
       </ModalSheet>
 
       {/* Info / Support Modal */}
-      <ModalSheet visible={Boolean(infoModal)} title={infoModal ?? ''} onClose={() => setInfoModal(null)}>
+      <ModalSheet visible={Boolean(infoModal)} title={infoModal ? t(infoModal) : ''} onClose={() => setInfoModal(null)}>
         {infoModal === 'Report an Issue' || infoModal === 'Chat with Support' ? (
           <>
-            <Field label="How can we help?" value={issueMsg} onChangeText={setIssueMsg} placeholder="Describe your issue..." multiline />
+            <Field label={t('How can we help?')} value={issueMsg} onChangeText={setIssueMsg} placeholder={t('Describe your issue...')} multiline />
             <Button
-              title="Submit"
+              title={t('Submit')}
               fullWidth
               onPress={async () => {
                 if (issueMsg.trim().length < 5) {
-                  toast('Enter a short message');
+                  toast(t('Enter a short message'));
                   return;
                 }
                 await submitSupportIssue(infoModal, issueMsg.trim(), individual?.mobile ?? '');
                 setIssueMsg(TEST_PREFILL_ENABLED ? 'Testing the individual support form from the demo app.' : '');
                 setInfoModal(null);
-                toast('Submitted to IDYEE support');
+                toast(t('Submitted to IDYEE support'));
               }}
               style={{ marginTop: 10 }}
             />
           </>
         ) : (
           <>
-            <Text style={styles.detailRow}>{infoModal} information will appear here before Play Store release.</Text>
-            <Button title="Close" fullWidth onPress={() => setInfoModal(null)} style={{ marginTop: 12 }} />
+            <Text style={styles.detailRow}>{infoModal ? t(infoModal) : ''} — {t('Information will appear here before Play Store release.')}</Text>
+            <Button title={t('Close')} fullWidth onPress={() => setInfoModal(null)} style={{ marginTop: 12 }} />
           </>
         )}
       </ModalSheet>
@@ -1119,6 +1136,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  langStrip: {
+    backgroundColor: '#e7f0fc',
+    borderBottomWidth: 1,
+    borderBottomColor: '#d1e1f6',
+    paddingHorizontal: 16,
+    paddingVertical: 7,
+    alignItems: 'flex-end',
   },
   bellBtn: {
     width: 36,

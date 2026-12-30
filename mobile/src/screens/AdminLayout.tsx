@@ -14,6 +14,7 @@ import { useApp } from '../context/AppContext';
 import { colors } from '../theme';
 import type { AppScreen } from '../types';
 import { BrandLockup, Icon, type IconName } from '../components/Icon';
+import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { Button } from '../components/UI';
 
 const ADMIN_NAV: Array<{ screen: AppScreen; icon: IconName; label: string }> = [
@@ -38,14 +39,15 @@ interface AdminLayoutProps {
 export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutProps) {
   const { width } = useWindowDimensions();
   const isWide = width >= 880;
-  const { screen, go, admin, logout } = useApp();
+  const showHeaderLang = width >= 640;
+  const { screen, go, admin, logout, t } = useApp();
   const [drawerOpen, setDrawerOpen] = useState(false);
 
   const initial = (admin?.contact || 'A').slice(0, 1).toUpperCase();
 
   const renderNavItems = (closeOnPress = false) => (
     <>
-      <Text style={styles.navCaption}>WORKSPACE</Text>
+      <Text style={styles.navCaption}>{t('WORKSPACE')}</Text>
       {ADMIN_NAV.map((item) => {
         const active = screen === item.screen;
         return (
@@ -60,21 +62,23 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
             <View style={[styles.navIconBox, active ? styles.navIconBoxActive : null]}>
               <Icon name={item.icon} size={17} color={active ? colors.white : '#cfe4fc'} />
             </View>
-            <Text style={[styles.navLabel, active ? styles.navLabelActive : null]}>{item.label}</Text>
+            <Text style={[styles.navLabel, active ? styles.navLabelActive : null]}>{t(item.label)}</Text>
             {active ? <View style={styles.activeDot} /> : null}
           </Pressable>
         );
       })}
       <View style={styles.sidebarFoot}>
+        <Text style={styles.navCaption}>{t('LANGUAGE')}</Text>
+        <LanguageSwitcher variant="dark" compact style={{ marginBottom: 10 }} />
         <View style={styles.secureCard}>
           <Icon name="shield" size={18} color="#7fe3bf" />
           <View style={{ flex: 1 }}>
-            <Text style={styles.secureTitle}>Secure access</Text>
-            <Text style={styles.secureSub}>Live API mode</Text>
+            <Text style={styles.secureTitle}>{t('Secure access')}</Text>
+            <Text style={styles.secureSub}>{t('Live API mode')}</Text>
           </View>
         </View>
         <Button
-          title="Switch View"
+          title={t('Switch View')}
           variant="ghost"
           small
           icon="logout"
@@ -100,6 +104,7 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
           <BrandLockup inverted compact />
         </View>
         <View style={styles.topRight}>
+          {showHeaderLang ? <LanguageSwitcher variant="dark" compact /> : null}
           <Pressable onPress={() => go('notifications')} style={styles.iconBtn}>
             <Icon name="bell" size={19} color={colors.white} />
           </Pressable>
@@ -108,6 +113,12 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
           </Pressable>
         </View>
       </LinearGradient>
+
+      {!showHeaderLang ? (
+        <View style={styles.mobileLangBar}>
+          <LanguageSwitcher variant="dark" compact />
+        </View>
+      ) : null}
 
       <View style={styles.shell}>
         {isWide ? (
@@ -135,9 +146,9 @@ export function AdminLayout({ title, subtitle, actions, children }: AdminLayoutP
           <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.mainContent}>
             <View style={styles.pageHead}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.eyebrow}>IDYEE / {title.toUpperCase()}</Text>
-                <Text style={styles.pageTitle}>{title}</Text>
-                {subtitle ? <Text style={styles.pageSub}>{subtitle}</Text> : null}
+                <Text style={styles.eyebrow}>IDYEE / {t(title).toUpperCase()}</Text>
+                <Text style={styles.pageTitle}>{t(title)}</Text>
+                {subtitle ? <Text style={styles.pageSub}>{t(subtitle)}</Text> : null}
               </View>
               {actions ? <View style={styles.headActions}>{actions}</View> : null}
             </View>
@@ -189,6 +200,14 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
+  },
+  mobileLangBar: {
+    backgroundColor: '#082b57',
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.12)',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    alignItems: 'flex-end',
   },
   iconBtn: {
     width: 38,

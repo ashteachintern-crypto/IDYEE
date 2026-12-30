@@ -13,6 +13,7 @@ import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as LocalAuthentication from 'expo-local-authentication';
 import Svg, { Line, Path } from 'react-native-svg';
 import { colors } from '../theme';
+import { useApp } from '../context/AppContext';
 import { Button, ModalSheet, NoticeBox, Pill } from './UI';
 
 async function verifyWebBiometric(): Promise<{ verified: boolean; label: string }> {
@@ -125,6 +126,7 @@ export function CameraCaptureModal({
   onClose,
   onCapture,
 }: CameraCaptureModalProps) {
+  const { t } = useApp();
   const cameraRef = useRef<CameraView | null>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [busy, setBusy] = useState(false);
@@ -141,16 +143,16 @@ export function CameraCaptureModal({
       if (!res?.granted) {
         setCamError(
           Platform.OS === 'web'
-            ? 'Camera access was denied or unavailable. Browsers require HTTPS or localhost for live camera.'
-            : 'Camera permission denied. Please allow camera access to capture a photo.',
+            ? t('Camera access was denied or unavailable. Browsers require HTTPS or localhost for live camera.')
+            : t('Camera permission denied. Please allow camera access to capture a photo.'),
         );
       }
     } catch {
-      setCamError('Camera permission unavailable. Check device/browser permissions and try again.');
+      setCamError(t('Camera permission unavailable. Check device/browser permissions and try again.'));
     } finally {
       setRequestingPermission(false);
     }
-  }, [requestPermission]);
+  }, [requestPermission, t]);
 
   useEffect(() => {
     if (!visible) {
@@ -167,7 +169,7 @@ export function CameraCaptureModal({
 
   const handleCapture = async () => {
     if (!cameraRef.current) {
-      setCamError('Camera is still starting. Please wait a moment and try again.');
+      setCamError(t('Camera is still starting. Please wait a moment and try again.'));
       return;
     }
     setBusy(true);
@@ -186,14 +188,14 @@ export function CameraCaptureModal({
             : `data:image/jpeg;base64,${raw}`,
         );
       } else {
-        setCamError('Could not capture photo. Please try again.');
+        setCamError(t('Could not capture photo. Please try again.'));
       }
     } catch (err) {
       const code = err && typeof err === 'object' && 'code' in err ? String((err as { code?: unknown }).code) : '';
       setCamError(
         code === 'ERR_CAMERA_NOT_READY'
-          ? 'Camera is still starting. Please wait a moment and try again.'
-          : 'Could not capture photo from camera. Please try again.',
+          ? t('Camera is still starting. Please wait a moment and try again.')
+          : t('Could not capture photo from camera. Please try again.'),
       );
     } finally {
       setBusy(false);
@@ -208,15 +210,15 @@ export function CameraCaptureModal({
   };
 
   return (
-    <ModalSheet visible={visible} title={title} onClose={onClose}>
+    <ModalSheet visible={visible} title={t(title)} onClose={onClose}>
       {previewUri ? (
         <View style={{ gap: 12 }}>
           <View style={styles.cameraBox}>
             <Image source={{ uri: previewUri }} style={{ width: '100%', height: '100%' }} resizeMode="cover" />
           </View>
           <View style={styles.rowBtns}>
-            <Button title="Retake" variant="secondary" icon="refresh" onPress={() => setPreviewUri(null)} style={{ flex: 1 }} />
-            <Button title="Use Photo" variant="green" icon="check" onPress={handleConfirmPhoto} style={{ flex: 1 }} />
+            <Button title={t('Retake')} variant="secondary" icon="refresh" onPress={() => setPreviewUri(null)} style={{ flex: 1 }} />
+            <Button title={t('Use Photo')} variant="green" icon="check" onPress={handleConfirmPhoto} style={{ flex: 1 }} />
           </View>
         </View>
       ) : visible && permission?.granted ? (
@@ -228,37 +230,37 @@ export function CameraCaptureModal({
               style={{ flex: 1 }}
               facing={facing}
               onMountError={(event) => {
-                setCamError(event?.message || 'Unable to start camera preview.');
+                setCamError(event?.message || t('Unable to start camera preview.'));
               }}
             />
             <View pointerEvents="none" style={styles.camOverlay}>
               <View style={isFace ? styles.faceGuide : styles.vehicleGuide} />
               <Text style={styles.camGuideText}>
-                {isFace ? 'Align face inside the frame' : 'Capture vehicle & license plate'}
+                {isFace ? t('Align face inside the frame') : t('Capture vehicle & license plate')}
               </Text>
             </View>
           </View>
           {camError ? <NoticeBox text={camError} /> : null}
           <View style={styles.rowBtns}>
-            <Button title="Cancel" variant="secondary" onPress={onClose} style={{ flex: 1 }} />
-            <Button title="Capture Photo" icon="camera" loading={busy} onPress={() => void handleCapture()} style={{ flex: 1 }} />
+            <Button title={t('Cancel')} variant="secondary" onPress={onClose} style={{ flex: 1 }} />
+            <Button title={t('Capture Photo')} icon="camera" loading={busy} onPress={() => void handleCapture()} style={{ flex: 1 }} />
           </View>
         </View>
       ) : requestingPermission ? (
         <View style={{ gap: 12 }}>
           <View style={[styles.cameraBox, { alignItems: 'center', justifyContent: 'center', gap: 10 }]}>
             <ActivityIndicator size="large" color={colors.white} />
-            <Text style={styles.camGuideText}>Opening camera...</Text>
+            <Text style={styles.camGuideText}>{t('Opening camera...')}</Text>
           </View>
-          <Button title="Cancel" variant="ghost" fullWidth onPress={onClose} />
+          <Button title={t('Cancel')} variant="ghost" fullWidth onPress={onClose} />
         </View>
       ) : (
         <View style={{ gap: 12 }}>
           <NoticeBox
-            text={camError || 'Allow camera access to capture a live photo.'}
+            text={camError || t('Allow camera access to capture a live photo.')}
           />
-          <Button title="Allow Camera" icon="camera" fullWidth onPress={() => void requestCameraAccess()} />
-          <Button title="Cancel" variant="ghost" fullWidth onPress={onClose} />
+          <Button title={t('Allow Camera')} icon="camera" fullWidth onPress={() => void requestCameraAccess()} />
+          <Button title={t('Cancel')} variant="ghost" fullWidth onPress={onClose} />
         </View>
       )}
     </ModalSheet>
@@ -391,9 +393,11 @@ export function SignaturePadModal({ visible, onClose, onSave }: SignaturePadModa
     }
   };
 
+  const { t } = useApp();
+
   return (
-    <ModalSheet visible={visible} title="Digital Signature" onClose={onClose}>
-      <Text style={styles.hint}>Sign inside the box below using your finger, stylus, or mouse.</Text>
+    <ModalSheet visible={visible} title={t('Digital Signature')} onClose={onClose}>
+      <Text style={styles.hint}>{t('Sign inside the box below using your finger, stylus, or mouse.')}</Text>
       {Platform.OS === 'web' ? (
         <div
           ref={webBoxRef}
@@ -490,9 +494,9 @@ export function SignaturePadModal({ visible, onClose, onSave }: SignaturePadModa
       )}
 
       <View style={styles.rowBtns}>
-        <Button title="Clear" variant="secondary" onPress={handleClear} style={{ flex: 1 }} />
+        <Button title={t('Clear')} variant="secondary" onPress={handleClear} style={{ flex: 1 }} />
         <Button
-          title="Save Signature"
+          title={t('Save Signature')}
           icon="check"
           disabled={!paths.length}
           onPress={handleSave}
@@ -504,30 +508,31 @@ export function SignaturePadModal({ visible, onClose, onSave }: SignaturePadModa
 }
 
 export function EntryMediaBadges({ details }: { details?: Record<string, string> }) {
+  const { t } = useApp();
   if (!details) return null;
   return (
     <View style={{ gap: 10, marginTop: 8 }}>
       {details.Biometric ? (
         <View style={styles.mediaRow}>
-          <Text style={styles.mediaLabel}>Biometric</Text>
-          <Pill label={details.Biometric} tone="green" />
+          <Text style={styles.mediaLabel}>{t('Biometric')}</Text>
+          <Pill label={t(details.Biometric)} tone="green" />
         </View>
       ) : null}
       {details['Face Photo'] ? (
         <View style={styles.mediaBlock}>
-          <Text style={styles.mediaLabel}>Face Photo</Text>
+          <Text style={styles.mediaLabel}>{t('Face Photo')}</Text>
           <Image source={{ uri: details['Face Photo'] }} style={styles.largePhoto} resizeMode="cover" />
         </View>
       ) : null}
       {details['Vehicle Photo'] ? (
         <View style={styles.mediaBlock}>
-          <Text style={styles.mediaLabel}>Vehicle Photo</Text>
+          <Text style={styles.mediaLabel}>{t('Vehicle Photo')}</Text>
           <Image source={{ uri: details['Vehicle Photo'] }} style={styles.largePhoto} resizeMode="cover" />
         </View>
       ) : null}
       {details.Signature ? (
         <View style={styles.mediaBlock}>
-          <Text style={styles.mediaLabel}>Signature</Text>
+          <Text style={styles.mediaLabel}>{t('Signature')}</Text>
           <SignaturePreview value={details.Signature} width={220} height={88} />
         </View>
       ) : null}
@@ -548,24 +553,25 @@ export function CaptureActionField({
   onPress: () => void;
   isSignature?: boolean;
 }) {
+  const { t } = useApp();
   return (
     <View style={styles.captureRow}>
       <View style={{ flex: 1 }}>
-        <Text style={styles.captureLabel}>{label}</Text>
+        <Text style={styles.captureLabel}>{t(label)}</Text>
         {value ? (
           isSignature ? (
             <SignaturePreview value={value} width={118} height={44} />
           ) : value.startsWith('data:') || value.startsWith('file:') ? (
             <Image source={{ uri: value }} style={styles.thumb} resizeMode="cover" />
           ) : (
-            <Pill label={value} tone="green" />
+            <Pill label={t(value)} tone="green" />
           )
         ) : (
-          <Text style={styles.placeholder}>Not captured yet</Text>
+          <Text style={styles.placeholder}>{t('Not captured yet')}</Text>
         )}
       </View>
       <Button
-        title={value ? 'Retake' : label === 'Biometric' ? 'Verify' : isSignature ? 'Sign' : 'Camera'}
+        title={t(value ? 'Retake' : label === 'Biometric' ? 'Verify' : isSignature ? 'Sign' : 'Camera')}
         icon={icon}
         variant={value ? 'secondary' : 'primary'}
         small
