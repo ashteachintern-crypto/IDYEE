@@ -33,6 +33,15 @@ import type {
 const TOKEN_KEY = 'idyee_jwt_token';
 const API_URL_KEY = 'idyee_api_url';
 const LANGUAGE_KEY = 'idyee_language';
+const RETIRED_API_HOSTS = new Set(['idyee-backend.onrender.com']);
+
+function isRetiredApiUrl(url: string): boolean {
+  try {
+    return RETIRED_API_HOSTS.has(new URL(url).hostname.toLowerCase());
+  } catch {
+    return url.toLowerCase().includes('idyee-backend.onrender.com');
+  }
+}
 
 function withRequiredEventCardFields(fields: string[] = []): string[] {
   const required = new Set(REQUIRED_EVENT_ID_CARD_FIELDS.map((field) => field.toLowerCase()));
@@ -302,7 +311,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       const initialUrl = Platform.OS === 'web' ? window.location.href : await Linking.getInitialURL().catch(() => null);
       const target = initialUrl ? parseQrTarget(initialUrl) : null;
       const gateLink = target?.kind === 'gate' ? target : null;
-      if (savedUrl) setApiUrlState(savedUrl);
+      const defaultUrl = getDefaultApiUrl();
+      if (savedUrl) {
+        if (isRetiredApiUrl(savedUrl) && !isRetiredApiUrl(defaultUrl)) {
+          await removeStoredItem(API_URL_KEY);
+          setApiUrlState(defaultUrl);
+        } else {
+          setApiUrlState(savedUrl);
+        }
+      }
       if (savedToken) setToken(savedToken);
       if (savedLanguage === 'en' || savedLanguage === 'hi' || savedLanguage === 'mr') {
         setLanguageState(savedLanguage);
@@ -333,6 +350,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const setApiUrl = useCallback(async (u: string) => {
     const clean = u.trim().replace(/\/+$/, '');
+    if (!clean) {
+      const fallback = getDefaultApiUrl();
+      setApiUrlState(fallback);
+      await removeStoredItem(API_URL_KEY);
+      return;
+    }
     setApiUrlState(clean);
     await setStoredItem(API_URL_KEY, clean);
   }, []);
