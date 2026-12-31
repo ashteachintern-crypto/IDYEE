@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { type RequestHandler } from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
@@ -14,8 +14,13 @@ import { eventsRouter } from './routes/events.routes';
 import { individualRouter } from './routes/individual.routes';
 import { supportRouter } from './routes/support.routes';
 
-export function createApp() {
+export interface AppOptions {
+  beforeApi?: RequestHandler;
+}
+
+export function createApp(options: AppOptions = {}) {
   const app = express();
+  app.set('trust proxy', 1);
 
   app.use(helmet());
   app.use(
@@ -34,6 +39,10 @@ export function createApp() {
   });
   app.use('/api', limiter);
 
+  app.get('/', (_req, res) => {
+    res.json({ status: 'ok', service: 'idyee-backend', health: '/api/health' });
+  });
+
   app.get('/api/health', async (_req, res) => {
     try {
       await prisma.$queryRaw`SELECT 1`;
@@ -42,6 +51,10 @@ export function createApp() {
       res.status(503).json({ status: 'degraded', service: 'idyee-backend', database: 'disconnected' });
     }
   });
+
+  if (options.beforeApi) {
+    app.use('/api', options.beforeApi);
+  }
 
   app.use('/api/auth', authRouter);
   app.use('/api/admin', adminRouter);

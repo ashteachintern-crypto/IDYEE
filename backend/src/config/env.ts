@@ -18,14 +18,17 @@ const parsed = envSchema.safeParse({
   ...process.env,
   DATABASE_URL:
     process.env.DATABASE_URL ??
+    process.env.DATABASE_URL_POOLED ??
+    process.env.POSTGRES_URL ??
     (process.env.NODE_ENV === 'production'
       ? undefined
       : 'postgresql://idyee:idyee_dev_password@localhost:5432/idyee_db?schema=public'),
 });
 
 if (!parsed.success) {
-  console.error('Invalid environment configuration:', parsed.error.flatten().fieldErrors);
-  process.exit(1);
+  const errors = parsed.error.flatten().fieldErrors;
+  console.error('Invalid environment configuration:', errors);
+  throw new Error(`Invalid environment configuration: ${JSON.stringify(errors)}`);
 }
 
 export const env = parsed.data;
