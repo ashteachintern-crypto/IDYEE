@@ -3,6 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { rateLimit } from 'express-rate-limit';
 import { env } from './config/env';
+import { bootstrapLiveAdmin } from './lib/bootstrapLiveAdmin';
 import { prisma } from './lib/prisma';
 import { errorHandler, notFoundHandler } from './middleware/error';
 import { authRouter } from './routes/auth.routes';
@@ -70,3 +71,31 @@ export function createApp(options: AppOptions = {}) {
 
   return app;
 }
+
+let bootstrapPromise: Promise<void> | null = null;
+
+function ensureBootstrapped(): Promise<void> {
+  if (env.NODE_ENV !== 'production') {
+    return Promise.resolve();
+  }
+  if (!bootstrapPromise) {
+    bootstrapPromise = bootstrapLiveAdmin().catch((error) => {
+      bootstrapPromise = null;
+      throw error;
+    });
+  }
+  return bootstrapPromise;
+}
+
+const app = createApp({
+  beforeApi: async (_req, _res, next) => {
+    try {
+      await ensureBootstrapped();
+      next();
+    } catch (error) {
+      next(error);
+    }
+  },
+});
+
+export default app;

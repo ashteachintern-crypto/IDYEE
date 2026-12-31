@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "IDYEE REST API — Node.js + Express + TypeScript + PostgreSQL (Prisma)",
-  "main": "dist/index.js",
+  "main": "dist/app.js",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "prisma generate && tsc -p tsconfig.json",
