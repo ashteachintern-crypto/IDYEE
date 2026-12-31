@@ -1,7 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors } from '../theme';
-import { DEFAULT_MAP_COORDS, type MapCoords } from './mapHtml';
+import {
+  DEFAULT_MAP_COORDS,
+  MAP_PIN_ANCHOR,
+  MAP_PIN_SIZE,
+  MAP_PIN_SVG,
+  type MapCoords,
+} from './mapHtml';
 
 export interface InteractiveMapViewProps {
   value: MapCoords | null;
@@ -92,13 +98,6 @@ function loadLeaflet(): Promise<LeafletGlobal> {
   return leafletPromise;
 }
 
-const PIN_SVG =
-  '<svg viewBox="0 0 34 42" width="34" height="42" xmlns="http://www.w3.org/2000/svg" style="filter:drop-shadow(0 6px 10px rgba(36,22,95,0.35));transform:translate(-2px,-4px)">' +
-  '<path d="M17 1C8.2 1 1 8.1 1 16.8c0 11.4 16 24.2 16 24.2s16-12.8 16-24.2C33 8.1 25.8 1 17 1z" fill="#0b3d70" stroke="#ffffff" stroke-width="2.5"/>' +
-  '<circle cx="17" cy="16.5" r="6" fill="#ffffff"/>' +
-  '<circle cx="17" cy="16.5" r="3" fill="#10b981"/>' +
-  '</svg>';
-
 export function InteractiveMapView({ value, focusTarget, height, onChange }: InteractiveMapViewProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<LeafletMap | null>(null);
@@ -135,9 +134,9 @@ export function InteractiveMapView({ value, focusTarget, height, onChange }: Int
 
         const pinIcon = L.divIcon({
           className: 'idyee-pin-wrap',
-          iconSize: [34, 42],
-          iconAnchor: [17, 40],
-          html: PIN_SVG,
+          iconSize: MAP_PIN_SIZE,
+          iconAnchor: MAP_PIN_ANCHOR,
+          html: MAP_PIN_SVG,
         });
 
         const placeMarker = (lat: number, lng: number) => {
@@ -195,9 +194,9 @@ export function InteractiveMapView({ value, focusTarget, height, onChange }: Int
     const map = mapRef.current;
     const pinIcon = L.divIcon({
       className: 'idyee-pin-wrap',
-      iconSize: [34, 42],
-      iconAnchor: [17, 40],
-      html: PIN_SVG,
+      iconSize: MAP_PIN_SIZE,
+      iconAnchor: MAP_PIN_ANCHOR,
+      html: MAP_PIN_SVG,
     });
 
     if (!markerRef.current) {

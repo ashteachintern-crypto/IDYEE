@@ -228,7 +228,7 @@ export function LocationMapPicker({
         </Pressable>
       ) : (
         <Text style={styles.helperText}>
-          {t('Tap anywhere on the map or drag the purple pin to mark your exact gate.')}
+          {t('Tap anywhere on the map or drag the red pin to mark your exact gate.')}
         </Text>
       )}
 

@@ -8,6 +8,36 @@ export const DEFAULT_MAP_COORDS: MapCoords = {
   longitude: 72.8526,
 };
 
+export const MAP_PIN_SIZE: [number, number] = [36, 48];
+export const MAP_PIN_ANCHOR: [number, number] = [18, 46];
+
+/** Shared 3D glossy red pushpin SVG for both Web Leaflet and native WebView maps. */
+export const MAP_PIN_SVG =
+  '<svg class="idyee-pin" width="36" height="48" viewBox="0 0 36 48" xmlns="http://www.w3.org/2000/svg" style="display:block;filter:drop-shadow(0 3px 4px rgba(15,23,42,0.34))">' +
+  '<defs>' +
+  '<radialGradient id="idyee-pin-ball" cx="56%" cy="34%" r="64%" fx="64%" fy="28%">' +
+  '<stop offset="0%" stop-color="#ff3b30"/>' +
+  '<stop offset="48%" stop-color="#e30917"/>' +
+  '<stop offset="82%" stop-color="#a8000c"/>' +
+  '<stop offset="100%" stop-color="#6e0006"/>' +
+  '</radialGradient>' +
+  '<linearGradient id="idyee-pin-stem" x1="0%" y1="0%" x2="100%" y2="0%">' +
+  '<stop offset="0%" stop-color="#4b5563"/>' +
+  '<stop offset="32%" stop-color="#d1d5db"/>' +
+  '<stop offset="52%" stop-color="#ffffff"/>' +
+  '<stop offset="76%" stop-color="#9ca3af"/>' +
+  '<stop offset="100%" stop-color="#374151"/>' +
+  '</linearGradient>' +
+  '</defs>' +
+  '<ellipse cx="18" cy="46" rx="5.5" ry="1.9" fill="rgba(15,23,42,0.22)"/>' +
+  '<path d="M16.55 22 L19.45 22 L18.65 42.5 L18 46 L17.35 42.5 Z" fill="url(#idyee-pin-stem)" stroke="#4b5563" stroke-width="0.45" stroke-linejoin="round"/>' +
+  '<ellipse cx="18" cy="23.2" rx="2.4" ry="0.9" fill="rgba(60,0,0,0.42)"/>' +
+  '<circle cx="18" cy="12.5" r="11" fill="url(#idyee-pin-ball)" stroke="#93000a" stroke-width="0.7"/>' +
+  '<ellipse cx="22.1" cy="8.7" rx="3.4" ry="2.2" transform="rotate(34 22.1 8.7)" fill="rgba(255,255,255,0.28)"/>' +
+  '<ellipse cx="22.3" cy="8.4" rx="2" ry="1.35" transform="rotate(34 22.3 8.4)" fill="rgba(255,255,255,0.92)"/>' +
+  '<circle cx="24.5" cy="12.4" r="0.75" fill="rgba(255,255,255,0.58)"/>' +
+  '</svg>';
+
 function sanitizeCoord(value: number, min: number, max: number, fallback: number): number {
   if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
   return Math.min(max, Math.max(min, value));
@@ -35,9 +65,7 @@ export function buildLeafletMapHtml(initialCenter: MapCoords, initialPin: MapCoo
   html, body, #map { margin: 0; padding: 0; width: 100%; height: 100%; background: #eef1f9; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
   .idyee-pin-wrap { background: transparent; border: 0; }
   .idyee-pin {
-    width: 34px; height: 42px; position: relative;
-    filter: drop-shadow(0 6px 10px rgba(36, 22, 95, 0.35));
-    transform: translate(-2px, -4px);
+    width: ${MAP_PIN_SIZE[0]}px; height: ${MAP_PIN_SIZE[1]}px; position: relative;
   }
   .leaflet-control-attribution { font-size: 9px !important; background: rgba(255,255,255,0.78) !important; }
   .hint {
@@ -90,13 +118,9 @@ export function buildLeafletMapHtml(initialCenter: MapCoords, initialPin: MapCoo
 
     var pinIcon = L.divIcon({
       className: 'idyee-pin-wrap',
-      iconSize: [34, 42],
-      iconAnchor: [17, 40],
-      html: '<svg class="idyee-pin" viewBox="0 0 34 42" xmlns="http://www.w3.org/2000/svg">' +
-            '<path d="M17 1C8.2 1 1 8.1 1 16.8c0 11.4 16 24.2 16 24.2s16-12.8 16-24.2C33 8.1 25.8 1 17 1z" fill="#0b3d70" stroke="#ffffff" stroke-width="2.5"/>' +
-            '<circle cx="17" cy="16.5" r="6" fill="#ffffff"/>' +
-            '<circle cx="17" cy="16.5" r="3" fill="#10b981"/>' +
-            '</svg>'
+      iconSize: [${MAP_PIN_SIZE[0]}, ${MAP_PIN_SIZE[1]}],
+      iconAnchor: [${MAP_PIN_ANCHOR[0]}, ${MAP_PIN_ANCHOR[1]}],
+      html: ${JSON.stringify(MAP_PIN_SVG)}
     });
 
     var marker = null;

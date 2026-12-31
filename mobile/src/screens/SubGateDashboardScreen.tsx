@@ -119,6 +119,7 @@ export function SubGateDashboardScreen() {
             icon="logout"
             small
             variant="ghost"
+            textColor={colors.white}
             onPress={() => void logout('adminChoices')}
             style={{ backgroundColor: 'rgba(255,255,255,0.18)', borderColor: 'rgba(255,255,255,0.35)' }}
           />
