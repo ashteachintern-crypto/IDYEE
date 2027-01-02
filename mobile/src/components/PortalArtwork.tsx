@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Line, Path, Polygon, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Line, Path, Polygon, Rect } from 'react-native-svg';
 import { useApp } from '../context/AppContext';
 import { cardShadow, colors } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -11,43 +11,98 @@ interface PortalPageShellProps {
   children: React.ReactNode;
   onSecurityPress?: () => void;
   topLeftSlot?: React.ReactNode;
+  centerDesktopContent?: boolean;
 }
 
-/** Shared navy top bar, clean sky gradient, and non-stretched subtle skyline accents for auth screens. */
-export function PortalPageShell({ children, onSecurityPress, topLeftSlot }: PortalPageShellProps) {
-  const { t } = useApp();
+function GateTopBarLogo() {
   return (
-    <LinearGradient colors={['#f5f8fd', '#eef4fc', '#e7effa']} style={styles.root}>
-      <View style={styles.topBar}>
-        <View style={styles.topBrand}>
-          <View style={styles.idSquare}>
-            <Text style={styles.idSquareText}>ID</Text>
-          </View>
-          <View style={styles.brandDivider} />
-          <View>
-            <Text style={styles.brandName}>IDYEE</Text>
-            <Text style={styles.brandTag}>{t('SMART ENTRY')}</Text>
-          </View>
-        </View>
+    <Svg width={32} height={28} viewBox="0 0 36 32">
+      <Rect x="2.5" y="7" width="4" height="21" rx="1" fill="#ffffff" />
+      <Rect x="1.5" y="5" width="6" height="2.4" rx="1" fill="#cfe2fb" />
+      <Rect x="29.5" y="7" width="4" height="21" rx="1" fill="#ffffff" />
+      <Rect x="28.5" y="5" width="6" height="2.4" rx="1" fill="#cfe2fb" />
+      <Path d="M6.5 27.5 V13.5 Q18 4.5 29.5 13.5 V27.5 Z" fill="none" stroke="#ffffff" strokeWidth="2.1" />
+      <Line x1="18" y1="9" x2="18" y2="27.5" stroke="#ffffff" strokeWidth="1.9" />
+      <Line x1="12" y1="11.5" x2="12" y2="27.5" stroke="#ffffff" strokeWidth="1.5" />
+      <Line x1="24" y1="11.5" x2="24" y2="27.5" stroke="#ffffff" strokeWidth="1.5" />
+      <Line x1="6.5" y1="19" x2="29.5" y2="19" stroke="#ffffff" strokeWidth="1.6" />
+    </Svg>
+  );
+}
 
-        <Pressable
-          disabled={!onSecurityPress}
-          onPress={onSecurityPress}
-          accessibilityLabel={onSecurityPress ? 'Live API settings' : undefined}
-          style={({ pressed }) => [styles.topRightChip, pressed && onSecurityPress ? { opacity: 0.78 } : null]}
-        >
-          <Icon name="shield" size={16} color={colors.white} strokeWidth={2} />
-          <Text style={styles.topRightText}>{t('Secure • Simple • Smart')}</Text>
-        </Pressable>
+/** Shared shell: preserves classic mobile sky/hills layout while rendering crisp white-mist desktop framing. */
+export function PortalPageShell({
+  children,
+  onSecurityPress,
+  topLeftSlot,
+  centerDesktopContent = false,
+}: PortalPageShellProps) {
+  const { width } = useWindowDimensions();
+  const isDesktop = width >= 760;
+  const { t } = useApp();
+
+  const gradientColors: readonly [string, string, string] = isDesktop
+    ? ['#ffffff', '#fdfeff', '#eef4fc']
+    : ['#eaf2fd', '#f4f8fe', '#e4eefb'];
+
+  return (
+    <LinearGradient
+      colors={gradientColors}
+      locations={isDesktop ? [0, 0.62, 1] : undefined}
+      style={styles.root}
+    >
+      <View style={[styles.topBar, isDesktop ? styles.topBarDesktop : null]}>
+        {isDesktop ? (
+          <View style={styles.topBrand}>
+            <GateTopBarLogo />
+            <Text style={styles.brandNameDesktop}>IDYEE</Text>
+          </View>
+        ) : (
+          <View style={styles.topBrand}>
+            <View style={styles.idSquare}>
+              <Text style={styles.idSquareText}>ID</Text>
+            </View>
+            <View style={styles.brandDivider} />
+            <View>
+              <Text style={styles.brandName}>IDYEE</Text>
+              <Text style={styles.brandTag}>{t('SMART ENTRY')}</Text>
+            </View>
+          </View>
+        )}
+
+        <View style={styles.topRightRow}>
+          <Pressable
+            disabled={!onSecurityPress}
+            onPress={onSecurityPress}
+            accessibilityLabel={onSecurityPress ? 'Live API settings' : undefined}
+            style={({ pressed }) => [styles.topRightChip, pressed && onSecurityPress ? { opacity: 0.78 } : null]}
+          >
+            <Icon name="shield" size={isDesktop ? 18 : 16} color={colors.white} strokeWidth={2} />
+            {isDesktop ? <View style={styles.topRightDivider} /> : null}
+            <Text style={[styles.topRightText, isDesktop ? styles.topRightTextDesktop : null]}>
+              {t('Secure • Simple • Smart')}
+            </Text>
+          </Pressable>
+          {isDesktop && !topLeftSlot ? <LanguageSwitcher variant="dark" compact /> : null}
+        </View>
       </View>
 
       <View style={styles.bodyWrap}>
-        <PortalScenicBackdrop />
-        <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
-          <View style={styles.langBar}>
-            <View>{topLeftSlot}</View>
-            <LanguageSwitcher variant="light" compact />
-          </View>
+        <PortalScenicBackdrop isDesktop={isDesktop} width={width} />
+        <ScrollView
+          contentContainerStyle={[
+            styles.scrollContent,
+            isDesktop ? styles.scrollContentDesktop : null,
+            isDesktop && centerDesktopContent ? styles.scrollContentCentered : null,
+          ]}
+          showsVerticalScrollIndicator={false}
+        >
+          {(!isDesktop || topLeftSlot) ? (
+            <View style={[styles.langBar, isDesktop ? styles.langBarDesktop : null]}>
+              <View>{topLeftSlot}</View>
+              <LanguageSwitcher variant="light" compact />
+            </View>
+          ) : null}
           {children}
         </ScrollView>
       </View>
@@ -55,49 +110,120 @@ export function PortalPageShell({ children, onSecurityPress, topLeftSlot }: Port
   );
 }
 
-function PortalScenicBackdrop() {
-  const { width } = useWindowDimensions();
-  const showSideCity = width >= 720;
+function DesktopCityTreesLeft({ opacity }: { opacity: number }) {
+  return (
+    <Svg width={300} height={340} viewBox="0 0 300 340" style={{ opacity }}>
+      {/* Soft pale-blue skyline towers */}
+      <Rect x="0" y="64" width="118" height="276" rx="5" fill="#e9f1fb" />
+      <Rect x="94" y="138" width="66" height="202" rx="5" fill="#f0f5fd" />
+      {/* Subtle windows */}
+      {[92, 118, 144, 170, 196, 222].map((y) => (
+        <React.Fragment key={`lw-${y}`}>
+          <Rect x="16" y={y} width="16" height="16" rx="2" fill="#f7fafe" />
+          <Rect x="44" y={y} width="16" height="16" rx="2" fill="#f7fafe" />
+          <Rect x="72" y={y} width="16" height="16" rx="2" fill="#f7fafe" />
+        </React.Fragment>
+      ))}
+      {[158, 184, 210, 236].map((y) => (
+        <React.Fragment key={`lmw-${y}`}>
+          <Rect x="108" y={y} width="12" height="13" rx="2" fill="#f8fbff" />
+          <Rect x="128" y={y} width="12" height="13" rx="2" fill="#f8fbff" />
+        </React.Fragment>
+      ))}
+      {/* Soft sage-green tree & bushes */}
+      <Rect x="38" y="276" width="8" height="64" rx="4" fill="#c9d5cd" />
+      <Circle cx="42" cy="240" r="44" fill="#cfe4d4" />
+      <Circle cx="52" cy="246" r="34" fill="#c2dcc9" opacity={0.75} />
+      <Circle cx="106" cy="316" r="24" fill="#d9eadc" />
+      <Circle cx="136" cy="324" r="16" fill="#e0efe3" />
+    </Svg>
+  );
+}
+
+function DesktopCityTreesRight({ opacity }: { opacity: number }) {
+  return (
+    <Svg width={300} height={340} viewBox="0 0 300 340" style={{ opacity }}>
+      {/* Tall stepped skyline on right */}
+      <Path d="M168 38 L300 12 V340 H168 Z" fill="#e9f1fb" />
+      <Rect x="118" y="114" width="68" height="226" rx="5" fill="#f0f5fd" />
+      {/* Subtle windows */}
+      {[58, 86, 114, 142, 170, 198, 226].map((y) => (
+        <React.Fragment key={`rw-${y}`}>
+          <Rect x="188" y={y} width="18" height="18" rx="2" fill="#f7fafe" />
+          <Rect x="220" y={y} width="18" height="18" rx="2" fill="#f7fafe" />
+          <Rect x="252" y={y} width="18" height="18" rx="2" fill="#f7fafe" />
+        </React.Fragment>
+      ))}
+      {[138, 166, 194, 222].map((y) => (
+        <React.Fragment key={`rmw-${y}`}>
+          <Rect x="132" y={y} width="12" height="13" rx="2" fill="#f8fbff" />
+          <Rect x="152" y={y} width="12" height="13" rx="2" fill="#f8fbff" />
+        </React.Fragment>
+      ))}
+      {/* Soft sage-green tree & bushes */}
+      <Rect x="248" y="274" width="8" height="66" rx="4" fill="#c9d5cd" />
+      <Circle cx="252" cy="238" r="46" fill="#cfe4d4" />
+      <Circle cx="242" cy="244" r="35" fill="#c2dcc9" opacity={0.75} />
+      <Circle cx="192" cy="316" r="24" fill="#d9eadc" />
+      <Circle cx="162" cy="325" r="15" fill="#e0efe3" />
+    </Svg>
+  );
+}
+
+function PortalScenicBackdrop({ isDesktop, width }: { isDesktop: boolean; width: number }) {
+  if (!isDesktop) {
+    return (
+      <View pointerEvents="none" style={styles.mobileBackdrop}>
+        <Svg width="100%" height="100%" viewBox="0 0 400 220" preserveAspectRatio="none">
+          <Rect x="0" y="72" width="46" height="148" rx="4" fill="#d7e6f9" opacity={0.7} />
+          <Rect x="8" y="88" width="9" height="12" rx="1.5" fill="#ebf3fd" />
+          <Rect x="25" y="88" width="9" height="12" rx="1.5" fill="#ebf3fd" />
+          <Rect x="8" y="108" width="9" height="12" rx="1.5" fill="#ebf3fd" />
+          <Rect x="25" y="108" width="9" height="12" rx="1.5" fill="#ebf3fd" />
+          <Rect x="8" y="128" width="9" height="12" rx="1.5" fill="#ebf3fd" />
+          <Rect x="25" y="128" width="9" height="12" rx="1.5" fill="#ebf3fd" />
+          <Rect x="38" y="102" width="28" height="118" rx="3" fill="#dfecfb" opacity={0.65} />
+
+          <Rect x="352" y="66" width="48" height="154" rx="4" fill="#d7e6f9" opacity={0.7} />
+          <Rect x="362" y="84" width="9" height="12" rx="1.5" fill="#ebf3fd" />
+          <Rect x="379" y="84" width="9" height="12" rx="1.5" fill="#ebf3fd" />
+          <Rect x="362" y="104" width="9" height="12" rx="1.5" fill="#ebf3fd" />
+          <Rect x="379" y="104" width="9" height="12" rx="1.5" fill="#ebf3fd" />
+          <Rect x="362" y="124" width="9" height="12" rx="1.5" fill="#ebf3fd" />
+          <Rect x="379" y="124" width="9" height="12" rx="1.5" fill="#ebf3fd" />
+          <Rect x="330" y="104" width="26" height="116" rx="3" fill="#dfecfb" opacity={0.65} />
+
+          <Path d="M0 198 Q95 178 205 196 T400 192 L400 220 L0 220 Z" fill="#e0efdf" opacity={0.85} />
+          <Path d="M0 206 Q130 192 270 205 T400 202 L400 220 L0 220 Z" fill="#cde5cc" opacity={0.8} />
+
+          <Rect x="16" y="176" width="4" height="28" rx="2" fill="#897562" opacity={0.7} />
+          <Circle cx="18" cy="166" r="14" fill="#8ac482" opacity={0.85} />
+          <Circle cx="36" cy="194" r="9" fill="#9cd094" opacity={0.8} />
+          <Circle cx="49" cy="198" r="6" fill="#add9a6" opacity={0.8} />
+
+          <Rect x="380" y="174" width="4" height="30" rx="2" fill="#897562" opacity={0.7} />
+          <Circle cx="382" cy="164" r="15" fill="#8ac482" opacity={0.85} />
+          <Circle cx="362" cy="194" r="9" fill="#9cd094" opacity={0.8} />
+          <Circle cx="349" cy="198" r="6" fill="#add9a6" opacity={0.8} />
+        </Svg>
+      </View>
+    );
+  }
+
+  const artOpacity = width >= 1120 ? 0.92 : width >= 940 ? 0.68 : 0.42;
 
   return (
-    <View pointerEvents="none" style={styles.backdrop}>
-      {showSideCity ? (
-        <>
-          <View style={[styles.sideBuilding, styles.sideBuildingLeft]}>
-            <Svg width={210} height={190} viewBox="0 0 210 190">
-              <Rect x="0" y="54" width="64" height="136" rx="4" fill="#d9e6f6" opacity={0.58} />
-              <Rect x="12" y="72" width="12" height="14" rx="2" fill="#f0f5fc" />
-              <Rect x="34" y="72" width="12" height="14" rx="2" fill="#f0f5fc" />
-              <Rect x="12" y="96" width="12" height="14" rx="2" fill="#f0f5fc" />
-              <Rect x="34" y="96" width="12" height="14" rx="2" fill="#f0f5fc" />
-              <Rect x="12" y="120" width="12" height="14" rx="2" fill="#f0f5fc" />
-              <Rect x="34" y="120" width="12" height="14" rx="2" fill="#f0f5fc" />
-              <Rect x="56" y="94" width="44" height="96" rx="4" fill="#e2ecf8" opacity={0.62} />
-              <Rect x="68" y="110" width="9" height="11" rx="1.5" fill="#f3f7fd" />
-              <Rect x="82" y="110" width="9" height="11" rx="1.5" fill="#f3f7fd" />
-              <Rect x="68" y="130" width="9" height="11" rx="1.5" fill="#f3f7fd" />
-              <Rect x="82" y="130" width="9" height="11" rx="1.5" fill="#f3f7fd" />
-            </Svg>
-          </View>
-          <View style={[styles.sideBuilding, styles.sideBuildingRight]}>
-            <Svg width={210} height={190} viewBox="0 0 210 190">
-              <Rect x="144" y="42" width="66" height="148" rx="4" fill="#d9e6f6" opacity={0.58} />
-              <Rect x="158" y="60" width="12" height="14" rx="2" fill="#f0f5fc" />
-              <Rect x="180" y="60" width="12" height="14" rx="2" fill="#f0f5fc" />
-              <Rect x="158" y="84" width="12" height="14" rx="2" fill="#f0f5fc" />
-              <Rect x="180" y="84" width="12" height="14" rx="2" fill="#f0f5fc" />
-              <Rect x="158" y="108" width="12" height="14" rx="2" fill="#f0f5fc" />
-              <Rect x="180" y="108" width="12" height="14" rx="2" fill="#f0f5fc" />
-              <Rect x="108" y="88" width="44" height="102" rx="4" fill="#e2ecf8" opacity={0.62} />
-              <Rect x="118" y="104" width="9" height="11" rx="1.5" fill="#f3f7fd" />
-              <Rect x="132" y="104" width="9" height="11" rx="1.5" fill="#f3f7fd" />
-              <Rect x="118" y="124" width="9" height="11" rx="1.5" fill="#f3f7fd" />
-              <Rect x="132" y="124" width="9" height="11" rx="1.5" fill="#f3f7fd" />
-            </Svg>
-          </View>
-        </>
-      ) : null}
-      <View style={styles.groundLine} />
+    <View pointerEvents="none" style={styles.desktopBackdrop}>
+      <View style={[styles.sideArtwork, styles.sideArtworkLeft]}>
+        <DesktopCityTreesLeft opacity={artOpacity} />
+      </View>
+      <View style={[styles.sideArtwork, styles.sideArtworkRight]}>
+        <DesktopCityTreesRight opacity={artOpacity} />
+      </View>
+      <LinearGradient
+        colors={['rgba(255,255,255,0)', 'rgba(232,241,252,0.58)', '#e4eef9']}
+        style={styles.desktopHorizonMist}
+      />
     </View>
   );
 }
@@ -108,15 +234,17 @@ interface PortalButtonProps {
   variant?: 'navy' | 'outline';
   leftIcon?: IconName;
   showArrow?: boolean;
+  desktopCompact?: boolean;
 }
 
-/** Full-width rounded action button matching the crisp navy & outlined portal style. */
+/** Full-width rounded action button matching crisp navy & outlined portal style. */
 export function PortalButton({
   title,
   onPress,
   variant = 'navy',
   leftIcon,
   showArrow = true,
+  desktopCompact = false,
 }: PortalButtonProps) {
   const isNavy = variant === 'navy';
   const textColor = isNavy ? colors.white : '#0a2540';
@@ -125,13 +253,16 @@ export function PortalButton({
       onPress={onPress}
       style={({ pressed }) => [
         styles.portalBtn,
+        desktopCompact ? styles.portalBtnDesktop : null,
         isNavy ? styles.portalBtnNavy : styles.portalBtnOutline,
         pressed ? { opacity: 0.88 } : null,
       ]}
     >
-      {leftIcon ? <Icon name={leftIcon} size={16} color={textColor} strokeWidth={2} /> : null}
-      <Text style={[styles.portalBtnText, { color: textColor }]}>{title}</Text>
-      {showArrow ? <Icon name="arrow" size={15} color={textColor} strokeWidth={2.2} /> : null}
+      {leftIcon ? <Icon name={leftIcon} size={17} color={textColor} strokeWidth={2} /> : null}
+      <Text style={[styles.portalBtnText, desktopCompact ? styles.portalBtnTextDesktop : null, { color: textColor }]}>
+        {title}
+      </Text>
+      {showArrow ? <Icon name="arrow" size={16} color={textColor} strokeWidth={2.2} /> : null}
     </Pressable>
   );
 }
@@ -140,33 +271,74 @@ interface PortalCardProps {
   title: string;
   subtitle: string;
   illustration: React.ReactNode;
+  cornerTone?: 'blue' | 'mint' | 'lavender';
   badgeText?: string;
+  desktopCentered?: boolean;
   fullHeight?: boolean;
   children: React.ReactNode;
 }
 
-/** Centered vertical card layout matching clean non-cluttered portal cards across welcome & access selection screens. */
+/** Classic horizontal-row card on mobile; airy centered vertical card when desktopCentered is enabled. */
 export function PortalRoleCard({
   title,
   subtitle,
   illustration,
+  cornerTone,
   badgeText,
+  desktopCentered = false,
   fullHeight = false,
   children,
 }: PortalCardProps) {
+  if (desktopCentered) {
+    return (
+      <View style={[styles.desktopCard, fullHeight ? styles.cardFill : null]}>
+        {badgeText ? (
+          <View style={styles.desktopBadgePill}>
+            <Icon name="crown" size={11} color="#0c458f" strokeWidth={2.2} />
+            <Text style={styles.badgeText}>{badgeText}</Text>
+          </View>
+        ) : null}
+
+        <View style={styles.desktopCardBody}>
+          <View style={styles.desktopIllusWrap}>{illustration}</View>
+          <Text style={styles.desktopCardTitle}>{title}</Text>
+          <Text style={styles.desktopCardSub}>{subtitle}</Text>
+        </View>
+
+        <View style={styles.desktopCardActions}>{children}</View>
+      </View>
+    );
+  }
+
+  const ribbonColor =
+    cornerTone === 'mint'
+      ? '#bcebd7'
+      : cornerTone === 'lavender'
+        ? '#ddd3fb'
+        : cornerTone === 'blue'
+          ? '#dceafc'
+          : null;
+
   return (
-    <View style={[styles.card, fullHeight ? styles.cardFill : null]}>
-      {badgeText ? (
-        <View style={styles.badgePill}>
-          <Icon name="crown" size={11} color="#0c458f" strokeWidth={2.2} />
-          <Text style={styles.badgeText}>{badgeText}</Text>
+    <View style={styles.card}>
+      {ribbonColor ? (
+        <View pointerEvents="none" style={[styles.cornerRibbon, { backgroundColor: ribbonColor }]}>
+          {badgeText ? (
+            <View style={styles.badgeInner}>
+              <Icon name="crown" size={12} color="#0c458f" strokeWidth={2.2} />
+              <Text style={styles.badgeText}>{badgeText}</Text>
+            </View>
+          ) : null}
         </View>
       ) : null}
 
-      <View style={styles.cardCenterBody}>
+      <View style={styles.cardTopRow}>
         <View style={styles.illusCircle}>{illustration}</View>
-        <Text style={styles.cardTitle}>{title}</Text>
-        <Text style={styles.cardSub}>{subtitle}</Text>
+        <View style={styles.cardDivider} />
+        <View style={styles.cardCopy}>
+          <Text style={styles.cardTitle}>{title}</Text>
+          <Text style={styles.cardSub}>{subtitle}</Text>
+        </View>
       </View>
 
       <View style={styles.cardActions}>{children}</View>
@@ -174,31 +346,31 @@ export function PortalRoleCard({
   );
 }
 
-export function GateHeroIllustration() {
+export function GateHeroIllustration({ size = 94 }: { size?: number }) {
   return (
     <View style={styles.heroHalo}>
-      <Svg width={86} height={86} viewBox="0 0 110 110">
-        <Circle cx="55" cy="55" r="49" fill="#e1ecfb" />
-        <Rect x="18" y="36" width="10" height="48" rx="2" fill="#072b59" />
-        <Rect x="15" y="33" width="16" height="4.5" rx="2" fill="#17519c" />
-        <Circle cx="23" cy="28" r="4" fill="#072b59" />
+      <Svg width={size} height={size} viewBox="0 0 110 110">
+        <Circle cx="55" cy="55" r="50" fill="#e1ecfb" />
+        <Rect x="16" y="34" width="12" height="52" rx="2" fill="#072b59" />
+        <Rect x="14" y="31" width="16" height="5" rx="2" fill="#17519c" />
+        <Circle cx="22" cy="26" r="4.5" fill="#072b59" />
 
-        <Rect x="82" y="36" width="10" height="48" rx="2" fill="#072b59" />
-        <Rect x="79" y="33" width="16" height="4.5" rx="2" fill="#17519c" />
-        <Circle cx="87" cy="28" r="4" fill="#072b59" />
+        <Rect x="82" y="34" width="12" height="52" rx="2" fill="#072b59" />
+        <Rect x="80" y="31" width="16" height="5" rx="2" fill="#17519c" />
+        <Circle cx="88" cy="26" r="4.5" fill="#072b59" />
 
-        <Path d="M28 82 V45 Q55 25 82 45 V82 Z" fill="none" stroke="#072b59" strokeWidth="3.2" />
-        <Line x1="55" y1="35" x2="55" y2="82" stroke="#072b59" strokeWidth="2.8" />
-        <Line x1="36" y1="43" x2="36" y2="82" stroke="#072b59" strokeWidth="2.2" />
-        <Line x1="45" y1="38" x2="45" y2="82" stroke="#072b59" strokeWidth="2.2" />
-        <Line x1="65" y1="38" x2="65" y2="82" stroke="#072b59" strokeWidth="2.2" />
-        <Line x1="74" y1="43" x2="74" y2="82" stroke="#072b59" strokeWidth="2.2" />
-        <Line x1="28" y1="62" x2="82" y2="62" stroke="#072b59" strokeWidth="2.4" />
-        <Rect x="13" y="81" width="84" height="4.5" rx="2.2" fill="#072748" />
+        <Path d="M28 84 V44 Q55 24 82 44 V84 Z" fill="none" stroke="#072b59" strokeWidth="3.5" />
+        <Line x1="55" y1="34" x2="55" y2="84" stroke="#072b59" strokeWidth="3" />
+        <Line x1="36" y1="42" x2="36" y2="84" stroke="#072b59" strokeWidth="2.4" />
+        <Line x1="45" y1="37" x2="45" y2="84" stroke="#072b59" strokeWidth="2.4" />
+        <Line x1="65" y1="37" x2="65" y2="84" stroke="#072b59" strokeWidth="2.4" />
+        <Line x1="74" y1="42" x2="74" y2="84" stroke="#072b59" strokeWidth="2.4" />
+        <Line x1="28" y1="62" x2="82" y2="62" stroke="#072b59" strokeWidth="2.6" />
+        <Rect x="12" y="83" width="86" height="5" rx="2.5" fill="#072748" />
 
-        <Path d="M77 56 L92 61.5 V73 C92 82.5 84.5 88.5 77 92 C69.5 88.5 62 82.5 62 73 V61.5 Z" fill="#072748" stroke="#ffffff" strokeWidth="2.2" />
-        <Path d="M77 60 L88.5 64.5 V73 C88.5 80 83 84.5 77 87.5 C71 84.5 65.5 80 65.5 73 V64.5 Z" fill="#10b981" />
-        <Path d="M71.5 73 L75.5 77 L83 69.5" fill="none" stroke="#ffffff" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
+        <Path d="M77 56 L93 62 V74 C93 84 85 90 77 94 C69 90 61 84 61 74 V62 Z" fill="#072748" stroke="#ffffff" strokeWidth="2.5" />
+        <Path d="M77 60 L89 65 V74 C89 81 83 86 77 89 C71 86 65 81 65 74 V65 Z" fill="#10b981" />
+        <Path d="M71 74 L75.5 78.5 L83.5 70" fill="none" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
     </View>
   );
@@ -207,23 +379,29 @@ export function GateHeroIllustration() {
 export function AdminAccessHeroIllustration() {
   return (
     <View style={styles.heroHalo}>
-      <Svg width={96} height={80} viewBox="0 0 120 96">
-        <Circle cx="60" cy="48" r="44" fill="#e1ecfb" />
-        <Rect x="28" y="22" width="64" height="42" rx="5" fill="#072748" />
-        <Rect x="32.5" y="26.5" width="55" height="33" rx="2.5" fill="#eff5fd" />
-        <Circle cx="44" cy="39" r="6.5" fill="#b7d3f7" />
-        <Circle cx="44" cy="37.5" r="2.5" fill="#17519c" />
-        <Path d="M40 43.5 Q44 40 48 43.5" fill="#17519c" />
-        <Rect x="55" y="34" width="24" height="4" rx="2" fill="#7aaae9" />
-        <Rect x="55" y="41" width="17" height="3.2" rx="1.6" fill="#bad4f7" />
-        <Rect x="39" y="51" width="40" height="3.5" rx="1.75" fill="#c7def9" />
-        <Path d="M21 64 H99 L94 70 H26 Z" fill="#6b96cc" />
-        <Circle cx="86" cy="60" r="14" fill="#072748" stroke="#ffffff" strokeWidth="2.4" />
-        <Circle cx="86" cy="60" r="4.8" fill="none" stroke="#ffffff" strokeWidth="2.6" />
+      <Svg width={116} height={92} viewBox="0 0 132 104">
+        <Ellipse cx="66" cy="54" rx="58" ry="44" fill="#dbe9fb" />
+        <Path d="M22 76 Q10 62 18 46 Q28 58 26 76 Z" fill="#c7dcf8" />
+        <Path d="M110 76 Q122 62 114 46 Q104 58 106 76 Z" fill="#c7dcf8" />
+
+        <Rect x="30" y="20" width="72" height="48" rx="6" fill="#072748" />
+        <Rect x="35" y="25" width="62" height="38" rx="3" fill="#e9f2fc" />
+        <Circle cx="48" cy="40" r="8" fill="#a8caf5" />
+        <Circle cx="48" cy="38" r="3" fill="#3a7bd5" />
+        <Path d="M43 45 Q48 41 53 45" fill="#3a7bd5" />
+        <Rect x="60" y="34" width="28" height="4.5" rx="2.2" fill="#82b2ef" />
+        <Rect x="60" y="42" width="20" height="3.5" rx="1.7" fill="#b4d2f7" />
+        <Rect x="42" y="53" width="46" height="4" rx="2" fill="#c4dcf9" />
+
+        <Path d="M22 68 H110 L104 75 H28 Z" fill="#6b96cc" />
+        <Rect x="56" y="68" width="20" height="2.5" rx="1" fill="#dceafc" />
+
+        <Circle cx="94" cy="64" r="16" fill="#072748" stroke="#ffffff" strokeWidth="2.5" />
+        <Circle cx="94" cy="64" r="5.5" fill="none" stroke="#ffffff" strokeWidth="3" />
         <Path
-          d="M86 50.5 V53 M86 67 V69.5 M76.5 60 H79 M93 60 H95.5 M79.2 53.2 L81 55 M91 65 L92.8 66.8 M92.8 53.2 L91 55 M81 65 L79.2 66.8"
+          d="M94 53 V56 M94 72 V75 M83 64 H86 M102 64 H105 M86.2 56.2 L88.4 58.4 M99.6 69.6 L101.8 71.8 M101.8 56.2 L99.6 58.4 M88.4 69.6 L86.2 71.8"
           stroke="#ffffff"
-          strokeWidth="2.4"
+          strokeWidth="2.8"
           strokeLinecap="round"
         />
       </Svg>
@@ -231,95 +409,100 @@ export function AdminAccessHeroIllustration() {
   );
 }
 
-export function IndividualCardIllustration() {
+export function IndividualCardIllustration({ size = 80 }: { size?: number }) {
   return (
-    <Svg width={78} height={78} viewBox="0 0 90 90">
-      <Circle cx="45" cy="45" r="41" fill="#e6effb" />
-      <Path d="M20 79 C20 62 30 56 44 56 C58 56 68 62 68 79 Z" fill="#17519c" />
-      <Rect x="39.5" y="47" width="9" height="10" rx="4" fill="#e8b892" />
-      <Circle cx="44" cy="36" r="12" fill="#f1c6a3" />
-      <Path d="M31 33 C31 22 57 22 57 33 Z" fill="#072b59" />
-      <Path d="M31 33 H60 C62 33 62 35.8 57 35.8 H31 Z" fill="#17519c" />
-      <Rect x="45" y="54" width="31" height="23" rx="3" fill="#c9935f" stroke="#a67242" strokeWidth="1.4" />
-      <Rect x="57" y="54" width="6.5" height="8" fill="#e6be8a" />
-      <Rect x="62" y="64" width="9" height="6" rx="1.2" fill="#ffffff" />
-      <Circle cx="45" cy="66" r="3.6" fill="#f1c6a3" />
+    <Svg width={size} height={size} viewBox="0 0 90 90">
+      <Circle cx="45" cy="45" r="42" fill="#e6effb" />
+      <Path d="M20 80 C20 62 31 56 45 56 C59 56 70 62 70 80 Z" fill="#17519c" />
+      <Rect x="40" y="47" width="10" height="11" rx="4" fill="#e8b892" />
+      <Circle cx="45" cy="36" r="13" fill="#f1c6a3" />
+      <Path d="M31 33 C31 21 59 21 59 33 Z" fill="#0b366d" />
+      <Path d="M31 33 H62 C64 33 64 36 59 36 H31 Z" fill="#17519c" />
+      <Rect x="44" y="53" width="33" height="25" rx="3" fill="#c9935f" stroke="#a67242" strokeWidth="1.5" />
+      <Rect x="57" y="53" width="7" height="9" fill="#e6be8a" />
+      <Rect x="62" y="64" width="10" height="7" rx="1.5" fill="#ffffff" />
+      <Line x1="64" y1="67" x2="70" y2="67" stroke="#9db2cb" strokeWidth="1.4" />
+      <Circle cx="44" cy="67" r="4" fill="#f1c6a3" />
     </Svg>
   );
 }
 
-export function AdminCardIllustration() {
+export function AdminCardIllustration({ size = 80 }: { size?: number }) {
   return (
-    <Svg width={78} height={78} viewBox="0 0 90 90">
-      <Circle cx="45" cy="45" r="41" fill="#e6effb" />
-      <Rect x="47" y="21" width="28" height="56" rx="3" fill="#2b6ac0" />
-      <Rect x="52" y="27" width="5.5" height="5.5" rx="1" fill="#d7e8fc" />
-      <Rect x="62" y="27" width="5.5" height="5.5" rx="1" fill="#d7e8fc" />
-      <Rect x="52" y="36.5" width="5.5" height="5.5" rx="1" fill="#d7e8fc" />
-      <Rect x="62" y="36.5" width="5.5" height="5.5" rx="1" fill="#d7e8fc" />
-      <Rect x="52" y="46" width="5.5" height="5.5" rx="1" fill="#d7e8fc" />
-      <Rect x="62" y="46" width="5.5" height="5.5" rx="1" fill="#d7e8fc" />
-      <Rect x="52" y="55.5" width="5.5" height="5.5" rx="1" fill="#d7e8fc" />
-      <Rect x="62" y="55.5" width="5.5" height="5.5" rx="1" fill="#d7e8fc" />
+    <Svg width={size} height={size} viewBox="0 0 90 90">
+      <Circle cx="45" cy="45" r="42" fill="#e6effb" />
+      <Rect x="46" y="20" width="30" height="58" rx="3" fill="#2e6dc0" />
+      <Rect x="51" y="26" width="6" height="6" rx="1" fill="#cfe2fb" />
+      <Rect x="62" y="26" width="6" height="6" rx="1" fill="#cfe2fb" />
+      <Rect x="51" y="36" width="6" height="6" rx="1" fill="#cfe2fb" />
+      <Rect x="62" y="36" width="6" height="6" rx="1" fill="#cfe2fb" />
+      <Rect x="51" y="46" width="6" height="6" rx="1" fill="#cfe2fb" />
+      <Rect x="62" y="46" width="6" height="6" rx="1" fill="#cfe2fb" />
+      <Rect x="51" y="56" width="6" height="6" rx="1" fill="#cfe2fb" />
+      <Rect x="62" y="56" width="6" height="6" rx="1" fill="#cfe2fb" />
 
-      <Path d="M15 80 C15 62 24 56 36 56 C48 56 57 62 57 80 Z" fill="#072748" />
-      <Polygon points="31.5,56 40.5,56 36,71" fill="#ffffff" />
-      <Polygon points="34.7,58 37.3,58 38.2,72 36,75 33.8,72" fill="#1b5eb5" />
-      <Circle cx="36" cy="40" r="11.5" fill="#f1c6a3" />
-      <Path d="M24.5 38 C24.5 26.5 47.5 26.5 47.5 38 C44.5 31.5 27.5 31.5 24.5 38 Z" fill="#182334" />
+      <Path d="M14 82 C14 62 24 56 36 56 C48 56 58 62 58 82 Z" fill="#072748" />
+      <Polygon points="31,56 41,56 36,72" fill="#ffffff" />
+      <Polygon points="34.5,58 37.5,58 38.5,73 36,76 33.5,73" fill="#1b5eb5" />
+      <Circle cx="36" cy="40" r="12" fill="#f1c6a3" />
+      <Path d="M24 38 C24 26 48 26 48 38 C45 31 27 31 24 38 Z" fill="#1c2738" />
     </Svg>
   );
 }
 
 export function MainAdminIllustration() {
   return (
-    <Svg width={74} height={74} viewBox="0 0 90 90">
-      <Circle cx="45" cy="45" r="40" fill="#e6effb" />
-      <Rect x="24" y="22" width="36" height="51" rx="3" fill="#0b3a75" />
-      <Path d="M52 22 L65 28.5 V73 H52 Z" fill="#1b5eb5" />
-      <Rect x="30" y="29" width="6" height="6.5" rx="1" fill="#ffffff" />
-      <Rect x="40" y="29" width="6" height="6.5" rx="1" fill="#ffffff" />
-      <Rect x="30" y="40" width="6" height="6.5" rx="1" fill="#ffffff" />
-      <Rect x="40" y="40" width="6" height="6.5" rx="1" fill="#ffffff" />
-      <Rect x="30" y="51" width="6" height="6.5" rx="1" fill="#ffffff" />
-      <Rect x="40" y="51" width="6" height="6.5" rx="1" fill="#ffffff" />
-      <Rect x="34.5" y="62" width="7" height="11" rx="1" fill="#82b4f6" />
-      <Rect x="18" y="72.5" width="54" height="3.5" rx="1.75" fill="#bfd7f6" />
+    <Svg width={80} height={80} viewBox="0 0 90 90">
+      <Circle cx="45" cy="45" r="42" fill="#e2edfb" />
+      <Rect x="24" y="21" width="36" height="53" rx="3" fill="#0b3a75" />
+      <Path d="M52 21 L66 28 V74 H52 Z" fill="#1b5eb5" />
+      <Rect x="30" y="28" width="6" height="7" rx="1" fill="#ffffff" />
+      <Rect x="40" y="28" width="6" height="7" rx="1" fill="#ffffff" />
+      <Rect x="30" y="39" width="6" height="7" rx="1" fill="#ffffff" />
+      <Rect x="40" y="39" width="6" height="7" rx="1" fill="#ffffff" />
+      <Rect x="30" y="50" width="6" height="7" rx="1" fill="#ffffff" />
+      <Rect x="40" y="50" width="6" height="7" rx="1" fill="#ffffff" />
+      <Rect x="34" y="61" width="8" height="13" rx="1" fill="#82b4f6" />
+      <Rect x="21" y="55" width="3.5" height="19" rx="1.5" fill="#7c6d5c" />
+      <Circle cx="22.5" cy="49" r="9" fill="#5da657" />
+      <Rect x="64" y="57" width="3.5" height="17" rx="1.5" fill="#7c6d5c" />
+      <Circle cx="66" cy="52" r="7.5" fill="#68b162" />
+      <Rect x="16" y="73" width="58" height="4" rx="2" fill="#b4d0f5" />
     </Svg>
   );
 }
 
 export function SubAdminIllustration() {
   return (
-    <Svg width={74} height={74} viewBox="0 0 90 90">
-      <Circle cx="45" cy="45" r="40" fill="#e6effb" />
-      <Path d="M19 80 C19 62 30 56 45 56 C60 56 71 62 71 80 Z" fill="#0b3a75" />
-      <Polygon points="38.5,56 51.5,56 45,66.5" fill="#2c6fb0" />
-      <Rect x="40.5" y="47" width="9" height="9.5" rx="4" fill="#e8b892" />
-      <Circle cx="45" cy="37" r="11.5" fill="#f1c6a3" />
-      <Path d="M30 31.5 L45 20 L60 31.5 Z" fill="#072748" />
-      <Rect x="31.5" y="29.5" width="27" height="4.2" rx="2" fill="#17519c" />
-      <Circle cx="45" cy="25.5" r="2.4" fill="#dceafc" />
-      <Path d="M53 63 L61.5 66 V71 C61.5 75.5 57.2 78.2 53 80 C48.8 78.2 44.5 75.5 44.5 71 V66 Z" fill="#82b4f6" stroke="#ffffff" strokeWidth="1.4" />
+    <Svg width={80} height={80} viewBox="0 0 90 90">
+      <Circle cx="45" cy="45" r="42" fill="#e2edfb" />
+      <Path d="M18 82 C18 62 30 56 45 56 C60 56 72 62 72 82 Z" fill="#0b3a75" />
+      <Polygon points="38,56 52,56 45,67" fill="#2c6fb0" />
+      <Rect x="40" y="47" width="10" height="10" rx="4" fill="#e8b892" />
+      <Circle cx="45" cy="37" r="12" fill="#f1c6a3" />
+      <Path d="M29 31 L45 19 L61 31 Z" fill="#072748" />
+      <Rect x="31" y="29" width="28" height="4.5" rx="2" fill="#17519c" />
+      <Circle cx="45" cy="25" r="2.6" fill="#dceafc" />
+      <Path d="M53 63 L62 66 V71 C62 76 57.5 79 53 81 C48.5 79 44 76 44 71 V66 Z" fill="#7cb6f5" stroke="#ffffff" strokeWidth="1.4" />
     </Svg>
   );
 }
 
 export function SubEventAdminIllustration() {
   return (
-    <Svg width={74} height={74} viewBox="0 0 90 90">
-      <Circle cx="45" cy="45" r="40" fill="#e6effb" />
-      <Rect x="20" y="26" width="44" height="42" rx="6" fill="#ffffff" stroke="#1b5eb5" strokeWidth="2.4" />
-      <Path d="M20 33.5 C20 28.5 23 26 27.5 26 H56.5 C61 26 64 28.5 64 33.5 V37.5 H20 Z" fill="#1b5eb5" />
-      <Rect x="29.5" y="21" width="4.8" height="8.5" rx="2.4" fill="#072748" />
-      <Rect x="49.5" y="21" width="4.8" height="8.5" rx="2.4" fill="#072748" />
-      <Rect x="27" y="43.5" width="6.5" height="6.5" rx="1.4" fill="#cfe2fb" />
-      <Rect x="38.5" y="43.5" width="6.5" height="6.5" rx="1.4" fill="#cfe2fb" />
-      <Rect x="50" y="43.5" width="6.5" height="6.5" rx="1.4" fill="#cfe2fb" />
-      <Rect x="27" y="54.5" width="6.5" height="6.5" rx="1.4" fill="#cfe2fb" />
-      <Rect x="38.5" y="54.5" width="6.5" height="6.5" rx="1.4" fill="#9bc2f7" />
-      <Polygon points="54,58.5 72,49 74.5,69 55,63.5" fill="#1b5eb5" stroke="#072748" strokeWidth="1.8" />
-      <Rect x="58.5" y="63.5" width="4.2" height="8.5" rx="1.8" fill="#072748" />
+    <Svg width={80} height={80} viewBox="0 0 90 90">
+      <Circle cx="45" cy="45" r="42" fill="#e2edfb" />
+      <Rect x="19" y="25" width="46" height="44" rx="6" fill="#ffffff" stroke="#1b5eb5" strokeWidth="2.5" />
+      <Path d="M19 33 C19 28 22 25 27 25 H57 C62 25 65 28 65 33 V37 H19 Z" fill="#1b5eb5" />
+      <Rect x="29" y="20" width="5" height="9" rx="2.5" fill="#072748" />
+      <Rect x="50" y="20" width="5" height="9" rx="2.5" fill="#072748" />
+      <Rect x="26" y="43" width="7" height="7" rx="1.5" fill="#cfe2fb" />
+      <Rect x="38" y="43" width="7" height="7" rx="1.5" fill="#cfe2fb" />
+      <Rect x="50" y="43" width="7" height="7" rx="1.5" fill="#cfe2fb" />
+      <Rect x="26" y="55" width="7" height="7" rx="1.5" fill="#cfe2fb" />
+      <Rect x="38" y="55" width="7" height="7" rx="1.5" fill="#9bc2f7" />
+      <Polygon points="54,59 73,49 76,70 55,64" fill="#1b5eb5" stroke="#072748" strokeWidth="1.8" />
+      <Rect x="59" y="64" width="4.5" height="9" rx="1.8" fill="#072748" />
     </Svg>
   );
 }
@@ -330,17 +513,22 @@ const styles = StyleSheet.create({
   },
   topBar: {
     backgroundColor: '#072748',
-    paddingHorizontal: 20,
+    paddingHorizontal: 18,
     paddingVertical: 11,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
   },
+  topBarDesktop: {
+    paddingHorizontal: 32,
+    paddingVertical: 13,
+    minHeight: 62,
+  },
   topBrand: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 11,
   },
   idSquare: {
     width: 34,
@@ -368,6 +556,12 @@ const styles = StyleSheet.create({
     letterSpacing: 0.6,
     lineHeight: 20,
   },
+  brandNameDesktop: {
+    color: colors.white,
+    fontSize: 21,
+    fontWeight: '800',
+    letterSpacing: 0.2,
+  },
   brandTag: {
     color: 'rgba(255,255,255,0.82)',
     fontSize: 8.5,
@@ -375,48 +569,69 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     marginTop: 1,
   },
+  topRightRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
   topRightChip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 8,
     paddingVertical: 4,
     paddingHorizontal: 6,
     borderRadius: 99,
+  },
+  topRightDivider: {
+    width: 1,
+    height: 18,
+    backgroundColor: 'rgba(255,255,255,0.34)',
+    marginHorizontal: 2,
   },
   topRightText: {
     color: 'rgba(255,255,255,0.94)',
     fontSize: 11.5,
     fontWeight: '600',
   },
+  topRightTextDesktop: {
+    fontSize: 13.5,
+    letterSpacing: 0.2,
+  },
   bodyWrap: {
     flex: 1,
     position: 'relative',
   },
-  backdrop: {
+  mobileBackdrop: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: 200,
+    height: 230,
+  },
+  desktopBackdrop: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    height: 360,
     overflow: 'hidden',
   },
-  sideBuilding: {
+  sideArtwork: {
     position: 'absolute',
     bottom: 0,
   },
-  sideBuildingLeft: {
+  sideArtworkLeft: {
     left: 0,
   },
-  sideBuildingRight: {
+  sideArtworkRight: {
     right: 0,
   },
-  groundLine: {
+  desktopHorizonMist: {
     position: 'absolute',
     left: 0,
     right: 0,
     bottom: 0,
-    height: 3,
-    backgroundColor: '#d9e5f5',
+    height: 92,
   },
   scrollContent: {
     flexGrow: 1,
@@ -425,34 +640,78 @@ const styles = StyleSheet.create({
     paddingBottom: 34,
     alignItems: 'center',
   },
+  scrollContentDesktop: {
+    paddingHorizontal: 28,
+    paddingTop: 22,
+    paddingBottom: 42,
+  },
+  scrollContentCentered: {
+    justifyContent: 'center',
+    paddingTop: 28,
+    paddingBottom: 48,
+  },
   langBar: {
     width: '100%',
-    maxWidth: 1080,
+    maxWidth: 900,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 10,
     marginBottom: 8,
   },
+  langBarDesktop: {
+    maxWidth: 1080,
+    marginBottom: 10,
+  },
   heroHalo: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 6,
+    marginBottom: 8,
   },
   card: {
     position: 'relative',
     backgroundColor: colors.surface,
-    borderRadius: 20,
+    borderRadius: 22,
     borderWidth: 1,
-    borderColor: '#dde7f4',
-    paddingHorizontal: 22,
-    paddingVertical: 22,
+    borderColor: '#e2ebf7',
+    padding: 18,
+    overflow: 'hidden',
     ...cardShadow,
+  },
+  desktopCard: {
+    position: 'relative',
+    backgroundColor: '#ffffff',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#e3ecf7',
+    paddingHorizontal: 28,
+    paddingTop: 28,
+    paddingBottom: 28,
+    shadowColor: '#0a2540',
+    shadowOpacity: 0.08,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 5,
   },
   cardFill: {
     flex: 1,
   },
-  badgePill: {
+  cornerRibbon: {
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    borderBottomLeftRadius: 26,
+    paddingHorizontal: 14,
+    paddingVertical: 7,
+    minWidth: 58,
+    minHeight: 24,
+  },
+  badgeInner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+  },
+  desktopBadgePill: {
     position: 'absolute',
     top: 14,
     right: 14,
@@ -468,57 +727,100 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     color: '#0c458f',
-    fontSize: 11,
+    fontSize: 12,
     fontWeight: '700',
   },
-  cardCenterBody: {
+  cardTopRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 14,
   },
   illusCircle: {
     width: 80,
     height: 80,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+  },
+  cardDivider: {
+    width: 1,
+    height: 64,
+    backgroundColor: '#e5edf7',
+  },
+  cardCopy: {
+    flex: 1,
+    minWidth: 0,
+    paddingRight: 8,
   },
   cardTitle: {
-    fontSize: 20,
+    fontSize: 21,
     fontWeight: '800',
     color: colors.navy,
-    textAlign: 'center',
   },
   cardSub: {
     fontSize: 13.5,
     color: '#4e627a',
     lineHeight: 19,
-    marginTop: 6,
-    textAlign: 'center',
+    marginTop: 4,
   },
   cardActions: {
+    marginTop: 16,
+    gap: 10,
+  },
+  desktopCardBody: {
+    alignItems: 'center',
+  },
+  desktopIllusWrap: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 14,
+  },
+  desktopCardTitle: {
+    fontSize: 21.5,
+    fontWeight: '800',
+    color: '#0a2540',
+    textAlign: 'center',
+  },
+  desktopCardSub: {
+    fontSize: 14.5,
+    color: '#4e627a',
+    lineHeight: 21,
+    marginTop: 8,
+    textAlign: 'center',
+    maxWidth: 265,
+  },
+  desktopCardActions: {
     marginTop: 'auto',
-    paddingTop: 18,
-    gap: 9,
+    paddingTop: 22,
+    gap: 10,
   },
   portalBtn: {
-    minHeight: 45,
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 11,
+    minHeight: 48,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 7,
+    gap: 8,
+  },
+  portalBtnDesktop: {
+    minHeight: 48,
+    borderRadius: 10,
   },
   portalBtnNavy: {
     backgroundColor: '#072b59',
   },
   portalBtnOutline: {
-    backgroundColor: '#ffffff',
+    backgroundColor: '#f7fafe',
     borderWidth: 1,
-    borderColor: '#cddbeb',
+    borderColor: '#cad9ec',
   },
   portalBtnText: {
-    fontSize: 14.5,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  portalBtnTextDesktop: {
+    fontSize: 15.5,
     fontWeight: '700',
   },
 });

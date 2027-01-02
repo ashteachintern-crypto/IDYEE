@@ -37,24 +37,28 @@ export function WelcomeScreen() {
 
   return (
     <PortalPageShell
+      centerDesktopContent={isWide}
       onSecurityPress={() => {
         setUrlDraft(apiUrl);
         setSettingsOpen(true);
       }}
     >
-      <View style={styles.portalHero}>
-        <GateHeroIllustration />
+      <View style={[styles.portalHero, isWide ? styles.portalHeroDesktop : null]}>
+        <GateHeroIllustration size={isWide ? 110 : 94} />
         {language === 'en' ? (
-          <Text style={styles.portalHeading}>
-            {t('Welcome to')} <Text style={styles.portalHeadingAccent}>IDYEE</Text>
+          <Text style={[styles.portalHeading, isWide ? styles.portalHeadingDesktop : null]}>
+            {t('Welcome to')}{' '}
+            <Text style={isWide ? styles.portalHeadingDesktopAccent : styles.portalHeadingAccent}>IDYEE</Text>
           </Text>
         ) : (
-          <Text style={styles.portalHeading}>
-            <Text style={styles.portalHeadingAccent}>IDYEE</Text>{' '}
+          <Text style={[styles.portalHeading, isWide ? styles.portalHeadingDesktop : null]}>
+            <Text style={isWide ? styles.portalHeadingDesktopAccent : styles.portalHeadingAccent}>IDYEE</Text>{' '}
             {language === 'hi' ? 'में आपका स्वागत है' : 'मध्ये आपले स्वागत आहे'}
           </Text>
         )}
-        <Text style={styles.portalSubheading}>{t('Please select your access type to continue.')}</Text>
+        <Text style={[styles.portalSubheading, isWide ? styles.portalSubheadingDesktop : null]}>
+          {t('Please select your access type to continue.')}
+        </Text>
       </View>
 
       <View style={[styles.portalCardsWrap, isWide ? styles.portalCardsWide : null]}>
@@ -62,10 +66,11 @@ export function WelcomeScreen() {
           <PortalRoleCard
             title={t('Individual')}
             subtitle={t('Visitors, Students, Delivery & Courier Services.')}
-            illustration={<IndividualCardIllustration />}
+            illustration={<IndividualCardIllustration size={isWide ? 102 : 80} />}
+            desktopCentered={isWide}
             fullHeight={isWide}
           >
-            <PortalButton title={t('Continue')} onPress={() => go('individualLogin')} />
+            <PortalButton title={t('Continue')} desktopCompact={isWide} onPress={() => go('individualLogin')} />
           </PortalRoleCard>
         </View>
 
@@ -73,10 +78,11 @@ export function WelcomeScreen() {
           <PortalRoleCard
             title={t('Admin')}
             subtitle={t('Residential, Commercial & College/Institute.')}
-            illustration={<AdminCardIllustration />}
+            illustration={<AdminCardIllustration size={isWide ? 102 : 80} />}
+            desktopCentered={isWide}
             fullHeight={isWide}
           >
-            <PortalButton title={t('Continue')} onPress={() => go('adminChoices')} />
+            <PortalButton title={t('Continue')} desktopCompact={isWide} onPress={() => go('adminChoices')} />
           </PortalRoleCard>
         </View>
       </View>
@@ -135,12 +141,15 @@ export function AdminChoicesScreen() {
             title={t('Main Admin')}
             subtitle={t('Manage your organization, gates, users and reports.')}
             illustration={<MainAdminIllustration />}
+            cornerTone="blue"
             badgeText={t('Primary')}
+            desktopCentered={isWide}
             fullHeight={isWide}
           >
             <PortalButton
               title={t('Create admin account')}
               leftIcon="userPlus"
+              desktopCompact={isWide}
               onPress={() => go('adminRegister')}
             />
             <PortalButton
@@ -148,6 +157,7 @@ export function AdminChoicesScreen() {
               variant="outline"
               leftIcon="login"
               showArrow={false}
+              desktopCompact={isWide}
               onPress={() => go('adminLogin')}
             />
           </PortalRoleCard>
@@ -158,11 +168,14 @@ export function AdminChoicesScreen() {
             title={t('Sub-Admin')}
             subtitle={t('Sub-Admin watchman or guard to verify QR passes and log entries.')}
             illustration={<SubAdminIllustration />}
+            cornerTone="mint"
+            desktopCentered={isWide}
             fullHeight={isWide}
           >
             <PortalButton
               title={t('Sub Admin login')}
               leftIcon="users"
+              desktopCompact={isWide}
               onPress={() => go('subAdminLogin')}
             />
           </PortalRoleCard>
@@ -173,11 +186,14 @@ export function AdminChoicesScreen() {
             title={t('Sub Event Admin')}
             subtitle={t('Manage assigned college fest registrations and participant access.')}
             illustration={<SubEventAdminIllustration />}
+            cornerTone="lavender"
+            desktopCentered={isWide}
             fullHeight={isWide}
           >
             <PortalButton
               title={t('Event admin login')}
               leftIcon="users"
+              desktopCompact={isWide}
               onPress={() => go('eventAdminLogin')}
             />
           </PortalRoleCard>
@@ -278,10 +294,10 @@ export function AdminRegisterScreen() {
           onPress={() => goBack('adminChoices')}
           accessibilityRole="button"
           accessibilityLabel={t('Back')}
-          style={({ pressed }) => [regStyles.topBackBtn, pressed ? { opacity: 0.78 } : null]}
+          style={({ pressed }) => [styles.portalBackBtn, pressed ? { opacity: 0.78 } : null]}
         >
-          <Icon name="back" size={16} color={colors.white} strokeWidth={2.2} />
-          <Text style={regStyles.topBackText}>{t('Back')}</Text>
+          <Icon name="back" size={16} color={colors.navy} />
+          <Text style={styles.portalBackText}>{t('Back')}</Text>
         </Pressable>
       )}
     >
@@ -481,23 +497,6 @@ export function AdminRegisterScreen() {
 }
 
 const regStyles = StyleSheet.create({
-  topBackBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 9,
-    backgroundColor: 'rgba(255,255,255,0.12)',
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.2)',
-    marginRight: 4,
-  },
-  topBackText: {
-    color: colors.white,
-    fontSize: 12.5,
-    fontWeight: '700',
-  },
   card: {
     width: '100%',
     maxWidth: 920,
@@ -978,6 +977,10 @@ const styles = StyleSheet.create({
     maxWidth: 540,
     width: '100%',
   },
+  portalHeroDesktop: {
+    marginBottom: 30,
+    maxWidth: 640,
+  },
   portalHeading: {
     fontSize: 31,
     fontWeight: '800',
@@ -986,8 +989,17 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
     marginTop: 4,
   },
+  portalHeadingDesktop: {
+    fontSize: 34,
+    color: '#0a2540',
+    letterSpacing: -0.5,
+    marginTop: 8,
+  },
   portalHeadingAccent: {
     color: '#0f50a6',
+  },
+  portalHeadingDesktopAccent: {
+    color: '#0a2540',
   },
   portalSubheading: {
     fontSize: 15,
@@ -995,6 +1007,10 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 21,
+  },
+  portalSubheadingDesktop: {
+    fontSize: 16.5,
+    marginTop: 8,
   },
   portalCardsWrap: {
     width: '100%',
@@ -1005,7 +1021,7 @@ const styles = StyleSheet.create({
     maxWidth: 820,
     flexDirection: 'row',
     alignItems: 'stretch',
-    gap: 20,
+    gap: 26,
   },
   adminCardsWide: {
     maxWidth: 1080,
