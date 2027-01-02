@@ -104,7 +104,7 @@ export function WelcomeScreen() {
             </View>
           ))}
         </View>
-        <LanguageSwitcher compact style={styles.language} />
+        <LanguageSwitcher large style={styles.language} />
       </ScrollView>
 
       <ModalSheet visible={settingsOpen} title={t('Live API Connection')} onClose={() => setSettingsOpen(false)}>
@@ -191,8 +191,8 @@ function welcomeLayout(width: number, height: number, useBrandFont: boolean) {
       alignItems: 'center',
       justifyContent: 'center',
       paddingHorizontal: 16,
-      paddingTop: size(12, 10),
-      paddingBottom: size(96, 60),
+      paddingTop: size(12, 58),
+      paddingBottom: size(36, 24),
     },
     heading: {
       ...bold,
@@ -279,9 +279,9 @@ function welcomeLayout(width: number, height: number, useBrandFont: boolean) {
     pressed: { opacity: 0.82 },
     language: {
       position: 'absolute',
-      bottom: size(26, 13),
-      right: wide ? size(38, 0) : undefined,
-      alignSelf: 'center',
+      top: size(22, 10),
+      right: size(38, 14),
+      zIndex: 10,
     },
   });
   return { wide, size, styles, artHeight };

@@ -20,6 +20,7 @@ import { Icon } from './Icon';
 interface LanguageSwitcherProps {
   variant?: 'light' | 'dark';
   compact?: boolean;
+  large?: boolean;
   inline?: boolean;
   style?: StyleProp<ViewStyle>;
 }
@@ -35,6 +36,7 @@ interface AnchorRect {
 export function LanguageSwitcher({
   variant = 'light',
   compact = false,
+  large = false,
   inline = false,
   style,
 }: LanguageSwitcherProps) {
@@ -211,13 +213,20 @@ export function LanguageSwitcher({
             styles.trigger,
             isDark ? styles.triggerDark : styles.triggerLight,
             compact ? styles.triggerCompact : null,
+            large ? styles.triggerLarge : null,
             pressed ? { opacity: 0.85 } : null,
           ]}
         >
-          <View style={[styles.globeWrap, isDark ? styles.globeWrapDark : styles.globeWrapLight]}>
+          <View
+            style={[
+              styles.globeWrap,
+              isDark ? styles.globeWrapDark : styles.globeWrapLight,
+              large ? styles.globeWrapLarge : null,
+            ]}
+          >
             <Icon
               name="globe"
-              size={compact ? 14 : 15}
+              size={large ? 18 : compact ? 14 : 15}
               color={isDark ? colors.white : '#0c54b5'}
               strokeWidth={2.1}
             />
@@ -227,6 +236,7 @@ export function LanguageSwitcher({
             style={[
               styles.triggerLabel,
               compact ? styles.triggerLabelCompact : null,
+              large ? styles.triggerLabelLarge : null,
               isDark ? styles.triggerLabelDark : styles.triggerLabelLight,
             ]}
           >
@@ -234,7 +244,7 @@ export function LanguageSwitcher({
           </Text>
           <Icon
             name="chevronDown"
-            size={compact ? 13 : 14}
+            size={large ? 16 : compact ? 13 : 14}
             color={isDark ? 'rgba(255,255,255,0.86)' : '#4a688d'}
             strokeWidth={2.2}
           />
@@ -283,6 +293,11 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     gap: 6,
   },
+  triggerLarge: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    gap: 9,
+  },
   triggerLight: {
     backgroundColor: 'rgba(255, 255, 255, 0.96)',
     borderColor: '#cfe0f4',
@@ -299,6 +314,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  globeWrapLarge: {
+    width: 28,
+    height: 28,
+  },
   globeWrapLight: {
     backgroundColor: '#e9f2fe',
   },
@@ -311,6 +330,9 @@ const styles = StyleSheet.create({
   },
   triggerLabelCompact: {
     fontSize: 12,
+  },
+  triggerLabelLarge: {
+    fontSize: 15,
   },
   triggerLabelLight: {
     color: '#123158',
