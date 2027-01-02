@@ -1,7 +1,7 @@
-import React, { useId } from 'react';
+import React from 'react';
 import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, Path, Polygon, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Line, Path, Polygon, Rect } from 'react-native-svg';
 import { useApp } from '../context/AppContext';
 import { cardShadow, colors } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -9,9 +9,7 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface PortalPageShellProps {
   children: React.ReactNode;
-  onSecurityPress?: () => void;
-  topLeftSlot?: React.ReactNode;
-  centerDesktopContent?: boolean;
+  topLeftSlot: React.ReactNode;
 }
 
 function GateTopBarLogo() {
@@ -32,13 +30,7 @@ function GateTopBarLogo() {
   );
 }
 
-/** Shared shell: preserves classic mobile sky/hills layout while rendering crisp white-mist desktop framing. */
-export function PortalPageShell({
-  children,
-  onSecurityPress,
-  topLeftSlot,
-  centerDesktopContent = false,
-}: PortalPageShellProps) {
+export function PortalPageShell({ children, topLeftSlot }: PortalPageShellProps) {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 760;
   const { t } = useApp();
@@ -72,39 +64,25 @@ export function PortalPageShell({
           </View>
         )}
 
-        <View style={styles.topRightRow}>
-          <Pressable
-            disabled={!onSecurityPress}
-            onPress={onSecurityPress}
-            accessibilityLabel={onSecurityPress ? 'Live API settings' : undefined}
-            style={({ pressed }) => [styles.topRightChip, pressed && onSecurityPress ? { opacity: 0.78 } : null]}
-          >
-            <Icon name="shield" size={isDesktop ? 18 : 16} color={colors.white} strokeWidth={2} />
-            {isDesktop ? <View style={styles.topRightDivider} /> : null}
-            <Text style={[styles.topRightText, isDesktop ? styles.topRightTextDesktop : null]}>
-              {t('Secure • Simple • Smart')}
-            </Text>
-          </Pressable>
-          {isDesktop && !topLeftSlot ? <LanguageSwitcher variant="dark" compact /> : null}
+        <View style={styles.topRightChip}>
+          <Icon name="shield" size={isDesktop ? 18 : 16} color={colors.white} strokeWidth={2} />
+          {isDesktop ? <View style={styles.topRightDivider} /> : null}
+          <Text style={[styles.topRightText, isDesktop ? styles.topRightTextDesktop : null]}>
+            {t('Secure • Simple • Smart')}
+          </Text>
         </View>
       </View>
 
       <View style={styles.bodyWrap}>
         <PortalScenicBackdrop isDesktop={isDesktop} width={width} />
         <ScrollView
-          contentContainerStyle={[
-            styles.scrollContent,
-            isDesktop ? styles.scrollContentDesktop : null,
-            isDesktop && centerDesktopContent ? styles.scrollContentCentered : null,
-          ]}
+          contentContainerStyle={[styles.scrollContent, isDesktop ? styles.scrollContentDesktop : null]}
           showsVerticalScrollIndicator={false}
         >
-          {(!isDesktop || topLeftSlot) ? (
-            <View style={[styles.langBar, isDesktop ? styles.langBarDesktop : null]}>
-              <View>{topLeftSlot}</View>
-              <LanguageSwitcher variant="light" compact />
-            </View>
-          ) : null}
+          <View style={[styles.langBar, isDesktop ? styles.langBarDesktop : null]}>
+            <View>{topLeftSlot}</View>
+            <LanguageSwitcher variant="light" compact />
+          </View>
           {children}
         </ScrollView>
       </View>
@@ -347,42 +325,6 @@ export function PortalRoleCard({
   );
 }
 
-export function GateHeroIllustration({ size = 94 }: { size?: number }) {
-  return (
-    <View style={styles.heroHalo}>
-      <Svg width={size} height={size} viewBox="0 0 110 110">
-        <Circle cx="55" cy="55" r="50" fill="#e4eefb" />
-        {/* Outer stone/iron gate piers */}
-        <Rect x="17" y="34" width="10.5" height="50" rx="2" fill="#072b59" />
-        <Rect x="15" y="31" width="14.5" height="4.8" rx="2" fill="#17519c" />
-        <Circle cx="22.2" cy="26" r="4.2" fill="#072b59" />
-
-        <Rect x="82.5" y="34" width="10.5" height="50" rx="2" fill="#072b59" />
-        <Rect x="80.5" y="31" width="14.5" height="4.8" rx="2" fill="#17519c" />
-        <Circle cx="87.8" cy="26" r="4.2" fill="#072b59" />
-
-        {/* Graceful double-arch wrought-iron gate */}
-        <Path d="M27.5 82 V44 Q41 25 55 34 Q69 25 82.5 44 V82 Z" fill="none" stroke="#072b59" strokeWidth="3.2" />
-        <Line x1="55" y1="34" x2="55" y2="82" stroke="#072b59" strokeWidth="3" />
-        <Line x1="34" y1="39" x2="34" y2="82" stroke="#072b59" strokeWidth="2.2" />
-        <Line x1="41" y1="34" x2="41" y2="82" stroke="#072b59" strokeWidth="2.2" />
-        <Line x1="48" y1="33" x2="48" y2="82" stroke="#072b59" strokeWidth="2.2" />
-        <Line x1="62" y1="33" x2="62" y2="82" stroke="#072b59" strokeWidth="2.2" />
-        <Line x1="69" y1="34" x2="69" y2="82" stroke="#072b59" strokeWidth="2.2" />
-        <Line x1="76" y1="39" x2="76" y2="82" stroke="#072b59" strokeWidth="2.2" />
-        <Line x1="27.5" y1="60" x2="82.5" y2="60" stroke="#072b59" strokeWidth="2.5" />
-        <Line x1="27.5" y1="73" x2="82.5" y2="73" stroke="#072b59" strokeWidth="1.9" />
-        <Rect x="12" y="82" width="86" height="4.8" rx="2.4" fill="#072748" />
-
-        {/* Verified emerald shield badge */}
-        <Path d="M77 56 L93 62 V74 C93 84 85 90 77 94 C69 90 61 84 61 74 V62 Z" fill="#072748" stroke="#ffffff" strokeWidth="2.6" />
-        <Path d="M77 60 L89 65 V74 C89 81 83 86 77 89 C71 86 65 81 65 74 V65 Z" fill="#10b981" />
-        <Path d="M71 74 L75.5 78.5 L83.5 70" fill="none" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
-      </Svg>
-    </View>
-  );
-}
-
 export function AdminAccessHeroIllustration() {
   return (
     <View style={styles.heroHalo}>
@@ -413,85 +355,6 @@ export function AdminAccessHeroIllustration() {
         />
       </Svg>
     </View>
-  );
-}
-
-export function IndividualCardIllustration({ size = 80 }: { size?: number }) {
-  const clipId = `indiv-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Defs>
-        <ClipPath id={clipId}>
-          <Circle cx="50" cy="50" r="46" />
-        </ClipPath>
-      </Defs>
-      <Circle cx="50" cy="50" r="46" fill="#e6effb" />
-      <G clipPath={`url(#${clipId})`}>
-        {/* Polo shoulders & collar clipped flush inside circle */}
-        <Path d="M13 100 C14 70 28 60 47 60 C66 60 79 70 81 100 Z" fill="#19529d" />
-        <Path d="M37 60 L47 72 L57 60 Z" fill="#103972" />
-        <Rect x="45.2" y="69" width="3.6" height="12" rx="1.8" fill="#0d2f5e" />
-
-        {/* Neck, ears & face */}
-        <Rect x="41.5" y="48" width="11" height="14" rx="5" fill="#e6b48c" />
-        <Circle cx="34" cy="39" r="3.4" fill="#eab890" />
-        <Circle cx="60" cy="39" r="3.4" fill="#eab890" />
-        <Path d="M34.5 34 C34.5 22 59.5 22 59.5 34 V41 C59.5 49 53.5 53 47 53 C40.5 53 34.5 49 34.5 41 Z" fill="#f3c6a0" />
-
-        {/* Courier baseball cap */}
-        <Path d="M33.5 33 C33.5 18 60.5 18 60.5 33 Z" fill="#124180" />
-        <Path d="M34 31.5 Q47 26 60 31.5" fill="none" stroke="#1e5cb0" strokeWidth="2.2" />
-        <Path d="M34 32.5 H64 C66.5 32.5 66.5 35.8 60.5 35.8 H34 Z" fill="#0b2e5e" />
-
-        {/* Parcel cardboard box & hand */}
-        <Rect x="48" y="55" width="34" height="34" rx="3" fill="#c89460" stroke="#ae7947" strokeWidth="1.4" />
-        <Rect x="77" y="56" width="5" height="32" rx="1" fill="#b78350" />
-        <Rect x="62" y="55" width="7.5" height="10" fill="#e8c395" />
-        <Rect x="64.5" y="69" width="11.5" height="8" rx="1.5" fill="#ffffff" />
-        <Line x1="66.5" y1="72" x2="73.5" y2="72" stroke="#9db2cb" strokeWidth="1.4" />
-        <Line x1="66.5" y1="74.8" x2="71.5" y2="74.8" stroke="#c3d1e3" strokeWidth="1.3" />
-        <Circle cx="47.5" cy="72" r="4.8" fill="#f1c39c" />
-      </G>
-    </Svg>
-  );
-}
-
-export function AdminCardIllustration({ size = 80 }: { size?: number }) {
-  const clipId = `admin-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
-  return (
-    <Svg width={size} height={size} viewBox="0 0 100 100">
-      <Defs>
-        <ClipPath id={clipId}>
-          <Circle cx="50" cy="50" r="46" />
-        </ClipPath>
-      </Defs>
-      <Circle cx="50" cy="50" r="46" fill="#e6effb" />
-      <G clipPath={`url(#${clipId})`}>
-        {/* Multi-story blue corporate building */}
-        <Rect x="50" y="18" width="29" height="80" rx="3" fill="#3a74c8" />
-        <Rect x="71" y="21" width="8" height="77" rx="2" fill="#2c60ad" />
-        {[26, 36.5, 47, 57.5, 68].map((y) => (
-          <React.Fragment key={`aw-${y}`}>
-            <Rect x="54" y={y} width="5.8" height="6" rx="1.2" fill="#d7e8fc" />
-            <Rect x="62.5" y={y} width="5.8" height="6" rx="1.2" fill="#d7e8fc" />
-          </React.Fragment>
-        ))}
-
-        {/* Suited Administrator */}
-        <Path d="M12 100 C13 71 24 62 39 62 C54 62 65 71 66 100 Z" fill="#092447" />
-        <Polygon points="32,62 46,62 39,82" fill="#ffffff" />
-        <Polygon points="34,62 39,79 29,75" fill="#133868" />
-        <Polygon points="44,62 39,79 49,75" fill="#133868" />
-        <Polygon points="37.2,63 40.8,63 42,81 39,85 36,81" fill="#1b59ab" />
-
-        {/* Neck, ears, head & sleek hair */}
-        <Rect x="34" y="50" width="10" height="13" rx="4.5" fill="#e6b48c" />
-        <Circle cx="27" cy="41" r="3.2" fill="#eab890" />
-        <Circle cx="51" cy="41" r="3.2" fill="#eab890" />
-        <Path d="M27.5 36 C27.5 23 50.5 23 50.5 36 V43 C50.5 51 45 55 39 55 C33 55 27.5 51 27.5 43 Z" fill="#f3c6a0" />
-        <Path d="M26.5 38 C26.5 22 51.5 22 51.5 38 C49 29 31 28 26.5 38 Z" fill="#172336" />
-      </G>
-    </Svg>
   );
 }
 
@@ -614,11 +477,6 @@ const styles = StyleSheet.create({
     letterSpacing: 1.5,
     marginTop: 1,
   },
-  topRightRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-  },
   topRightChip: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -689,11 +547,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 28,
     paddingTop: 22,
     paddingBottom: 42,
-  },
-  scrollContentCentered: {
-    justifyContent: 'center',
-    paddingTop: 28,
-    paddingBottom: 48,
   },
   langBar: {
     width: '100%',

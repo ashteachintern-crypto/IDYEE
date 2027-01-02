@@ -13,8 +13,8 @@ import {
   IndividualLoginScreen,
   RecoveryScreen,
   SubAdminLoginScreen,
-  WelcomeScreen,
 } from './src/screens/AuthScreens';
+import { WelcomeScreen } from './src/screens/WelcomeScreen';
 import { AdminDashboardScreen } from './src/screens/AdminDashboardScreen';
 import {
   EntriesScreen,
@@ -111,8 +111,8 @@ function Router() {
   }
 
   return (
-    <SafeAreaView style={styles.safe} edges={['top', 'left', 'right']}>
-      <StatusBar style="dark" />
+    <SafeAreaView style={[styles.safe, screen === 'welcome' && styles.welcomeSafe]} edges={['top', 'left', 'right']}>
+      <StatusBar style={screen === 'welcome' ? 'light' : 'dark'} />
       <View style={styles.flex}>{view}</View>
       <ToastBanner message={toastMessage} />
     </SafeAreaView>
@@ -133,6 +133,9 @@ const styles = StyleSheet.create({
   safe: {
     flex: 1,
     backgroundColor: colors.surface,
+  },
+  welcomeSafe: {
+    backgroundColor: '#112d4d',
   },
   flex: {
     flex: 1,

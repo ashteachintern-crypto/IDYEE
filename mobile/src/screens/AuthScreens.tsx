@@ -14,9 +14,6 @@ import { Button, Card, Field, ModalSheet, NoticeBox, SelectField } from '../comp
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import {
   AdminAccessHeroIllustration,
-  AdminCardIllustration,
-  GateHeroIllustration,
-  IndividualCardIllustration,
   MainAdminIllustration,
   PortalButton,
   PortalPageShell,
@@ -27,90 +24,6 @@ import {
 import { LocationMapPicker } from '../components/LocationMapPicker';
 import { PhoneOtpVerification } from '../components/PhoneOtpVerification';
 import { LIVE_LOGIN_CREDENTIALS, TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '../testPrefill';
-
-export function WelcomeScreen() {
-  const { width } = useWindowDimensions();
-  const isWide = width >= 760;
-  const { go, apiUrl, setApiUrl, toast, language, t } = useApp();
-  const [settingsOpen, setSettingsOpen] = useState(false);
-  const [urlDraft, setUrlDraft] = useState(apiUrl);
-
-  return (
-    <PortalPageShell
-      centerDesktopContent={isWide}
-      onSecurityPress={() => {
-        setUrlDraft(apiUrl);
-        setSettingsOpen(true);
-      }}
-    >
-      <View style={[styles.portalHero, isWide ? styles.portalHeroDesktop : null]}>
-        <GateHeroIllustration size={isWide ? 114 : 94} />
-        {language === 'en' ? (
-          <Text style={[styles.portalHeading, isWide ? styles.portalHeadingDesktop : null]}>
-            {t('Welcome to')}{' '}
-            <Text style={isWide ? styles.portalHeadingDesktopAccent : styles.portalHeadingAccent}>IDYEE</Text>
-          </Text>
-        ) : (
-          <Text style={[styles.portalHeading, isWide ? styles.portalHeadingDesktop : null]}>
-            <Text style={isWide ? styles.portalHeadingDesktopAccent : styles.portalHeadingAccent}>IDYEE</Text>{' '}
-            {language === 'hi' ? 'में आपका स्वागत है' : 'मध्ये आपले स्वागत आहे'}
-          </Text>
-        )}
-        <Text style={[styles.portalSubheading, isWide ? styles.portalSubheadingDesktop : null]}>
-          {t('Please select your access type to continue.')}
-        </Text>
-      </View>
-
-      <View style={[styles.portalCardsWrap, isWide ? styles.portalCardsWide : null]}>
-        <View style={isWide ? styles.portalCardCol : null}>
-          <PortalRoleCard
-            title={t('Individual')}
-            subtitle={t('Visitors, Students, Delivery & Courier Services.')}
-            illustration={<IndividualCardIllustration size={isWide ? 114 : 80} />}
-            desktopCentered={isWide}
-            fullHeight={isWide}
-          >
-            <PortalButton title={t('Continue')} desktopCompact={isWide} onPress={() => go('individualLogin')} />
-          </PortalRoleCard>
-        </View>
-
-        <View style={isWide ? styles.portalCardCol : null}>
-          <PortalRoleCard
-            title={t('Admin')}
-            subtitle={t('Residential, Commercial & College/Institute.')}
-            illustration={<AdminCardIllustration size={isWide ? 114 : 80} />}
-            desktopCentered={isWide}
-            fullHeight={isWide}
-          >
-            <PortalButton title={t('Continue')} desktopCompact={isWide} onPress={() => go('adminChoices')} />
-          </PortalRoleCard>
-        </View>
-      </View>
-
-      <ModalSheet visible={settingsOpen} title={t('Live API Connection')} onClose={() => setSettingsOpen(false)}>
-        <NoticeBox text={t('IDYEE uses the live API for sign-in and app data.')} />
-        <Field
-          label={t('Express API Base URL')}
-          value={urlDraft}
-          onChangeText={setUrlDraft}
-          placeholder="http://10.0.2.2:4000/api"
-          autoCapitalize="none"
-        />
-        <Button
-          title={t('Save API URL')}
-          variant="ghost"
-          fullWidth
-          onPress={async () => {
-            await setApiUrl(urlDraft);
-            toast('API URL saved');
-            setSettingsOpen(false);
-          }}
-          style={{ marginTop: 8 }}
-        />
-      </ModalSheet>
-    </PortalPageShell>
-  );
-}
 
 export function AdminChoicesScreen() {
   const { width } = useWindowDimensions();
@@ -977,10 +890,6 @@ const styles = StyleSheet.create({
     maxWidth: 540,
     width: '100%',
   },
-  portalHeroDesktop: {
-    marginBottom: 30,
-    maxWidth: 640,
-  },
   portalHeading: {
     fontSize: 31,
     fontWeight: '800',
@@ -989,18 +898,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
     marginTop: 4,
   },
-  portalHeadingDesktop: {
-    fontSize: 34,
-    color: '#0a2540',
-    letterSpacing: -0.5,
-    marginTop: 8,
-  },
-  portalHeadingAccent: {
-    color: '#0f50a6',
-  },
-  portalHeadingDesktopAccent: {
-    color: '#0a2540',
-  },
   portalSubheading: {
     fontSize: 15,
     color: '#4e627a',
@@ -1008,20 +905,10 @@ const styles = StyleSheet.create({
     marginTop: 6,
     lineHeight: 21,
   },
-  portalSubheadingDesktop: {
-    fontSize: 16.5,
-    marginTop: 8,
-  },
   portalCardsWrap: {
     width: '100%',
     maxWidth: 540,
     gap: 16,
-  },
-  portalCardsWide: {
-    maxWidth: 856,
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: 28,
   },
   adminCardsWide: {
     maxWidth: 1080,

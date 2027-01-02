@@ -40,21 +40,27 @@ const DICT: Record<string, TranslationPair> = {
   'Remove': { hi: 'हटाएं', mr: 'काढा' },
 
   // Welcome & Access Selection
-  'Welcome to': { hi: 'स्वागत है —', mr: 'स्वागत आहे —' },
-  'Please select your access type to continue.': {
-    hi: 'आगे बढ़ने के लिए कृपया अपना एक्सेस प्रकार चुनें।',
-    mr: 'पुढे जाण्यासाठी कृपया तुमचा प्रवेश प्रकार निवडा.',
+  'Gate Entry System': { hi: 'गेट प्रवेश प्रणाली', mr: 'गेट प्रवेश प्रणाली' },
+  'Welcome to Gate Entry System': {
+    hi: 'गेट प्रवेश प्रणाली में आपका स्वागत है',
+    mr: 'गेट प्रवेश प्रणालीमध्ये आपले स्वागत आहे',
+  },
+  'Please select your registration type to continue': {
+    hi: 'आगे बढ़ने के लिए कृपया पंजीकरण का प्रकार चुनें',
+    mr: 'पुढे जाण्यासाठी कृपया नोंदणीचा प्रकार निवडा',
+  },
+  'Individual Registration': { hi: 'व्यक्तिगत पंजीकरण', mr: 'वैयक्तिक नोंदणी' },
+  'For Delivery Boys, Couriers, Parcel Services etc.': {
+    hi: 'डिलीवरी कर्मियों, कूरियर और पार्सल सेवाओं आदि के लिए।',
+    mr: 'डिलिव्हरी कर्मचारी, कुरिअर आणि पार्सल सेवा इत्यादींसाठी.',
+  },
+  'Admin Registration': { hi: 'एडमिन पंजीकरण', mr: 'प्रशासक नोंदणी' },
+  'For Building, College, Office etc.': {
+    hi: 'इमारत, कॉलेज, कार्यालय आदि के लिए।',
+    mr: 'इमारत, महाविद्यालय, कार्यालय इत्यादींसाठी.',
   },
   'Individual': { hi: 'व्यक्तिगत', mr: 'वैयक्तिक' },
-  'Visitors, Students, Delivery & Courier Services.': {
-    hi: 'आगंतुक, छात्र, डिलीवरी और कूरियर सेवाएं।',
-    mr: 'अभ्यागत, विद्यार्थी, डिलिव्हरी आणि कुरिअर सेवा.',
-  },
   'Admin': { hi: 'एडमिन', mr: 'अॅडमिन' },
-  'Residential, Commercial & College/Institute.': {
-    hi: 'आवासीय, व्यावसायिक और कॉलेज/संस्थान।',
-    mr: 'निवासी, व्यावसायिक आणि कॉलेज/संस्था.',
-  },
   'Select your access': { hi: 'अपना एक्सेस चुनें', mr: 'तुमचा प्रवेश निवडा' },
   'Choose the type of admin access you want to continue with.': {
     hi: 'आगे बढ़ने के लिए एडमिन एक्सेस का प्रकार चुनें।',
