@@ -15,6 +15,14 @@ import {
   GateHeroIllustration,
   IndividualCardIllustration,
 } from '../components/WelcomeArtwork';
+import {
+  AdminCardIllustration as MobileAdminCardIllustration,
+  GateHeroIllustration as MobileGateHeroIllustration,
+  IndividualCardIllustration as MobileIndividualCardIllustration,
+  PortalButton,
+  PortalPageShell,
+  PortalRoleCard,
+} from '../components/PortalArtwork';
 import { useApp } from '../context/AppContext';
 import { cardShadow, colors } from '../theme';
 
@@ -29,6 +37,77 @@ export function WelcomeScreen() {
     () => welcomeLayout(width, height - top - bottom, fontsLoaded && language === 'en'),
     [width, height, top, bottom, fontsLoaded, language],
   );
+
+  const openApiSettings = () => {
+    setUrlDraft(apiUrl);
+    setSettingsOpen(true);
+  };
+
+  const settingsModal = (
+    <ModalSheet visible={settingsOpen} title={t('Live API Connection')} onClose={() => setSettingsOpen(false)}>
+      <NoticeBox text={t('IDYEE uses the live API for sign-in and app data.')} />
+      <Field
+        label={t('Express API Base URL')}
+        value={urlDraft}
+        onChangeText={setUrlDraft}
+        placeholder="http://10.0.2.2:4000/api"
+        autoCapitalize="none"
+      />
+      <Button
+        title={t('Save API URL')}
+        variant="ghost"
+        fullWidth
+        onPress={async () => {
+          await setApiUrl(urlDraft);
+          toast('API URL saved');
+          setSettingsOpen(false);
+        }}
+        style={{ marginTop: 8 }}
+      />
+    </ModalSheet>
+  );
+
+  if (!wide) {
+    return (
+      <>
+        <PortalPageShell onSecurityPress={openApiSettings}>
+          <View style={mobileStyles.hero}>
+            <MobileGateHeroIllustration />
+            {language === 'en' ? (
+              <Text style={mobileStyles.heading}>
+                {t('Welcome to')} <Text style={mobileStyles.headingAccent}>IDYEE</Text>
+              </Text>
+            ) : (
+              <Text style={mobileStyles.heading}>
+                <Text style={mobileStyles.headingAccent}>IDYEE</Text>{' '}
+                {language === 'hi' ? 'में आपका स्वागत है' : 'मध्ये आपले स्वागत आहे'}
+              </Text>
+            )}
+            <Text style={mobileStyles.subheading}>{t('Please select your access type to continue.')}</Text>
+          </View>
+
+          <View style={mobileStyles.cardsWrap}>
+            <PortalRoleCard
+              title={t('Individual')}
+              subtitle={t('Visitors, Students, Delivery & Courier Services.')}
+              illustration={<MobileIndividualCardIllustration />}
+            >
+              <PortalButton title={t('Continue')} onPress={() => go('individualLogin')} />
+            </PortalRoleCard>
+
+            <PortalRoleCard
+              title={t('Admin')}
+              subtitle={t('Residential, Commercial & College/Institute.')}
+              illustration={<MobileAdminCardIllustration />}
+            >
+              <PortalButton title={t('Continue')} onPress={() => go('adminChoices')} />
+            </PortalRoleCard>
+          </View>
+        </PortalPageShell>
+        {settingsModal}
+      </>
+    );
+  }
 
   const tagline = <Text style={styles.tagline}>{t('Secure • Simple • Smart')}</Text>;
   const roles = [
@@ -62,10 +141,7 @@ export function WelcomeScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('Live API Connection')}
-          onPress={() => {
-            setUrlDraft(apiUrl);
-            setSettingsOpen(true);
-          }}
+          onPress={openApiSettings}
           style={({ pressed }) => [styles.security, pressed && styles.pressed]}
         >
           <Icon name="shield" size={size(54, 31)} color={colors.white} strokeWidth={1.7} />
@@ -107,27 +183,7 @@ export function WelcomeScreen() {
         <LanguageSwitcher large style={styles.language} />
       </ScrollView>
 
-      <ModalSheet visible={settingsOpen} title={t('Live API Connection')} onClose={() => setSettingsOpen(false)}>
-        <NoticeBox text={t('IDYEE uses the live API for sign-in and app data.')} />
-        <Field
-          label={t('Express API Base URL')}
-          value={urlDraft}
-          onChangeText={setUrlDraft}
-          placeholder="http://10.0.2.2:4000/api"
-          autoCapitalize="none"
-        />
-        <Button
-          title={t('Save API URL')}
-          variant="ghost"
-          fullWidth
-          onPress={async () => {
-            await setApiUrl(urlDraft);
-            toast('API URL saved');
-            setSettingsOpen(false);
-          }}
-          style={{ marginTop: 8 }}
-        />
-      </ModalSheet>
+      {settingsModal}
     </LinearGradient>
   );
 }
@@ -286,3 +342,35 @@ function welcomeLayout(width: number, height: number, useBrandFont: boolean) {
   });
   return { wide, size, styles, artHeight };
 }
+
+const mobileStyles = StyleSheet.create({
+  hero: {
+    alignItems: 'center',
+    marginBottom: 22,
+    maxWidth: 540,
+    width: '100%',
+  },
+  heading: {
+    fontSize: 31,
+    fontWeight: '800',
+    color: colors.navy,
+    textAlign: 'center',
+    letterSpacing: -0.4,
+    marginTop: 4,
+  },
+  headingAccent: {
+    color: '#0f50a6',
+  },
+  subheading: {
+    fontSize: 15,
+    color: '#4e627a',
+    textAlign: 'center',
+    marginTop: 6,
+    lineHeight: 21,
+  },
+  cardsWrap: {
+    width: '100%',
+    maxWidth: 540,
+    gap: 16,
+  },
+});

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { AppProvider, useApp } from './src/context/AppContext';
@@ -32,6 +32,8 @@ import { IndividualAppScreen } from './src/screens/IndividualAppScreen';
 
 function Router() {
   const { booting, screen, toastMessage } = useApp();
+  const { width } = useWindowDimensions();
+  const isDesktopWelcome = screen === 'welcome' && width >= 760;
 
   if (booting) {
     return (
@@ -111,8 +113,8 @@ function Router() {
   }
 
   return (
-    <SafeAreaView style={[styles.safe, screen === 'welcome' && styles.welcomeSafe]} edges={['top', 'left', 'right']}>
-      <StatusBar style={screen === 'welcome' ? 'light' : 'dark'} />
+    <SafeAreaView style={[styles.safe, isDesktopWelcome && styles.welcomeSafe]} edges={['top', 'left', 'right']}>
+      <StatusBar style={isDesktopWelcome ? 'light' : 'dark'} />
       <View style={styles.flex}>{view}</View>
       <ToastBanner message={toastMessage} />
     </SafeAreaView>

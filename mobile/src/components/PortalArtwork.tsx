@@ -9,7 +9,8 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 
 interface PortalPageShellProps {
   children: React.ReactNode;
-  topLeftSlot: React.ReactNode;
+  topLeftSlot?: React.ReactNode;
+  onSecurityPress?: () => void;
   compactDesktop?: boolean;
 }
 
@@ -31,7 +32,7 @@ function GateTopBarLogo() {
   );
 }
 
-export function PortalPageShell({ children, topLeftSlot, compactDesktop = false }: PortalPageShellProps) {
+export function PortalPageShell({ children, topLeftSlot, onSecurityPress, compactDesktop = false }: PortalPageShellProps) {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 760;
   const { t } = useApp();
@@ -65,13 +66,18 @@ export function PortalPageShell({ children, topLeftSlot, compactDesktop = false 
           </View>
         )}
 
-        <View style={styles.topRightChip}>
+        <Pressable
+          disabled={!onSecurityPress}
+          onPress={onSecurityPress}
+          accessibilityLabel={onSecurityPress ? t('Live API Connection') : undefined}
+          style={({ pressed }) => [styles.topRightChip, pressed && onSecurityPress ? { opacity: 0.78 } : null]}
+        >
           <Icon name="shield" size={isDesktop ? 18 : 16} color={colors.white} strokeWidth={2} />
           {isDesktop ? <View style={styles.topRightDivider} /> : null}
           <Text style={[styles.topRightText, isDesktop ? styles.topRightTextDesktop : null]}>
             {t('Secure • Simple • Smart')}
           </Text>
-        </View>
+        </Pressable>
       </View>
 
       <View style={styles.bodyWrap}>
@@ -349,6 +355,77 @@ export function PortalRoleCard({
 
       <View style={styles.cardActions}>{children}</View>
     </View>
+  );
+}
+
+export function GateHeroIllustration() {
+  return (
+    <View style={styles.heroHalo}>
+      <Svg width={94} height={94} viewBox="0 0 110 110">
+        <Circle cx="55" cy="55" r="50" fill="#dbe9fb" />
+        <Rect x="16" y="34" width="12" height="52" rx="2" fill="#0b366d" />
+        <Rect x="14" y="31" width="16" height="5" rx="2" fill="#17519c" />
+        <Circle cx="22" cy="26" r="4.5" fill="#0b366d" />
+
+        <Rect x="82" y="34" width="12" height="52" rx="2" fill="#0b366d" />
+        <Rect x="80" y="31" width="16" height="5" rx="2" fill="#17519c" />
+        <Circle cx="88" cy="26" r="4.5" fill="#0b366d" />
+
+        <Path d="M28 84 V44 Q55 24 82 44 V84 Z" fill="none" stroke="#0b366d" strokeWidth="3.5" />
+        <Line x1="55" y1="34" x2="55" y2="84" stroke="#0b366d" strokeWidth="3" />
+        <Line x1="36" y1="42" x2="36" y2="84" stroke="#0b366d" strokeWidth="2.4" />
+        <Line x1="45" y1="37" x2="45" y2="84" stroke="#0b366d" strokeWidth="2.4" />
+        <Line x1="65" y1="37" x2="65" y2="84" stroke="#0b366d" strokeWidth="2.4" />
+        <Line x1="74" y1="42" x2="74" y2="84" stroke="#0b366d" strokeWidth="2.4" />
+        <Line x1="28" y1="62" x2="82" y2="62" stroke="#0b366d" strokeWidth="2.6" />
+        <Rect x="12" y="83" width="86" height="5" rx="2.5" fill="#072748" />
+
+        <Path d="M77 56 L93 62 V74 C93 84 85 90 77 94 C69 90 61 84 61 74 V62 Z" fill="#072748" stroke="#ffffff" strokeWidth="2.5" />
+        <Path d="M77 60 L89 65 V74 C89 81 83 86 77 89 C71 86 65 81 65 74 V65 Z" fill="#10b981" />
+        <Path d="M71 74 L75.5 78.5 L83.5 70" fill="none" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
+      </Svg>
+    </View>
+  );
+}
+
+export function IndividualCardIllustration() {
+  return (
+    <Svg width={80} height={80} viewBox="0 0 90 90">
+      <Circle cx="45" cy="45" r="42" fill="#e2edfb" />
+      <Path d="M20 80 C20 62 31 56 45 56 C59 56 70 62 70 80 Z" fill="#17519c" />
+      <Rect x="40" y="47" width="10" height="11" rx="4" fill="#e8b892" />
+      <Circle cx="45" cy="36" r="13" fill="#f1c6a3" />
+      <Path d="M31 33 C31 21 59 21 59 33 Z" fill="#0b366d" />
+      <Path d="M31 33 H62 C64 33 64 36 59 36 H31 Z" fill="#17519c" />
+      <Rect x="44" y="53" width="33" height="25" rx="3" fill="#c9935f" stroke="#a67242" strokeWidth="1.5" />
+      <Rect x="57" y="53" width="7" height="9" fill="#e6be8a" />
+      <Rect x="62" y="64" width="10" height="7" rx="1.5" fill="#ffffff" />
+      <Line x1="64" y1="67" x2="70" y2="67" stroke="#9db2cb" strokeWidth="1.4" />
+      <Circle cx="44" cy="67" r="4" fill="#f1c6a3" />
+    </Svg>
+  );
+}
+
+export function AdminCardIllustration() {
+  return (
+    <Svg width={80} height={80} viewBox="0 0 90 90">
+      <Circle cx="45" cy="45" r="42" fill="#e2edfb" />
+      <Rect x="46" y="20" width="30" height="58" rx="3" fill="#2e6dc0" />
+      <Rect x="51" y="26" width="6" height="6" rx="1" fill="#cfe2fb" />
+      <Rect x="62" y="26" width="6" height="6" rx="1" fill="#cfe2fb" />
+      <Rect x="51" y="36" width="6" height="6" rx="1" fill="#cfe2fb" />
+      <Rect x="62" y="36" width="6" height="6" rx="1" fill="#cfe2fb" />
+      <Rect x="51" y="46" width="6" height="6" rx="1" fill="#cfe2fb" />
+      <Rect x="62" y="46" width="6" height="6" rx="1" fill="#cfe2fb" />
+      <Rect x="51" y="56" width="6" height="6" rx="1" fill="#cfe2fb" />
+      <Rect x="62" y="56" width="6" height="6" rx="1" fill="#cfe2fb" />
+
+      <Path d="M14 82 C14 62 24 56 36 56 C48 56 58 62 58 82 Z" fill="#072748" />
+      <Polygon points="31,56 41,56 36,72" fill="#ffffff" />
+      <Polygon points="34.5,58 37.5,58 38.5,73 36,76 33.5,73" fill="#1b5eb5" />
+      <Circle cx="36" cy="40" r="12" fill="#f1c6a3" />
+      <Path d="M24 38 C24 26 48 26 48 38 C45 31 27 31 24 38 Z" fill="#1c2738" />
+    </Svg>
   );
 }
 
