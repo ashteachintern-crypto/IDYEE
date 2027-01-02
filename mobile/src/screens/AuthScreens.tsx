@@ -32,6 +32,7 @@ export function AdminChoicesScreen() {
 
   return (
     <PortalPageShell
+      compactDesktop={isWide}
       topLeftSlot={(
         <Pressable
           onPress={() => goBack('welcome')}
@@ -42,74 +43,83 @@ export function AdminChoicesScreen() {
         </Pressable>
       )}
     >
-      <View style={styles.portalHero}>
-        <AdminAccessHeroIllustration />
-        <Text style={styles.portalHeading}>{t('Select your access')}</Text>
-        <Text style={styles.portalSubheading}>{t('Choose the type of admin access you want to continue with.')}</Text>
-      </View>
-
-      <View style={[styles.portalCardsWrap, isWide ? styles.adminCardsWide : null]}>
-        <View style={isWide ? styles.portalCardCol : null}>
-          <PortalRoleCard
-            title={t('Main Admin')}
-            subtitle={t('Manage your organization, gates, users and reports.')}
-            illustration={<MainAdminIllustration />}
-            cornerTone="blue"
-            badgeText={t('Primary')}
-            desktopCentered={isWide}
-            fullHeight={isWide}
-          >
-            <PortalButton
-              title={t('Create admin account')}
-              leftIcon="userPlus"
-              desktopCompact={isWide}
-              onPress={() => go('adminRegister')}
-            />
-            <PortalButton
-              title={t('Existing admin login')}
-              variant="outline"
-              leftIcon="login"
-              showArrow={false}
-              desktopCompact={isWide}
-              onPress={() => go('adminLogin')}
-            />
-          </PortalRoleCard>
+      <View style={isWide ? styles.choicesCenterWrap : styles.choicesMobileWrap}>
+        <View style={[styles.portalHero, isWide ? styles.choicesHeroDesktop : null]}>
+          <AdminAccessHeroIllustration compact={isWide} />
+          <Text style={[styles.portalHeading, isWide ? styles.choicesHeadingDesktop : null]}>
+            {t('Select your access')}
+          </Text>
+          <Text style={[styles.portalSubheading, isWide ? styles.choicesSubheadingDesktop : null]}>
+            {t('Choose the type of admin access you want to continue with.')}
+          </Text>
         </View>
 
-        <View style={isWide ? styles.portalCardCol : null}>
-          <PortalRoleCard
-            title={t('Sub-Admin')}
-            subtitle={t('Sub-Admin watchman or guard to verify QR passes and log entries.')}
-            illustration={<SubAdminIllustration />}
-            cornerTone="mint"
-            desktopCentered={isWide}
-            fullHeight={isWide}
-          >
-            <PortalButton
-              title={t('Sub Admin login')}
-              leftIcon="users"
-              desktopCompact={isWide}
-              onPress={() => go('subAdminLogin')}
-            />
-          </PortalRoleCard>
-        </View>
+        <View style={[styles.portalCardsWrap, isWide ? styles.adminCardsWide : null]}>
+          <View style={isWide ? styles.portalCardCol : null}>
+            <PortalRoleCard
+              title={t('Main Admin')}
+              subtitle={t('Manage your organization, gates, users and reports.')}
+              illustration={<MainAdminIllustration size={isWide ? 66 : 80} />}
+              cornerTone="blue"
+              badgeText={t('Primary')}
+              desktopCentered={isWide}
+              compactDesktop={isWide}
+              fullHeight={isWide}
+            >
+              <PortalButton
+                title={t('Create admin account')}
+                leftIcon="userPlus"
+                desktopCompact={isWide}
+                onPress={() => go('adminRegister')}
+              />
+              <PortalButton
+                title={t('Existing admin login')}
+                variant="outline"
+                leftIcon="login"
+                showArrow={false}
+                desktopCompact={isWide}
+                onPress={() => go('adminLogin')}
+              />
+            </PortalRoleCard>
+          </View>
 
-        <View style={isWide ? styles.portalCardCol : null}>
-          <PortalRoleCard
-            title={t('Sub Event Admin')}
-            subtitle={t('Manage assigned college fest registrations and participant access.')}
-            illustration={<SubEventAdminIllustration />}
-            cornerTone="lavender"
-            desktopCentered={isWide}
-            fullHeight={isWide}
-          >
-            <PortalButton
-              title={t('Event admin login')}
-              leftIcon="users"
-              desktopCompact={isWide}
-              onPress={() => go('eventAdminLogin')}
-            />
-          </PortalRoleCard>
+          <View style={isWide ? styles.portalCardCol : null}>
+            <PortalRoleCard
+              title={t('Sub-Admin')}
+              subtitle={t('Sub-Admin watchman or guard to verify QR passes and log entries.')}
+              illustration={<SubAdminIllustration size={isWide ? 66 : 80} />}
+              cornerTone="mint"
+              desktopCentered={isWide}
+              compactDesktop={isWide}
+              fullHeight={isWide}
+            >
+              <PortalButton
+                title={t('Sub Admin login')}
+                leftIcon="users"
+                desktopCompact={isWide}
+                onPress={() => go('subAdminLogin')}
+              />
+            </PortalRoleCard>
+          </View>
+
+          <View style={isWide ? styles.portalCardCol : null}>
+            <PortalRoleCard
+              title={t('Sub Event Admin')}
+              subtitle={t('Manage assigned college fest registrations and participant access.')}
+              illustration={<SubEventAdminIllustration size={isWide ? 66 : 80} />}
+              cornerTone="lavender"
+              desktopCentered={isWide}
+              compactDesktop={isWide}
+              fullHeight={isWide}
+            >
+              <PortalButton
+                title={t('Event admin login')}
+                leftIcon="users"
+                desktopCompact={isWide}
+                onPress={() => go('eventAdminLogin')}
+              />
+            </PortalRoleCard>
+          </View>
         </View>
       </View>
     </PortalPageShell>
@@ -890,6 +900,19 @@ const styles = StyleSheet.create({
     maxWidth: 540,
     width: '100%',
   },
+  choicesMobileWrap: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  choicesCenterWrap: {
+    flexGrow: 1,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  choicesHeroDesktop: {
+    marginBottom: 14,
+  },
   portalHeading: {
     fontSize: 31,
     fontWeight: '800',
@@ -898,12 +921,21 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
     marginTop: 4,
   },
+  choicesHeadingDesktop: {
+    fontSize: 27,
+    marginTop: 2,
+  },
   portalSubheading: {
     fontSize: 15,
     color: '#4e627a',
     textAlign: 'center',
     marginTop: 6,
     lineHeight: 21,
+  },
+  choicesSubheadingDesktop: {
+    fontSize: 14.5,
+    marginTop: 3,
+    lineHeight: 20,
   },
   portalCardsWrap: {
     width: '100%',

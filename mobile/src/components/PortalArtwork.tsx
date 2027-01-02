@@ -10,6 +10,7 @@ import { LanguageSwitcher } from './LanguageSwitcher';
 interface PortalPageShellProps {
   children: React.ReactNode;
   topLeftSlot: React.ReactNode;
+  compactDesktop?: boolean;
 }
 
 function GateTopBarLogo() {
@@ -30,7 +31,7 @@ function GateTopBarLogo() {
   );
 }
 
-export function PortalPageShell({ children, topLeftSlot }: PortalPageShellProps) {
+export function PortalPageShell({ children, topLeftSlot, compactDesktop = false }: PortalPageShellProps) {
   const { width } = useWindowDimensions();
   const isDesktop = width >= 760;
   const { t } = useApp();
@@ -76,10 +77,20 @@ export function PortalPageShell({ children, topLeftSlot }: PortalPageShellProps)
       <View style={styles.bodyWrap}>
         <PortalScenicBackdrop isDesktop={isDesktop} width={width} />
         <ScrollView
-          contentContainerStyle={[styles.scrollContent, isDesktop ? styles.scrollContentDesktop : null]}
+          contentContainerStyle={[
+            styles.scrollContent,
+            isDesktop ? styles.scrollContentDesktop : null,
+            isDesktop && compactDesktop ? styles.scrollContentDesktopCompact : null,
+          ]}
           showsVerticalScrollIndicator={false}
         >
-          <View style={[styles.langBar, isDesktop ? styles.langBarDesktop : null]}>
+          <View
+            style={[
+              styles.langBar,
+              isDesktop ? styles.langBarDesktop : null,
+              isDesktop && compactDesktop ? styles.langBarDesktopCompact : null,
+            ]}
+          >
             <View>{topLeftSlot}</View>
             <LanguageSwitcher variant="light" compact />
           </View>
@@ -253,6 +264,7 @@ interface PortalCardProps {
   cornerTone?: 'blue' | 'mint' | 'lavender';
   badgeText?: string;
   desktopCentered?: boolean;
+  compactDesktop?: boolean;
   fullHeight?: boolean;
   children: React.ReactNode;
 }
@@ -265,12 +277,19 @@ export function PortalRoleCard({
   cornerTone,
   badgeText,
   desktopCentered = false,
+  compactDesktop = false,
   fullHeight = false,
   children,
 }: PortalCardProps) {
   if (desktopCentered) {
     return (
-      <View style={[styles.desktopCard, fullHeight ? styles.cardFill : null]}>
+      <View
+        style={[
+          styles.desktopCard,
+          compactDesktop ? styles.desktopCardCompact : null,
+          fullHeight ? styles.cardFill : null,
+        ]}
+      >
         {badgeText ? (
           <View style={styles.desktopBadgePill}>
             <Icon name="crown" size={11} color="#0c458f" strokeWidth={2.2} />
@@ -279,12 +298,20 @@ export function PortalRoleCard({
         ) : null}
 
         <View style={styles.desktopCardBody}>
-          <View style={styles.desktopIllusWrap}>{illustration}</View>
-          <Text style={styles.desktopCardTitle}>{title}</Text>
-          <Text style={styles.desktopCardSub}>{subtitle}</Text>
+          <View style={[styles.desktopIllusWrap, compactDesktop ? styles.desktopIllusWrapCompact : null]}>
+            {illustration}
+          </View>
+          <Text style={[styles.desktopCardTitle, compactDesktop ? styles.desktopCardTitleCompact : null]}>
+            {title}
+          </Text>
+          <Text style={[styles.desktopCardSub, compactDesktop ? styles.desktopCardSubCompact : null]}>
+            {subtitle}
+          </Text>
         </View>
 
-        <View style={styles.desktopCardActions}>{children}</View>
+        <View style={[styles.desktopCardActions, compactDesktop ? styles.desktopCardActionsCompact : null]}>
+          {children}
+        </View>
       </View>
     );
   }
@@ -325,10 +352,10 @@ export function PortalRoleCard({
   );
 }
 
-export function AdminAccessHeroIllustration() {
+export function AdminAccessHeroIllustration({ compact = false }: { compact?: boolean }) {
   return (
-    <View style={styles.heroHalo}>
-      <Svg width={116} height={92} viewBox="0 0 132 104">
+    <View style={[styles.heroHalo, compact ? styles.heroHaloCompact : null]}>
+      <Svg width={compact ? 94 : 116} height={compact ? 74 : 92} viewBox="0 0 132 104">
         <Ellipse cx="66" cy="54" rx="58" ry="44" fill="#dbe9fb" />
         <Path d="M22 76 Q10 62 18 46 Q28 58 26 76 Z" fill="#c7dcf8" />
         <Path d="M110 76 Q122 62 114 46 Q104 58 106 76 Z" fill="#c7dcf8" />
@@ -358,9 +385,9 @@ export function AdminAccessHeroIllustration() {
   );
 }
 
-export function MainAdminIllustration() {
+export function MainAdminIllustration({ size = 80 }: { size?: number }) {
   return (
-    <Svg width={80} height={80} viewBox="0 0 90 90">
+    <Svg width={size} height={size} viewBox="0 0 90 90">
       <Circle cx="45" cy="45" r="42" fill="#e2edfb" />
       <Rect x="24" y="21" width="36" height="53" rx="3" fill="#0b3a75" />
       <Path d="M52 21 L66 28 V74 H52 Z" fill="#1b5eb5" />
@@ -380,9 +407,9 @@ export function MainAdminIllustration() {
   );
 }
 
-export function SubAdminIllustration() {
+export function SubAdminIllustration({ size = 80 }: { size?: number }) {
   return (
-    <Svg width={80} height={80} viewBox="0 0 90 90">
+    <Svg width={size} height={size} viewBox="0 0 90 90">
       <Circle cx="45" cy="45" r="42" fill="#e2edfb" />
       <Path d="M18 82 C18 62 30 56 45 56 C60 56 72 62 72 82 Z" fill="#0b3a75" />
       <Polygon points="38,56 52,56 45,67" fill="#2c6fb0" />
@@ -396,9 +423,9 @@ export function SubAdminIllustration() {
   );
 }
 
-export function SubEventAdminIllustration() {
+export function SubEventAdminIllustration({ size = 80 }: { size?: number }) {
   return (
-    <Svg width={80} height={80} viewBox="0 0 90 90">
+    <Svg width={size} height={size} viewBox="0 0 90 90">
       <Circle cx="45" cy="45" r="42" fill="#e2edfb" />
       <Rect x="19" y="25" width="46" height="44" rx="6" fill="#ffffff" stroke="#1b5eb5" strokeWidth="2.5" />
       <Path d="M19 33 C19 28 22 25 27 25 H57 C62 25 65 28 65 33 V37 H19 Z" fill="#1b5eb5" />
@@ -430,8 +457,8 @@ const styles = StyleSheet.create({
   },
   topBarDesktop: {
     paddingHorizontal: 32,
-    paddingVertical: 13,
-    minHeight: 62,
+    paddingVertical: 10,
+    minHeight: 56,
   },
   topBrand: {
     flexDirection: 'row',
@@ -548,6 +575,10 @@ const styles = StyleSheet.create({
     paddingTop: 22,
     paddingBottom: 42,
   },
+  scrollContentDesktopCompact: {
+    paddingTop: 12,
+    paddingBottom: 16,
+  },
   langBar: {
     width: '100%',
     maxWidth: 900,
@@ -561,10 +592,16 @@ const styles = StyleSheet.create({
     maxWidth: 1080,
     marginBottom: 10,
   },
+  langBarDesktopCompact: {
+    marginBottom: 2,
+  },
   heroHalo: {
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 8,
+  },
+  heroHaloCompact: {
+    marginBottom: 2,
   },
   card: {
     position: 'relative',
@@ -593,6 +630,11 @@ const styles = StyleSheet.create({
     ...(Platform.OS === 'web'
       ? ({ boxShadow: '0 14px 36px rgba(10, 37, 64, 0.08), 0 2px 8px rgba(10, 37, 64, 0.04)' } as Record<string, unknown>)
       : null),
+  },
+  desktopCardCompact: {
+    paddingHorizontal: 24,
+    paddingTop: 18,
+    paddingBottom: 18,
   },
   cardFill: {
     flex: 1,
@@ -675,11 +717,17 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: 16,
   },
+  desktopIllusWrapCompact: {
+    marginBottom: 8,
+  },
   desktopCardTitle: {
     fontSize: 22.5,
     fontWeight: '800',
     color: '#0a2540',
     textAlign: 'center',
+  },
+  desktopCardTitleCompact: {
+    fontSize: 20,
   },
   desktopCardSub: {
     fontSize: 15,
@@ -689,10 +737,19 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     maxWidth: 270,
   },
+  desktopCardSubCompact: {
+    fontSize: 13.5,
+    lineHeight: 19,
+    marginTop: 5,
+  },
   desktopCardActions: {
     marginTop: 'auto',
     paddingTop: 24,
     gap: 10,
+  },
+  desktopCardActionsCompact: {
+    paddingTop: 14,
+    gap: 8,
   },
   portalBtn: {
     minHeight: 48,
@@ -705,8 +762,9 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   portalBtnDesktop: {
-    minHeight: 50,
-    borderRadius: 11,
+    minHeight: 43,
+    paddingVertical: 9,
+    borderRadius: 10,
   },
   portalBtnNavy: {
     backgroundColor: '#072b59',
@@ -721,7 +779,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   portalBtnTextDesktop: {
-    fontSize: 15.5,
+    fontSize: 14.5,
     fontWeight: '700',
   },
 });
