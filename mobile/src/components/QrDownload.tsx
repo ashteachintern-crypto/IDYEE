@@ -793,6 +793,7 @@ interface QrShowcaseCardProps {
   label?: string;
   size?: number;
   wide?: boolean;
+  compact?: boolean;
   onDownload: () => void;
   onSwitch: () => void;
   onShare: () => void;
@@ -813,6 +814,7 @@ export function QrShowcaseCard({
   label,
   size = 168,
   wide = false,
+  compact = false,
   onDownload,
   onSwitch,
   onShare,
@@ -826,7 +828,7 @@ export function QrShowcaseCard({
         title={t(title)}
         right={statusLabel ? <Pill label={t(statusLabel)} tone={statusTone} /> : undefined}
       />
-      <View style={[styles.showcaseBox, !wide && styles.showcaseBoxMobile]}>
+      <View style={[styles.showcaseBox, wide && compact && styles.showcaseBoxCompact, !wide && styles.showcaseBoxMobile]}>
         <QrLabeledFrame
           containerRef={containerRef}
           value={value}
@@ -836,14 +838,15 @@ export function QrShowcaseCard({
           qrType={qrType}
           label={label}
         />
-        {wide ? <View style={styles.showcaseDivider} /> : null}
-        <View style={[styles.actionPanel, !wide && styles.actionPanelMobile]}>
+        {wide ? <View style={[styles.showcaseDivider, compact && styles.showcaseDividerCompact]} /> : null}
+        <View style={[styles.actionPanel, wide && compact && styles.actionPanelCompact, !wide && styles.actionPanelMobile]}>
           <Button
             title={t('Download QR')}
             icon="download"
+            small={compact}
             fullWidth
             onPress={onDownload}
-            style={styles.primaryBtn}
+            style={[styles.primaryBtn, compact && styles.primaryBtnCompact]}
           />
           <View style={styles.secondaryRow}>
             <Button
@@ -852,7 +855,7 @@ export function QrShowcaseCard({
               variant="ghost"
               small
               onPress={onSwitch}
-              style={styles.secondaryBtn}
+              style={[styles.secondaryBtn, compact && styles.secondaryBtnCompact]}
             />
             <Button
               title={t('Share QR')}
@@ -860,7 +863,7 @@ export function QrShowcaseCard({
               variant="secondary"
               small
               onPress={onShare}
-              style={styles.secondaryBtn}
+              style={[styles.secondaryBtn, compact && styles.secondaryBtnCompact]}
             />
           </View>
         </View>
@@ -889,14 +892,25 @@ const styles = StyleSheet.create({
     padding: 16,
     gap: 16,
   },
+  showcaseBoxCompact: {
+    padding: 14,
+    gap: 18,
+  },
   showcaseDivider: {
     width: 1,
     height: 210,
     backgroundColor: '#d7e4f4',
   },
+  showcaseDividerCompact: {
+    height: 176,
+  },
   actionPanel: {
     width: 260,
     gap: 10,
+  },
+  actionPanelCompact: {
+    width: 192,
+    gap: 8,
   },
   actionPanelMobile: {
     width: '100%',
@@ -906,6 +920,10 @@ const styles = StyleSheet.create({
     borderRadius: 13,
     minHeight: 46,
   },
+  primaryBtnCompact: {
+    borderRadius: 11,
+    minHeight: 38,
+  },
   secondaryRow: {
     flexDirection: 'row',
     gap: 10,
@@ -914,6 +932,10 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 40,
     borderRadius: 12,
+  },
+  secondaryBtnCompact: {
+    minHeight: 34,
+    borderRadius: 10,
   },
   qrFrame: {
     backgroundColor: '#ffffff',

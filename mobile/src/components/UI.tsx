@@ -241,6 +241,7 @@ export function Field({
 
 export function SelectField({
   label,
+  required = false,
   value,
   options,
   onChange,
@@ -251,6 +252,7 @@ export function SelectField({
   style,
 }: {
   label: string;
+  required?: boolean;
   value: string;
   options: readonly string[];
   onChange: (value: string) => void;
@@ -265,7 +267,11 @@ export function SelectField({
 
   return (
     <View style={[styles.field, style, open ? styles.selectFieldOpen : null]}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      {label ? (
+        <Text style={styles.fieldLabel}>
+          {label}{required ? <Text style={styles.requiredMark}> *</Text> : null}
+        </Text>
+      ) : null}
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}

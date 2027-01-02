@@ -91,16 +91,48 @@ const DICT: Record<string, TranslationPair> = {
   'Save API URL': { hi: 'API URL सहेजें', mr: 'API URL जतन करा' },
   'Register Your Organization': { hi: 'अपना संगठन पंजीकृत करें', mr: 'तुमची संस्था नोंदवा' },
   'Create your Main Admin account': { hi: 'अपना मुख्य एडमिन खाता बनाएं', mr: 'तुमचे मुख्य अॅडमिन खाते तयार करा' },
+  'Get started by providing your organization details': {
+    hi: 'अपने संगठन का विवरण देकर शुरुआत करें',
+    mr: 'तुमच्या संस्थेची माहिती देऊन सुरुवात करा',
+  },
+  'Organization Details': { hi: 'संगठन विवरण', mr: 'संस्थेचा तपशील' },
   'Organization Name *': { hi: 'संगठन का नाम *', mr: 'संस्थेचे नाव *' },
   'Organization Name': { hi: 'संगठन का नाम', mr: 'संस्थेचे नाव' },
   'Organization Type': { hi: 'संगठन का प्रकार', mr: 'संस्थेचा प्रकार' },
+  'Select Type': { hi: 'प्रकार चुनें', mr: 'प्रकार निवडा' },
   'Full Address': { hi: 'पूरा पता', mr: 'संपूर्ण पत्ता' },
+  'Enter address or tap/drag the pin on the map to locate your main gate.': {
+    hi: 'अपना मुख्य गेट चिह्नित करने के लिए पता दर्ज करें या मानचित्र पर पिन टैप/ड्रैग करें।',
+    mr: 'तुमचे मुख्य गेट चिन्हांकित करण्यासाठी पत्ता टाका किंवा नकाशावर पिन टॅप/ड्रॅग करा.',
+  },
   'Contact Person Name *': { hi: 'संपर्क व्यक्ति का नाम *', mr: 'संपर्क व्यक्तीचे नाव *' },
   'Contact Person': { hi: 'संपर्क व्यक्ति', mr: 'संपर्क व्यक्ती' },
   'Mobile Number *': { hi: 'मोबाइल नंबर *', mr: 'मोबाईल नंबर *' },
   'Email Address *': { hi: 'ईमेल पता *', mr: 'ईमेल पत्ता *' },
   'Email Address': { hi: 'ईमेल पता', mr: 'ईमेल पत्ता' },
+  'Create Password': { hi: 'पासवर्ड बनाएं', mr: 'पासवर्ड तयार करा' },
   'Password *': { hi: 'पासवर्ड *', mr: 'पासवर्ड *' },
+  'Confirm Password': { hi: 'पासवर्ड की पुष्टि करें', mr: 'पासवर्डची पुष्टी करा' },
+  'Create a password': { hi: 'एक पासवर्ड बनाएं', mr: 'पासवर्ड तयार करा' },
+  'Confirm password': { hi: 'पासवर्ड की पुष्टि करें', mr: 'पासवर्ड पुन्हा टाका' },
+  'Passwords do not match': { hi: 'पासवर्ड मेल नहीं खाते', mr: 'पासवर्ड जुळत नाहीत' },
+  'Please complete required fields (password min 6 chars)': {
+    hi: 'कृपया आवश्यक फ़ील्ड भरें (पासवर्ड कम से कम 6 अक्षर)',
+    mr: 'कृपया आवश्यक फील्ड भरा (पासवर्ड किमान 6 अक्षरांचा)',
+  },
+  'Please select organization type': {
+    hi: 'कृपया संगठन का प्रकार चुनें',
+    mr: 'कृपया संस्थेचा प्रकार निवडा',
+  },
+  'Please verify your mobile number with OTP first': {
+    hi: 'कृपया पहले OTP से अपना मोबाइल नंबर सत्यापित करें',
+    mr: 'कृपया प्रथम OTP द्वारे तुमचा मोबाईल नंबर पडताळा',
+  },
+  'Registration failed': { hi: 'पंजीकरण विफल रहा', mr: 'नोंदणी अयशस्वी झाली' },
+  'By registering, you agree to IDYEE policies:': {
+    hi: 'पंजीकरण करके, आप IDYEE नीतियों से सहमत होते हैं:',
+    mr: 'नोंदणी करून, तुम्ही IDYEE धोरणांशी सहमत आहात:',
+  },
   'Register Organization': { hi: 'संगठन पंजीकृत करें', mr: 'संस्था नोंदवा' },
   'Registration Successful': { hi: 'पंजीकरण सफल', mr: 'नोंदणी यशस्वी' },
   'Open Dashboard': { hi: 'डैशबोर्ड खोलें', mr: 'डॅशबोर्ड उघडा' },
@@ -430,6 +462,20 @@ const DICT: Record<string, TranslationPair> = {
     mr: 'इव्हेंट आयडी कार्ड तयार / संपादित करा',
   },
   'Pending Requests': { hi: 'लंबित अनुरोध', mr: 'प्रलंबित विनंत्या' },
+  'All Event Requests': { hi: 'सभी इवेंट अनुरोध', mr: 'सर्व इव्हेंट विनंत्या' },
+  'All Requests': { hi: 'सभी अनुरोध', mr: 'सर्व विनंत्या' },
+  'PARTICIPANT LIST': { hi: 'प्रतिभागी सूची', mr: 'सहभागी यादी' },
+  'Requests': { hi: 'अनुरोध', mr: 'विनंत्या' },
+  'All': { hi: 'सभी', mr: 'सर्व' },
+  'Rejected': { hi: 'अस्वीकृत', mr: 'नाकारले' },
+  'Back to Event': { hi: 'इवेंट पर लौटें', mr: 'इव्हेंटवर परत जा' },
+  'Search name, number, roll no. or college...': {
+    hi: 'नाम, नंबर, रोल नं. या कॉलेज खोजें...',
+    mr: 'नाव, नंबर, रोल नं. किंवा कॉलेज शोधा...',
+  },
+  'View all details →': { hi: 'सभी विवरण देखें →', mr: 'सर्व तपशील पहा →' },
+  'Request Details': { hi: 'अनुरोध विवरण', mr: 'विनंती तपशील' },
+  'Submitted': { hi: 'जमा किया गया', mr: 'सबमिट केले' },
   'Total Participants': { hi: 'कुल प्रतिभागी', mr: 'एकूण सहभागी' },
   'Approve': { hi: 'स्वीकृत करें', mr: 'मंजूर करा' },
   'Reject': { hi: 'अस्वीकार करें', mr: 'नाकारा' },
@@ -1021,6 +1067,7 @@ export function formatTranslated(
     | 'enterField'
     | 'gateEntriesCount'
     | 'eventScansCount'
+    | 'showingRange'
     | 'searchField'
     | 'idBreadcrumb',
   params: Record<string, string | number>,
@@ -1067,6 +1114,18 @@ export function formatTranslated(
     if (language === 'hi') return `इवेंट प्रवेश स्कैन (${params.count})`;
     if (language === 'mr') return `इव्हेंट प्रवेश स्कॅन (${params.count})`;
     return `Event Entry Scans (${params.count})`;
+  }
+  if (pattern === 'showingRange') {
+    const shown = Number(params.shown ?? 0);
+    const total = Number(params.total ?? 0);
+    if (shown <= 0 || total <= 0) {
+      if (language === 'hi') return `0 में से 0 दिख रहे हैं`;
+      if (language === 'mr') return `0 पैकी 0 दिसत आहेत`;
+      return 'Showing 0 of 0';
+    }
+    if (language === 'hi') return `${total} में से 1–${shown} दिख रहे हैं`;
+    if (language === 'mr') return `${total} पैकी 1–${shown} दिसत आहेत`;
+    return `Showing 1–${shown} of ${total}`;
   }
   if (pattern === 'searchField') {
     const fieldLabel = translate(language, String(params.field));

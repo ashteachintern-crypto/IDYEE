@@ -14,6 +14,7 @@ export type AppScreen =
   | 'dashboard'
   | 'entries'
   | 'eventManage'
+  | 'eventRequests'
   | 'subAdmins'
   | 'report'
   | 'profile'

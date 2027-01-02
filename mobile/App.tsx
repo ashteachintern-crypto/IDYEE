@@ -26,6 +26,7 @@ import {
   SubscriptionScreen,
 } from './src/screens/AdminExtraScreens';
 import { EventManageScreen } from './src/screens/EventManageScreen';
+import { EventRequestsScreen } from './src/screens/EventRequestsScreen';
 import { SubGateDashboardScreen } from './src/screens/SubGateDashboardScreen';
 import { IndividualAppScreen } from './src/screens/IndividualAppScreen';
 
@@ -74,6 +75,9 @@ function Router() {
       break;
     case 'eventManage':
       view = <EventManageScreen isSubAdmin={false} />;
+      break;
+    case 'eventRequests':
+      view = <EventRequestsScreen />;
       break;
     case 'subAdmins':
       view = <SubAdminsScreen />;

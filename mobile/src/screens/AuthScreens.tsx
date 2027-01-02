@@ -10,7 +10,7 @@ import {
 import { useApp } from '../context/AppContext';
 import { cardShadow, colors, ORG_TYPES, radius } from '../theme';
 import { BrandLockup, Icon } from '../components/Icon';
-import { Button, Card, Field, ModalSheet, NoticeBox } from '../components/UI';
+import { Button, Card, Field, ModalSheet, NoticeBox, SelectField } from '../components/UI';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import {
   AdminAccessHeroIllustration,
@@ -30,7 +30,7 @@ import { LIVE_LOGIN_CREDENTIALS, TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '.
 
 export function WelcomeScreen() {
   const { width } = useWindowDimensions();
-  const isWide = width >= 860;
+  const isWide = width >= 760;
   const { go, apiUrl, setApiUrl, toast, language, t } = useApp();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [urlDraft, setUrlDraft] = useState(apiUrl);
@@ -63,6 +63,7 @@ export function WelcomeScreen() {
             title={t('Individual')}
             subtitle={t('Visitors, Students, Delivery & Courier Services.')}
             illustration={<IndividualCardIllustration />}
+            fullHeight={isWide}
           >
             <PortalButton title={t('Continue')} onPress={() => go('individualLogin')} />
           </PortalRoleCard>
@@ -73,6 +74,7 @@ export function WelcomeScreen() {
             title={t('Admin')}
             subtitle={t('Residential, Commercial & College/Institute.')}
             illustration={<AdminCardIllustration />}
+            fullHeight={isWide}
           >
             <PortalButton title={t('Continue')} onPress={() => go('adminChoices')} />
           </PortalRoleCard>
@@ -105,6 +107,8 @@ export function WelcomeScreen() {
 }
 
 export function AdminChoicesScreen() {
+  const { width } = useWindowDimensions();
+  const isWide = width >= 920;
   const { go, goBack, t } = useApp();
 
   return (
@@ -125,62 +129,95 @@ export function AdminChoicesScreen() {
         <Text style={styles.portalSubheading}>{t('Choose the type of admin access you want to continue with.')}</Text>
       </View>
 
-      <View style={styles.portalCardsWrap}>
-        <PortalRoleCard
-          title={t('Main Admin')}
-          subtitle={t('Manage your organization, gates, users and reports.')}
-          illustration={<MainAdminIllustration />}
-          cornerTone="blue"
-          badgeText={t('Primary')}
-        >
-          <PortalButton
-            title={t('Create admin account')}
-            leftIcon="userPlus"
-            onPress={() => go('adminRegister')}
-          />
-          <PortalButton
-            title={t('Existing admin login')}
-            variant="outline"
-            leftIcon="login"
-            showArrow={false}
-            onPress={() => go('adminLogin')}
-          />
-        </PortalRoleCard>
+      <View style={[styles.portalCardsWrap, isWide ? styles.adminCardsWide : null]}>
+        <View style={isWide ? styles.portalCardCol : null}>
+          <PortalRoleCard
+            title={t('Main Admin')}
+            subtitle={t('Manage your organization, gates, users and reports.')}
+            illustration={<MainAdminIllustration />}
+            badgeText={t('Primary')}
+            fullHeight={isWide}
+          >
+            <PortalButton
+              title={t('Create admin account')}
+              leftIcon="userPlus"
+              onPress={() => go('adminRegister')}
+            />
+            <PortalButton
+              title={t('Existing admin login')}
+              variant="outline"
+              leftIcon="login"
+              showArrow={false}
+              onPress={() => go('adminLogin')}
+            />
+          </PortalRoleCard>
+        </View>
 
-        <PortalRoleCard
-          title={t('Sub-Admin')}
-          subtitle={t('Sub-Admin watchman or guard to verify QR passes and log entries.')}
-          illustration={<SubAdminIllustration />}
-          cornerTone="mint"
-        >
-          <PortalButton
-            title={t('Sub Admin login')}
-            leftIcon="users"
-            onPress={() => go('subAdminLogin')}
-          />
-        </PortalRoleCard>
+        <View style={isWide ? styles.portalCardCol : null}>
+          <PortalRoleCard
+            title={t('Sub-Admin')}
+            subtitle={t('Sub-Admin watchman or guard to verify QR passes and log entries.')}
+            illustration={<SubAdminIllustration />}
+            fullHeight={isWide}
+          >
+            <PortalButton
+              title={t('Sub Admin login')}
+              leftIcon="users"
+              onPress={() => go('subAdminLogin')}
+            />
+          </PortalRoleCard>
+        </View>
 
-        <PortalRoleCard
-          title={t('Sub Event Admin')}
-          subtitle={t('Manage assigned college fest registrations and participant access.')}
-          illustration={<SubEventAdminIllustration />}
-          cornerTone="lavender"
-        >
-          <PortalButton
-            title={t('Event admin login')}
-            leftIcon="users"
-            onPress={() => go('eventAdminLogin')}
-          />
-        </PortalRoleCard>
+        <View style={isWide ? styles.portalCardCol : null}>
+          <PortalRoleCard
+            title={t('Sub Event Admin')}
+            subtitle={t('Manage assigned college fest registrations and participant access.')}
+            illustration={<SubEventAdminIllustration />}
+            fullHeight={isWide}
+          >
+            <PortalButton
+              title={t('Event admin login')}
+              leftIcon="users"
+              onPress={() => go('eventAdminLogin')}
+            />
+          </PortalRoleCard>
+        </View>
       </View>
     </PortalPageShell>
   );
 }
 
+function RegisterSection({
+  icon,
+  title,
+  zIndex,
+  children,
+}: {
+  icon: React.ComponentProps<typeof Icon>['name'];
+  title: string;
+  zIndex?: number;
+  children: React.ReactNode;
+}) {
+  return (
+    <View style={[regStyles.sectionBox, zIndex != null ? { zIndex } : null]}>
+      <View style={regStyles.sectionHead}>
+        <View style={regStyles.sectionIconWrap}>
+          <Icon name={icon} size={16} color="#0b3d70" strokeWidth={2.1} />
+        </View>
+        <Text style={regStyles.sectionTitle}>{title}</Text>
+      </View>
+      <View style={regStyles.sectionBody}>{children}</View>
+    </View>
+  );
+}
+
 export function AdminRegisterScreen() {
   const { go, goBack, adminRegister, sendPhoneOtp, verifyPhoneOtp, toast, t } = useApp();
+  const { width } = useWindowDimensions();
+  const wide = width >= 760;
+
   const [org, setOrg] = useState(TEST_PREFILL_ENABLED ? `IDYEE Test Organization ${new Date().getFullYear()}` : '');
-  const [type, setType] = useState<string>('College');
+  const [type, setType] = useState<string>(TEST_PREFILL_ENABLED ? 'College/institute' : '');
   const [address, setAddress] = useState(TEST_PREFILL_ENABLED ? 'Goregaon East, Mumbai, Maharashtra' : '');
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const registrationSuffix = React.useMemo(() => `${Date.now().toString().slice(-6)}${Math.floor(Math.random() * 90 + 10)}`, []);
@@ -189,16 +226,28 @@ export function AdminRegisterScreen() {
   const [mobileVerified, setMobileVerified] = useState(TEST_PREFILL_ENABLED);
   const [email, setEmail] = useState(TEST_PREFILL_ENABLED ? `tester${registrationSuffix}@idyee.app` : '');
   const [password, setPassword] = useState(TEST_PREFILL_ENABLED ? 'Test@1234' : '');
+  const [confirmPassword, setConfirmPassword] = useState(TEST_PREFILL_ENABLED ? 'Test@1234' : '');
   const [busy, setBusy] = useState(false);
   const [createdId, setCreatedId] = useState<string | null>(null);
+  const [policyModal, setPolicyModal] = useState<'terms' | 'privacy' | null>(null);
+
+  const passwordMismatch = confirmPassword.length > 0 && password !== confirmPassword;
 
   const handleSubmit = async () => {
     if (!org.trim() || !contact.trim() || !mobile.trim() || !email.trim() || password.length < 6) {
-      toast('Please complete required fields (password min 6 chars)');
+      toast(t('Please complete required fields (password min 6 chars)'));
+      return;
+    }
+    if (!type.trim()) {
+      toast(t('Please select organization type'));
+      return;
+    }
+    if (password !== confirmPassword) {
+      toast(t('Passwords do not match'));
       return;
     }
     if (!mobileVerified) {
-      toast('Please verify your mobile number with OTP first');
+      toast(t('Please verify your mobile number with OTP first'));
       return;
     }
     setBusy(true);
@@ -216,63 +265,161 @@ export function AdminRegisterScreen() {
       });
       setCreatedId(created.userId);
     } catch (e) {
-      toast(e instanceof Error ? e.message : 'Registration failed');
+      toast(e instanceof Error ? e.message : t('Registration failed'));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <ScrollView style={styles.screenBg} contentContainerStyle={styles.centeredScreen}>
-      <Card style={[styles.authBox, { maxWidth: 760 }]}>
-        <View style={styles.authTopRow}>
-          <Button title={t('Back')} icon="back" variant="ghost" small onPress={() => goBack('adminChoices')} />
-          <LanguageSwitcher variant="light" compact />
-        </View>
-        <View style={styles.authHeaderCenter}>
-          <BrandLockup compact />
-          <Text style={styles.authHeading}>{t('Register Your Organization')}</Text>
-          <Text style={styles.authSub}>{t('Create your Main Admin account')}</Text>
-        </View>
-
-        <Field label={t('Organization Name *')} value={org} onChangeText={setOrg} placeholder="e.g. Sunshine Heights" />
-
-        <Text style={styles.chipLabel}>{t('Organization Type')}</Text>
-        <View style={styles.chipWrap}>
-          {ORG_TYPES.map((orgType) => (
-            <Pressable
-              key={orgType}
-              onPress={() => setType(orgType)}
-              style={[styles.selectChip, type === orgType ? styles.selectChipActive : null]}
-            >
-              <Text style={[styles.selectChipText, type === orgType ? styles.selectChipTextActive : null]}>{t(orgType)}</Text>
-            </Pressable>
-          ))}
+    <PortalPageShell
+      topLeftSlot={(
+        <Pressable
+          onPress={() => goBack('adminChoices')}
+          accessibilityRole="button"
+          accessibilityLabel={t('Back')}
+          style={({ pressed }) => [regStyles.topBackBtn, pressed ? { opacity: 0.78 } : null]}
+        >
+          <Icon name="back" size={16} color={colors.white} strokeWidth={2.2} />
+          <Text style={regStyles.topBackText}>{t('Back')}</Text>
+        </Pressable>
+      )}
+    >
+      <View style={[regStyles.card, wide ? regStyles.cardWide : regStyles.cardMobile]}>
+        <View style={regStyles.hero}>
+          <MainAdminIllustration />
+          <Text style={[regStyles.heading, !wide ? regStyles.headingMobile : null]}>
+            {t('Register Your Organization')}
+          </Text>
+          <Text style={regStyles.subtitle}>
+            {t('Get started by providing your organization details')}
+          </Text>
         </View>
 
-        <Field label={t('Full Address')} value={address} onChangeText={setAddress} placeholder={t('Full Address')} />
+        <View style={regStyles.sectionsWrap}>
+          <RegisterSection icon="building" title={t('Organization Details')} zIndex={30}>
+            <View style={wide ? regStyles.twoColRow : regStyles.colStack}>
+              <View style={wide ? regStyles.colFlex : undefined}>
+                <Field
+                  label={t('Organization Name')}
+                  required
+                  value={org}
+                  onChangeText={setOrg}
+                  placeholder="e.g. Sunshine Heights"
+                />
+              </View>
+              <View style={[wide ? regStyles.colFlex : undefined, { zIndex: 35 }]}>
+                <SelectField
+                  label={t('Organization Type')}
+                  required
+                  value={type}
+                  options={ORG_TYPES}
+                  onChange={setType}
+                  placeholder={t('Select Type')}
+                  formatOption={(option) => t(option)}
+                />
+              </View>
+            </View>
+          </RegisterSection>
 
-        <LocationMapPicker
-          value={coords}
-          onChange={setCoords}
-          address={address}
-          onAddressDetected={setAddress}
-          onToast={toast}
-        />
+          <RegisterSection icon="pin" title={t('Location')} zIndex={15}>
+            <View style={wide ? regStyles.locationRow : regStyles.colStack}>
+              <View style={wide ? regStyles.colAddress : undefined}>
+                <Field
+                  label={t('Full Address')}
+                  value={address}
+                  onChangeText={setAddress}
+                  placeholder="e.g. 123, Linking Road, Mumbai"
+                />
+                <View style={regStyles.locationHintBox}>
+                  <Icon name="pin" size={15} color="#0b3d70" />
+                  <Text style={regStyles.locationHintText}>
+                    {t('Enter address or tap/drag the pin on the map to locate your main gate.')}
+                  </Text>
+                </View>
+              </View>
+              <View style={wide ? regStyles.colMap : undefined}>
+                <LocationMapPicker
+                  value={coords}
+                  onChange={setCoords}
+                  address={address}
+                  onAddressDetected={setAddress}
+                  onToast={toast}
+                />
+              </View>
+            </View>
+          </RegisterSection>
 
-        <Field label={t('Contact Person Name *')} value={contact} onChangeText={setContact} placeholder={t('Full Name')} />
-        <Field label={t('Mobile Number *')} value={mobile} onChangeText={setMobile} placeholder="+91" keyboardType="phone-pad" />
-        <PhoneOtpVerification
-          mobile={mobile}
-          purpose="REGISTER"
-          verified={mobileVerified}
-          onVerifiedChange={setMobileVerified}
-          onSendOtp={sendPhoneOtp}
-          onVerifyOtp={verifyPhoneOtp}
-          onToast={toast}
-        />
-        <Field label={t('Email Address *')} value={email} onChangeText={setEmail} placeholder="name@example.com" keyboardType="email-address" autoCapitalize="none" />
-        <Field label={t('Password *')} value={password} onChangeText={setPassword} placeholder="Min 6 characters" secureTextEntry />
+          <RegisterSection icon="user" title={t('Contact Person')} zIndex={10}>
+            <View style={wide ? regStyles.twoColRow : regStyles.colStack}>
+              <View style={wide ? regStyles.colFlex : undefined}>
+                <Field
+                  label={t('Name')}
+                  required
+                  value={contact}
+                  onChangeText={setContact}
+                  placeholder="e.g. Rahul Sharma"
+                />
+                <Field
+                  label={t('Email Address')}
+                  required
+                  value={email}
+                  onChangeText={setEmail}
+                  placeholder="e.g. admin@sunshineheights.in"
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                />
+              </View>
+              <View style={wide ? regStyles.colFlex : undefined}>
+                <Field
+                  label={t('Mobile Number')}
+                  required
+                  value={mobile}
+                  onChangeText={setMobile}
+                  placeholder="+91 98765 43210"
+                  keyboardType="phone-pad"
+                />
+                <PhoneOtpVerification
+                  mobile={mobile}
+                  purpose="REGISTER"
+                  verified={mobileVerified}
+                  onVerifiedChange={setMobileVerified}
+                  onSendOtp={sendPhoneOtp}
+                  onVerifyOtp={verifyPhoneOtp}
+                  onToast={toast}
+                />
+              </View>
+            </View>
+          </RegisterSection>
+
+          <RegisterSection icon="lock" title={t('Create Password')} zIndex={5}>
+            <View style={wide ? regStyles.twoColRow : regStyles.colStack}>
+              <View style={wide ? regStyles.colFlex : undefined}>
+                <Field
+                  label={t('Password')}
+                  required
+                  value={password}
+                  onChangeText={setPassword}
+                  placeholder={t('Create a password')}
+                  secureTextEntry
+                />
+              </View>
+              <View style={wide ? regStyles.colFlex : undefined}>
+                <Field
+                  label={t('Confirm Password')}
+                  required
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  placeholder={t('Confirm password')}
+                  secureTextEntry
+                />
+              </View>
+            </View>
+            {passwordMismatch ? (
+              <Text style={regStyles.errorHint}>{t('Passwords do not match')}</Text>
+            ) : null}
+          </RegisterSection>
+        </View>
 
         <Button
           title={t('Register Organization')}
@@ -281,9 +428,32 @@ export function AdminRegisterScreen() {
           loading={busy}
           disabled={!mobileVerified}
           onPress={handleSubmit}
-          style={{ marginTop: 10 }}
+          style={regStyles.submitBtn}
         />
-      </Card>
+
+        <View style={regStyles.policyRow}>
+          <Text style={regStyles.policyText}>{t('By registering, you agree to IDYEE policies:')}</Text>
+          <Pressable onPress={() => setPolicyModal('terms')}>
+            <Text style={regStyles.policyLink}>{t('Terms and Conditions')}</Text>
+          </Pressable>
+          <Text style={regStyles.policyDot}>•</Text>
+          <Pressable onPress={() => setPolicyModal('privacy')}>
+            <Text style={regStyles.policyLink}>{t('Privacy Policy')}</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      <ModalSheet
+        visible={Boolean(policyModal)}
+        title={policyModal === 'terms' ? t('Terms and Conditions') : t('Privacy Policy')}
+        onClose={() => setPolicyModal(null)}
+      >
+        <Text style={styles.modalCopy}>
+          {policyModal === 'terms'
+            ? t('Organizations agree to manage visitor data responsibly and comply with applicable privacy laws.')
+            : t('Camera permission is used only for scanning gate/event QR codes. Location is used only when pinning an organization address. Visitor logs are stored securely in PostgreSQL.')}
+        </Text>
+      </ModalSheet>
 
       <ModalSheet
         visible={Boolean(createdId)}
@@ -306,9 +476,184 @@ export function AdminRegisterScreen() {
           style={{ marginTop: 16 }}
         />
       </ModalSheet>
-    </ScrollView>
+    </PortalPageShell>
   );
 }
+
+const regStyles = StyleSheet.create({
+  topBackBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 9,
+    backgroundColor: 'rgba(255,255,255,0.12)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.2)',
+    marginRight: 4,
+  },
+  topBackText: {
+    color: colors.white,
+    fontSize: 12.5,
+    fontWeight: '700',
+  },
+  card: {
+    width: '100%',
+    maxWidth: 920,
+    alignSelf: 'center',
+    backgroundColor: '#ffffff',
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#dce6f4',
+    marginTop: 4,
+    marginBottom: 24,
+    ...cardShadow,
+  },
+  cardWide: {
+    paddingHorizontal: 30,
+    paddingVertical: 28,
+  },
+  cardMobile: {
+    paddingHorizontal: 14,
+    paddingVertical: 18,
+  },
+  hero: {
+    alignItems: 'center',
+    marginBottom: 22,
+  },
+  heading: {
+    fontSize: 28,
+    fontWeight: '800',
+    color: '#0a2540',
+    textAlign: 'center',
+    marginTop: 10,
+    letterSpacing: -0.3,
+  },
+  headingMobile: {
+    fontSize: 23,
+  },
+  subtitle: {
+    fontSize: 14,
+    color: colors.muted,
+    textAlign: 'center',
+    marginTop: 4,
+  },
+  sectionsWrap: {
+    gap: 16,
+  },
+  sectionBox: {
+    backgroundColor: '#ffffff',
+    borderWidth: 1,
+    borderColor: '#dce6f4',
+    borderRadius: 12,
+  },
+  sectionHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 9,
+    backgroundColor: '#eef4fc',
+    paddingHorizontal: 16,
+    paddingVertical: 11,
+    borderTopLeftRadius: 11,
+    borderTopRightRadius: 11,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e2ebf7',
+  },
+  sectionIconWrap: {
+    width: 26,
+    height: 26,
+    borderRadius: 7,
+    backgroundColor: '#dfeaf9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionTitle: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: '#0a2540',
+  },
+  sectionBody: {
+    paddingHorizontal: 16,
+    paddingVertical: 14,
+  },
+  twoColRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 16,
+  },
+  locationRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 18,
+  },
+  colStack: {
+    gap: 4,
+  },
+  colFlex: {
+    flex: 1,
+    minWidth: 0,
+  },
+  colAddress: {
+    flex: 0.95,
+    minWidth: 0,
+  },
+  colMap: {
+    flex: 1.2,
+    minWidth: 0,
+  },
+  locationHintBox: {
+    marginTop: 8,
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    backgroundColor: '#f5f9fe',
+    borderWidth: 1,
+    borderColor: '#e2ecf8',
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  locationHintText: {
+    flex: 1,
+    fontSize: 12,
+    lineHeight: 17,
+    color: colors.muted,
+  },
+  errorHint: {
+    marginTop: 4,
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#d93025',
+  },
+  submitBtn: {
+    marginTop: 20,
+    backgroundColor: '#072748',
+    borderRadius: 12,
+    minHeight: 50,
+  },
+  policyRow: {
+    marginTop: 14,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  policyText: {
+    fontSize: 12,
+    color: colors.muted,
+  },
+  policyLink: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#124f8c',
+  },
+  policyDot: {
+    fontSize: 12,
+    color: colors.subtle,
+  },
+});
 
 export function AdminLoginScreen() {
   const { go, goBack, adminLogin, toast, t } = useApp();
@@ -657,9 +1002,16 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   portalCardsWide: {
-    maxWidth: 900,
+    maxWidth: 820,
     flexDirection: 'row',
     alignItems: 'stretch',
+    gap: 20,
+  },
+  adminCardsWide: {
+    maxWidth: 1080,
+    flexDirection: 'row',
+    alignItems: 'stretch',
+    gap: 18,
   },
   portalCardCol: {
     flex: 1,

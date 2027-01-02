@@ -17,25 +17,13 @@ import {
   SectionHeader,
 } from '../components/UI';
 import { downloadQrPosterPng, QrShowcaseCard, useQrDownloadRef } from '../components/QrDownload';
+import {
+  EventRequestsView,
+  getPersonFilterValues,
+  matchesPersonFilter,
+} from '../components/EventRequestsView';
 import { TEST_PREFILL_ENABLED } from '../testPrefill';
-import type { EventParticipant, EventRequest, EventScan } from '../types';
-
-function getPersonFilterValues(data: Record<string, string>, mobile: string): Record<string, string> {
-  return {
-    ...data,
-    Name: data['Full Name'] || data.Name || 'Participant',
-    Number: data.Number || data['Mobile Number'] || mobile,
-    Email: data.Email || data.email || '',
-    'College name': data['College name'] || data.College || '',
-  };
-}
-
-function matchesFilter(values: Record<string, string>, filter: Record<string, string>): boolean {
-  return Object.entries(filter).every(([field, query]) => {
-    const needle = query.trim().toLowerCase();
-    return !needle || String(values[field] ?? '').toLowerCase().includes(needle);
-  });
-}
+import type { EventParticipant, EventScan } from '../types';
 
 function withRequiredEventCardFields(fields: string[] = []) {
   const required = new Set(REQUIRED_EVENT_ID_CARD_FIELDS.map((field) => field.toLowerCase()));
@@ -46,6 +34,7 @@ function withRequiredEventCardFields(fields: string[] = []) {
 export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean }) {
   const { width } = useWindowDimensions();
   const isWide = width >= 880;
+  const isQrHorizontal = width >= 1040;
   const showHeaderLang = width >= 640;
   const {
     selectedEventId,
@@ -131,28 +120,24 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
   }, [clearEventCardEditorRequest, eventCardEditorRequestId, isSubAdmin, selectedEventDetail, selectedEventId]);
 
   const ev = selectedEventDetail;
-  const pending = (ev?.requests ?? []).filter((r) => String(r.status).toUpperCase() === 'PENDING');
+  const allRequests = ev?.requests ?? [];
   const participants = ev?.participants ?? [];
   const scans = ev?.scans ?? [];
   const eventDataFields = Array.from(new Set([
     ...(ev?.fields ?? []),
-    ...pending.flatMap((request) => Object.keys(request.data ?? {})),
+    ...allRequests.flatMap((request) => Object.keys(request.data ?? {})),
     ...participants.flatMap((participant) => Object.keys(participant.data ?? {})),
   ])).filter((field) => !['name', 'full name', 'number', 'mobile', 'mobile number', 'phone', 'email', 'college', 'college name']
     .includes(field.trim().toLowerCase()));
   const personFilterFields = ['Name', 'Number', 'Email', 'College name', ...eventDataFields];
 
-  const filteredRequests = pending.filter((request) => matchesFilter(
-    getPersonFilterValues(request.data, request.mobile),
-    appliedFilters.requests,
-  ));
-  const filteredParticipants = participants.filter((participant) => matchesFilter(
+  const filteredParticipants = participants.filter((participant) => matchesPersonFilter(
     getPersonFilterValues(participant.data, participant.mobile),
     appliedFilters.participants,
   ));
   const filteredScans = scans.filter((scan) => {
     const participant = participants.find((item) => item.mobile === scan.mobile);
-    return matchesFilter({
+    return matchesPersonFilter({
       ...getPersonFilterValues(participant?.data ?? {}, scan.mobile),
       Name: participant?.data?.['Full Name'] || participant?.data?.Name || scan.name || 'Participant',
       Date: scan.scanDate,
@@ -374,34 +359,73 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
               </View>
             </View>
 
-            <View style={[styles.grid, isWide ? { flexDirection: 'row' } : null]}>
+            <View style={[styles.grid, isWide ? styles.gridWide : null]}>
               <Card style={isWide ? { flex: 1 } : null}>
                 <SectionHeader
                   eyebrow={t('SCHEDULE')}
                   title={t('Event Details')}
+                  right={!isSubAdmin ? (
+                    <Button
+                      title={t('Edit Schedule')}
+                      icon="clock"
+                      variant="secondary"
+                      small
+                      onPress={handleOpenSchedule}
+                    />
+                  ) : undefined}
                 />
-                <Text style={styles.line}>
-                  {t('Start')}: <Text style={styles.bold}>{ev.startDate} • {ev.startTime}</Text>
-                </Text>
-                <Text style={styles.line}>
-                  {t('End')}: <Text style={styles.bold}>{ev.endDate} • {ev.endTime}</Text>
-                </Text>
-                <View style={styles.eventCodeRow}>
-                  <Text style={[styles.line, { flex: 1 }]}>
-                    {t('Event ID Code')}: <Text style={[styles.bold, { color: colors.purple }]}>{ev.eventCode}</Text>
-                  </Text>
-                  <Button title={t('Copy ID')} variant="secondary" small onPress={() => void copyEventCode()} />
+
+                <View style={styles.detailsInfoBox}>
+                  <View style={styles.detailLineRow}>
+                    <Text style={styles.detailKey}>{t('Start')}</Text>
+                    <Text style={styles.detailVal}>{ev.startDate} • {ev.startTime}</Text>
+                  </View>
+                  <View style={styles.detailLineRow}>
+                    <Text style={styles.detailKey}>{t('End')}</Text>
+                    <Text style={styles.detailVal}>{ev.endDate} • {ev.endTime}</Text>
+                  </View>
+                  <View style={[styles.detailLineRow, styles.detailLineRowLast]}>
+                    <Text style={styles.detailKey}>{t('Event ID Code')}</Text>
+                    <View style={styles.codeCopyWrap}>
+                      <View style={styles.codeBadge}>
+                        <Text style={styles.codeBadgeText}>{ev.eventCode}</Text>
+                      </View>
+                      <Button title={t('Copy ID')} variant="secondary" small onPress={() => void copyEventCode()} />
+                    </View>
+                  </View>
                 </View>
-                <Text style={[styles.line, { marginTop: 8, marginBottom: 12 }]}>
-                  {t('Required ID Card Fields')}: {ev.fields.map((f) => t(f)).join(', ') || t('None yet')}
-                </Text>
-                <View style={styles.actions}>
+
+                <View style={styles.fieldsSection}>
+                  <Text style={styles.fieldsCaption}>{t('Required ID Card Fields')}</Text>
+                  {ev.fields.length ? (
+                    <View style={styles.fieldsTagWrap}>
+                      {ev.fields.map((field) => (
+                        <View key={field} style={styles.fieldsTag}>
+                          <Text style={styles.fieldsTagText}>{t(field)}</Text>
+                        </View>
+                      ))}
+                    </View>
+                  ) : (
+                    <Text style={styles.sub}>{t('None yet')}</Text>
+                  )}
+                </View>
+
+                <View style={styles.eventActionsRow}>
+                  <Button
+                    title={t('Create / Edit Event ID Card')}
+                    icon="edit"
+                    variant="secondary"
+                    small
+                    onPress={handleOpenFields}
+                  />
                   {!isSubAdmin ? (
-                    <Button title={t('Edit Schedule')} icon="clock" variant="secondary" onPress={handleOpenSchedule} />
-                  ) : null}
-                  <Button title={t('Create / Edit Event ID Card')} icon="edit" variant="secondary" onPress={handleOpenFields} />
-                  {!isSubAdmin ? (
-                    <Button title={t('Delete Event')} icon="trash" variant="danger" onPress={() => setDeleteOpen(true)} />
+                    <Button
+                      title={t('Delete Event')}
+                      icon="trash"
+                      variant="danger"
+                      small
+                      onPress={() => setDeleteOpen(true)}
+                    />
                   ) : null}
                 </View>
               </Card>
@@ -417,32 +441,27 @@ export function EventManageScreen({ isSubAdmin = false }: { isSubAdmin?: boolean
                 browserValue={getEventQrPayload(ev.eventCode, 'browser')}
                 qrType={qrType}
                 label={ev.eventCode}
-                size={isWide ? 148 : 164}
+                size={isQrHorizontal ? 132 : isWide ? 142 : 164}
+                wide={isQrHorizontal}
+                compact={isQrHorizontal}
                 onDownload={() => void downloadEventQr()}
                 onSwitch={toggleQrType}
                 onShare={shareEventQr}
-                style={isWide ? { flex: 1 } : undefined}
+                style={isQrHorizontal ? { flex: 1.25 } : isWide ? { flex: 1 } : undefined}
               />
             </View>
 
-            <View style={[styles.grid, isWide ? { flexDirection: 'row' } : null, { marginTop: 16 }]}>
+            <View style={[styles.grid, isWide ? styles.gridWide : null, { marginTop: 16 }]}>
               <Card style={isWide ? { flex: 1 } : null}>
-                <SectionHeader
-                  eyebrow={t('APPROVALS')}
-                  title={t('Pending Requests')}
-                  right={(
-                    <View style={styles.sectionHeaderActions}>
-                      <Pill label={String(pending.length)} tone="amber" />
-                      <Button title={t('Filter')} icon="filter" variant="secondary" small onPress={() => openFilter('requests')} />
-                    </View>
-                  )}
-                />
-                <PendingRequestsTable
-                  requests={filteredRequests}
-                  fields={ev.fields}
-                  emptyText={pending.length ? 'No requests match this filter.' : 'No pending requests'}
+                <EventRequestsView
+                  requests={allRequests}
+                  eventFields={ev.fields}
+                  advancedFilter={appliedFilters.requests}
+                  onOpenFilter={() => openFilter('requests')}
                   pendingDecisionId={pendingDecisionId}
                   onDecide={(requestId, approve) => void handleDecideRequest(requestId, approve)}
+                  previewLimit={5}
+                  onViewAll={() => go('eventRequests')}
                 />
               </Card>
 
@@ -808,99 +827,6 @@ function EventScansTable({
   return <EventDataTable columns={columns} rows={rows} emptyText={emptyText} />;
 }
 
-function PendingRequestsTable({
-  requests,
-  fields,
-  emptyText,
-  pendingDecisionId,
-  onDecide,
-}: {
-  requests: EventRequest[];
-  fields: string[];
-  emptyText: string;
-  pendingDecisionId: string | null;
-  onDecide: (requestId: string, approve: boolean) => void;
-}) {
-  const { t } = useApp();
-  const reservedFields = new Set([
-    'name', 'full name', 'number', 'mobile', 'mobile number', 'phone', 'email', 'college', 'college name',
-  ]);
-  const additionalFields = Array.from(new Set([
-    ...fields,
-    ...requests.flatMap((request) => Object.keys(request.data ?? {})),
-  ])).filter((field) => field.trim() && !reservedFields.has(field.trim().toLowerCase()));
-  const tableWidth = 30 + 126 + 110 + 155 + 135 + 182 + additionalFields.length * 140;
-
-  return (
-    <ScrollView horizontal nestedScrollEnabled showsHorizontalScrollIndicator>
-      <View style={[styles.requestTable, { width: tableWidth }]}>
-        <View style={styles.requestHeaderRow}>
-          <Text style={[styles.requestHeaderText, styles.requestIndexColumn]}>#</Text>
-          <Text style={[styles.requestHeaderText, styles.requestNameColumn]}>{t('Name')}</Text>
-          <Text style={[styles.requestHeaderText, styles.requestNumberColumn]}>{t('Number')}</Text>
-          <Text style={[styles.requestHeaderText, styles.requestEmailColumn]}>{t('Email')}</Text>
-          <Text style={[styles.requestHeaderText, styles.requestCollegeColumn]}>{t('College name')}</Text>
-          {additionalFields.map((field) => (
-            <Text key={field} style={[styles.requestHeaderText, styles.requestCustomColumn]} numberOfLines={1}>
-              {t(field)}
-            </Text>
-          ))}
-          <Text style={[styles.requestHeaderText, styles.requestActionColumn]}>{t('Actions')}</Text>
-        </View>
-        {requests.length ? requests.map((request, index) => {
-          const data = request.data ?? {};
-          return (
-            <View key={request.id} style={[styles.requestDataRow, index % 2 ? styles.requestDataRowAlt : null]}>
-              <Text style={[styles.requestCell, styles.requestIndexColumn]}>{index + 1}</Text>
-              <Text style={[styles.requestCell, styles.requestNameColumn]} numberOfLines={1}>
-                {data['Full Name'] || data.Name || t('Participant')}
-              </Text>
-              <Text style={[styles.requestCell, styles.requestNumberColumn]} numberOfLines={1}>
-                {data.Number || data['Mobile Number'] || request.mobile || '—'}
-              </Text>
-              <Text style={[styles.requestCell, styles.requestEmailColumn]} numberOfLines={1}>
-                {data.Email || data.email || '—'}
-              </Text>
-              <Text style={[styles.requestCell, styles.requestCollegeColumn]} numberOfLines={1}>
-                {data['College name'] || data.College || '—'}
-              </Text>
-              {additionalFields.map((field) => (
-                <Text key={field} style={[styles.requestCell, styles.requestCustomColumn]} numberOfLines={1}>
-                  {data[field] || '—'}
-                </Text>
-              ))}
-              <View style={[styles.requestActionColumn, styles.requestActions]}>
-                <Button
-                  title={t('Approve')}
-                  variant="green"
-                  small
-                  icon="check"
-                  loading={pendingDecisionId === request.id}
-                  disabled={pendingDecisionId !== null && pendingDecisionId !== request.id}
-                  onPress={() => onDecide(request.id, true)}
-                />
-                <Button
-                  title={t('Reject')}
-                  variant="danger"
-                  small
-                  icon="close"
-                  loading={pendingDecisionId === request.id}
-                  disabled={pendingDecisionId !== null && pendingDecisionId !== request.id}
-                  onPress={() => onDecide(request.id, false)}
-                />
-              </View>
-            </View>
-          );
-        }) : (
-          <View style={styles.requestEmpty}>
-            <EmptyState text={t(emptyText)} />
-          </View>
-        )}
-      </View>
-    </ScrollView>
-  );
-}
-
 const styles = StyleSheet.create({
   root: {
     flex: 1,
@@ -985,6 +911,10 @@ const styles = StyleSheet.create({
   grid: {
     gap: 16,
   },
+  gridWide: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+  },
   line: {
     fontSize: 13.5,
     color: colors.ink,
@@ -1005,6 +935,89 @@ const styles = StyleSheet.create({
     gap: 8,
     flexWrap: 'wrap',
     marginTop: 10,
+  },
+  eventActionsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  detailsInfoBox: {
+    backgroundColor: '#f7fafe',
+    borderWidth: 1,
+    borderColor: '#d8e6f6',
+    borderRadius: 14,
+    paddingHorizontal: 13,
+    paddingVertical: 4,
+    marginBottom: 12,
+  },
+  detailLineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 10,
+    paddingVertical: 9,
+    borderBottomWidth: 1,
+    borderBottomColor: colors.line,
+    flexWrap: 'wrap',
+  },
+  detailLineRowLast: {
+    borderBottomWidth: 0,
+  },
+  detailKey: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: colors.muted,
+  },
+  detailVal: {
+    fontSize: 13.5,
+    fontWeight: '800',
+    color: colors.navy,
+  },
+  codeCopyWrap: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  codeBadge: {
+    backgroundColor: colors.lavender,
+    borderWidth: 1,
+    borderColor: colors.lavenderBorder,
+    borderRadius: 9,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  codeBadgeText: {
+    fontSize: 12.5,
+    fontWeight: '800',
+    color: colors.purple,
+    letterSpacing: 0.4,
+  },
+  fieldsSection: {
+    gap: 7,
+    marginBottom: 14,
+  },
+  fieldsCaption: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.muted,
+  },
+  fieldsTagWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+  },
+  fieldsTag: {
+    backgroundColor: '#f3f7fc',
+    borderWidth: 1,
+    borderColor: '#d2e3f6',
+    borderRadius: 999,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  fieldsTagText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.navy,
   },
   sectionHeaderActions: {
     flexDirection: 'row',
@@ -1092,18 +1105,6 @@ const styles = StyleSheet.create({
   },
   tableNameCell: {
     fontWeight: '700',
-  },
-  requestIndexColumn: { width: 30 },
-  requestNameColumn: { width: 126, fontWeight: '700' },
-  requestNumberColumn: { width: 110 },
-  requestEmailColumn: { width: 155 },
-  requestCollegeColumn: { width: 135 },
-  requestCustomColumn: { width: 140 },
-  requestActionColumn: { width: 182 },
-  requestActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 5,
   },
   fieldChip: {
     flexDirection: 'row',
