@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -7,11 +7,17 @@ import {
   useWindowDimensions,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFonts } from 'expo-font';
+import { DMSans_500Medium } from '@expo-google-fonts/dm-sans/500Medium';
+import { DMSans_700Bold } from '@expo-google-fonts/dm-sans/700Bold';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useApp } from '../context/AppContext';
 import { cardShadow, colors, ORG_TYPES, radius } from '../theme';
-import { BrandLockup, Icon } from '../components/Icon';
+import { BrandLockup, Icon, type IconName } from '../components/Icon';
 import { Button, Card, Field, ModalSheet, NoticeBox, SelectField } from '../components/UI';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
+import { CityBackdrop, EntryLogo } from '../components/WelcomeArtwork';
 import {
   AdminAccessHeroIllustration,
   MainAdminIllustration,
@@ -26,50 +32,48 @@ import { PhoneOtpVerification } from '../components/PhoneOtpVerification';
 import { LIVE_LOGIN_CREDENTIALS, TEST_INDIVIDUAL, TEST_PREFILL_ENABLED } from '../testPrefill';
 
 export function AdminChoicesScreen() {
-  const { width } = useWindowDimensions();
+  const { width, height } = useWindowDimensions();
+  const { top, bottom } = useSafeAreaInsets();
+  const [fontsLoaded] = useFonts({ DMSans_500Medium, DMSans_700Bold });
+  const { go, goBack, language, t } = useApp();
   const isWide = width >= 920;
-  const { go, goBack, t } = useApp();
 
-  return (
-    <PortalPageShell
-      compactDesktop={isWide}
-      topLeftSlot={(
-        <Pressable
-          onPress={() => goBack('welcome')}
-          style={({ pressed }) => [styles.portalBackBtn, pressed ? { opacity: 0.75 } : null]}
-        >
-          <Icon name="back" size={16} color={colors.navy} />
-          <Text style={styles.portalBackText}>{t('Back')}</Text>
-        </Pressable>
-      )}
-    >
-      <View style={isWide ? styles.choicesCenterWrap : styles.choicesMobileWrap}>
-        <View style={[styles.portalHero, isWide ? styles.choicesHeroDesktop : null]}>
-          <AdminAccessHeroIllustration compact={isWide} />
-          <Text style={[styles.portalHeading, isWide ? styles.choicesHeadingDesktop : null]}>
-            {t('Select your access')}
-          </Text>
-          <Text style={[styles.portalSubheading, isWide ? styles.choicesSubheadingDesktop : null]}>
-            {t('Choose the type of admin access you want to continue with.')}
-          </Text>
-        </View>
+  const desktopTheme = useMemo(
+    () => adminChoicesDesktopLayout(width, height - top - bottom, fontsLoaded && language === 'en'),
+    [width, height, top, bottom, fontsLoaded, language],
+  );
 
-        <View style={[styles.portalCardsWrap, isWide ? styles.adminCardsWide : null]}>
-          <View style={isWide ? styles.portalCardCol : null}>
+  if (!isWide) {
+    return (
+      <PortalPageShell
+        topLeftSlot={(
+          <Pressable
+            onPress={() => goBack('welcome')}
+            style={({ pressed }) => [styles.portalBackBtn, pressed ? { opacity: 0.75 } : null]}
+          >
+            <Icon name="back" size={16} color={colors.navy} />
+            <Text style={styles.portalBackText}>{t('Back')}</Text>
+          </Pressable>
+        )}
+      >
+        <View style={styles.choicesMobileWrap}>
+          <View style={styles.portalHero}>
+            <AdminAccessHeroIllustration />
+            <Text style={styles.portalHeading}>{t('Select your access')}</Text>
+            <Text style={styles.portalSubheading}>{t('Choose the type of admin access you want to continue with.')}</Text>
+          </View>
+
+          <View style={styles.portalCardsWrap}>
             <PortalRoleCard
               title={t('Main Admin')}
               subtitle={t('Manage your organization, gates, users and reports.')}
-              illustration={<MainAdminIllustration size={isWide ? 66 : 80} />}
+              illustration={<MainAdminIllustration />}
               cornerTone="blue"
               badgeText={t('Primary')}
-              desktopCentered={isWide}
-              compactDesktop={isWide}
-              fullHeight={isWide}
             >
               <PortalButton
                 title={t('Create admin account')}
                 leftIcon="userPlus"
-                desktopCompact={isWide}
                 onPress={() => go('adminRegister')}
               />
               <PortalButton
@@ -77,53 +81,373 @@ export function AdminChoicesScreen() {
                 variant="outline"
                 leftIcon="login"
                 showArrow={false}
-                desktopCompact={isWide}
                 onPress={() => go('adminLogin')}
               />
             </PortalRoleCard>
-          </View>
 
-          <View style={isWide ? styles.portalCardCol : null}>
             <PortalRoleCard
               title={t('Sub-Admin')}
               subtitle={t('Sub-Admin watchman or guard to verify QR passes and log entries.')}
-              illustration={<SubAdminIllustration size={isWide ? 66 : 80} />}
+              illustration={<SubAdminIllustration />}
               cornerTone="mint"
-              desktopCentered={isWide}
-              compactDesktop={isWide}
-              fullHeight={isWide}
             >
               <PortalButton
                 title={t('Sub Admin login')}
                 leftIcon="users"
-                desktopCompact={isWide}
                 onPress={() => go('subAdminLogin')}
               />
             </PortalRoleCard>
-          </View>
 
-          <View style={isWide ? styles.portalCardCol : null}>
             <PortalRoleCard
               title={t('Sub Event Admin')}
               subtitle={t('Manage assigned college fest registrations and participant access.')}
-              illustration={<SubEventAdminIllustration size={isWide ? 66 : 80} />}
+              illustration={<SubEventAdminIllustration />}
               cornerTone="lavender"
-              desktopCentered={isWide}
-              compactDesktop={isWide}
-              fullHeight={isWide}
             >
               <PortalButton
                 title={t('Event admin login')}
                 leftIcon="users"
-                desktopCompact={isWide}
                 onPress={() => go('eventAdminLogin')}
               />
             </PortalRoleCard>
           </View>
         </View>
+      </PortalPageShell>
+    );
+  }
+
+  const { dSize, ds } = desktopTheme;
+  const roles: ReadonlyArray<{
+    key: string;
+    title: string;
+    subtitle: string;
+    illustration: React.ReactNode;
+    badge?: string;
+    actions: ReadonlyArray<{
+      label: string;
+      icon: IconName;
+      variant: 'navy' | 'outline';
+      showArrow: boolean;
+      target: 'adminRegister' | 'adminLogin' | 'subAdminLogin' | 'eventAdminLogin';
+    }>;
+  }> = [
+    {
+      key: 'main',
+      title: t('Main Admin'),
+      subtitle: t('Manage your organization, gates, users and reports.'),
+      illustration: <MainAdminIllustration size={dSize(118)} />,
+      badge: t('Primary'),
+      actions: [
+        { label: t('Create admin account'), icon: 'userPlus', variant: 'navy', showArrow: true, target: 'adminRegister' },
+        { label: t('Existing admin login'), icon: 'login', variant: 'outline', showArrow: false, target: 'adminLogin' },
+      ],
+    },
+    {
+      key: 'sub',
+      title: t('Sub-Admin'),
+      subtitle: t('Sub-Admin watchman or guard to verify QR passes and log entries.'),
+      illustration: <SubAdminIllustration size={dSize(118)} />,
+      actions: [
+        { label: t('Sub Admin login'), icon: 'users', variant: 'navy', showArrow: true, target: 'subAdminLogin' },
+      ],
+    },
+    {
+      key: 'event',
+      title: t('Sub Event Admin'),
+      subtitle: t('Manage assigned college fest registrations and participant access.'),
+      illustration: <SubEventAdminIllustration size={dSize(118)} />,
+      actions: [
+        { label: t('Event admin login'), icon: 'users', variant: 'navy', showArrow: true, target: 'eventAdminLogin' },
+      ],
+    },
+  ];
+
+  return (
+    <LinearGradient colors={['#f9fbff', '#f9fbff', '#eff5fd']} locations={[0, 0.61, 1]} style={ds.root}>
+      <View pointerEvents="none" style={ds.skyline}>
+        <CityBackdrop />
       </View>
-    </PortalPageShell>
+
+      <View style={ds.header}>
+        <EntryLogo width={dSize(68)} />
+        <View style={ds.brand}>
+          <Text style={ds.brandName}>{t('IDYEE')}</Text>
+        </View>
+        <View style={ds.security}>
+          <Icon name="shield" size={dSize(54)} color={colors.white} strokeWidth={1.7} />
+          <View style={ds.divider} />
+          <Text style={ds.tagline}>{t('Secure • Simple • Smart')}</Text>
+        </View>
+      </View>
+
+      <ScrollView
+        style={{ marginBottom: bottom }}
+        contentContainerStyle={ds.content}
+        showsVerticalScrollIndicator={false}
+      >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('Back')}
+          onPress={() => goBack('welcome')}
+          style={({ pressed }) => [ds.backPill, pressed && ds.pressed]}
+        >
+          <View style={ds.backIconCircle}>
+            <Icon name="back" size={18} color="#0c54b5" strokeWidth={2.2} />
+          </View>
+          <Text style={ds.backLabel}>{t('Back')}</Text>
+        </Pressable>
+
+        <LanguageSwitcher large style={ds.language} />
+
+        <AdminAccessHeroIllustration compact width={dSize(138)} height={dSize(108)} />
+        <Text accessibilityRole="header" style={ds.heading}>{t('Select your access')}</Text>
+        <Text style={ds.prompt}>{t('Choose the type of admin access you want to continue with.')}</Text>
+
+        <View style={ds.cards}>
+          {roles.map((role) => (
+            <View key={role.key} style={ds.card}>
+              {role.badge ? (
+                <View style={ds.badgePill}>
+                  <Icon name="crown" size={dSize(15)} color="#0c458f" strokeWidth={2.2} />
+                  <Text style={ds.badgeText}>{role.badge}</Text>
+                </View>
+              ) : null}
+
+              <View style={ds.cardBody}>
+                <View style={ds.illustration}>{role.illustration}</View>
+                <Text style={ds.cardTitle}>{role.title}</Text>
+                <Text style={ds.description}>{role.subtitle}</Text>
+              </View>
+
+              <View style={ds.actions}>
+                {role.actions.map((action) => {
+                  const isNavy = action.variant === 'navy';
+                  const fg = isNavy ? colors.white : '#0b2241';
+                  return (
+                    <Pressable
+                      key={action.target}
+                      accessibilityRole="button"
+                      onPress={() => go(action.target)}
+                      style={({ pressed }) => [
+                        ds.button,
+                        isNavy ? ds.buttonNavy : ds.buttonOutline,
+                        pressed && ds.pressed,
+                      ]}
+                    >
+                      <Icon name={action.icon} size={dSize(22)} color={fg} strokeWidth={1.9} />
+                      <Text style={[ds.buttonLabel, { color: fg }]}>{action.label}</Text>
+                      {action.showArrow ? (
+                        <Icon name="arrow" size={dSize(24)} color={fg} strokeWidth={1.85} />
+                      ) : null}
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+    </LinearGradient>
   );
+}
+
+function adminChoicesDesktopLayout(width: number, height: number, useBrandFont: boolean) {
+  const scale = Math.min(1.1, Math.max(0.6, Math.min(width / 1536, height / 1024)));
+  const dSize = (n: number) => Math.round(n * scale);
+  const bold = useBrandFont ? { fontFamily: 'DMSans_700Bold' } : { fontWeight: '700' as const };
+  const medium = useBrandFont ? { fontFamily: 'DMSans_500Medium' } : { fontWeight: '500' as const };
+
+  const ds = StyleSheet.create({
+    root: { flex: 1 },
+    skyline: {
+      position: 'absolute',
+      left: 0,
+      right: 0,
+      bottom: '12%',
+      height: '57%',
+    },
+    header: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      backgroundColor: '#112d4d',
+      minHeight: dSize(107),
+      paddingVertical: 6,
+      paddingLeft: dSize(48),
+      paddingRight: dSize(38),
+      gap: dSize(28),
+    },
+    brand: { flex: 1 },
+    brandName: {
+      ...bold,
+      color: colors.white,
+      fontSize: dSize(35),
+      letterSpacing: 0.8,
+    },
+    security: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: dSize(23),
+    },
+    divider: { width: 1.5, height: dSize(46), backgroundColor: '#e2ebf8' },
+    tagline: {
+      ...medium,
+      color: colors.white,
+      fontSize: dSize(20),
+    },
+    content: {
+      flexGrow: 1,
+      alignItems: 'center',
+      justifyContent: 'flex-start',
+      paddingHorizontal: dSize(28),
+      paddingTop: dSize(16),
+      paddingBottom: dSize(24),
+    },
+    backPill: {
+      position: 'absolute',
+      top: dSize(18),
+      left: dSize(38),
+      zIndex: 10,
+      flexDirection: 'row',
+      alignItems: 'center',
+      borderRadius: 999,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+      gap: 9,
+      borderWidth: 1,
+      backgroundColor: 'rgba(255, 255, 255, 0.96)',
+      borderColor: '#cfe0f4',
+      ...cardShadow,
+    },
+    backIconCircle: {
+      width: 28,
+      height: 28,
+      borderRadius: 999,
+      backgroundColor: '#e9f2fe',
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    backLabel: {
+      fontSize: 15,
+      fontWeight: '700',
+      color: '#123158',
+    },
+    language: {
+      position: 'absolute',
+      top: dSize(18),
+      right: dSize(38),
+      zIndex: 10,
+    },
+    heading: {
+      ...bold,
+      textAlign: 'center',
+      fontSize: dSize(42),
+      lineHeight: dSize(50),
+      letterSpacing: -0.5,
+      color: '#0b2241',
+      marginTop: dSize(4),
+    },
+    prompt: {
+      ...medium,
+      textAlign: 'center',
+      fontSize: dSize(25),
+      lineHeight: dSize(34),
+      color: '#405168',
+      marginTop: dSize(4),
+      marginBottom: dSize(22),
+    },
+    cards: {
+      width: '100%',
+      maxWidth: dSize(1240),
+      flexDirection: 'row',
+      alignItems: 'stretch',
+      gap: dSize(28),
+    },
+    card: {
+      ...cardShadow,
+      flex: 1,
+      position: 'relative',
+      paddingTop: dSize(22),
+      paddingHorizontal: dSize(28),
+      paddingBottom: dSize(24),
+      borderWidth: 1.5,
+      borderColor: '#e0eaf6',
+      borderRadius: dSize(25),
+      backgroundColor: colors.white,
+    },
+    badgePill: {
+      position: 'absolute',
+      top: dSize(16),
+      right: dSize(16),
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: dSize(6),
+      backgroundColor: '#e8f1fc',
+      borderWidth: 1,
+      borderColor: '#cde0f6',
+      borderRadius: 99,
+      paddingHorizontal: dSize(12),
+      paddingVertical: dSize(5),
+    },
+    badgeText: {
+      ...bold,
+      color: '#0c458f',
+      fontSize: dSize(15),
+    },
+    cardBody: {
+      alignItems: 'center',
+      marginBottom: dSize(18),
+    },
+    illustration: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      marginBottom: dSize(12),
+    },
+    cardTitle: {
+      ...bold,
+      color: '#0b203f',
+      textAlign: 'center',
+      fontSize: dSize(30),
+      lineHeight: dSize(38),
+    },
+    description: {
+      ...medium,
+      textAlign: 'center',
+      fontSize: dSize(20),
+      lineHeight: dSize(27),
+      color: '#23334a',
+      marginTop: dSize(8),
+    },
+    actions: {
+      marginTop: 'auto',
+      gap: dSize(11),
+    },
+    button: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      alignSelf: 'stretch',
+      minHeight: dSize(60),
+      paddingHorizontal: dSize(16),
+      gap: dSize(10),
+      borderRadius: dSize(15),
+    },
+    buttonNavy: {
+      backgroundColor: '#093d75',
+    },
+    buttonOutline: {
+      backgroundColor: '#f7fafe',
+      borderWidth: 1.5,
+      borderColor: '#cad9ec',
+    },
+    buttonLabel: {
+      ...medium,
+      fontSize: dSize(21),
+    },
+    pressed: { opacity: 0.82 },
+  });
+
+  return { dSize, ds };
 }
 
 function RegisterSection({
@@ -904,15 +1228,6 @@ const styles = StyleSheet.create({
     width: '100%',
     alignItems: 'center',
   },
-  choicesCenterWrap: {
-    flexGrow: 1,
-    width: '100%',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  choicesHeroDesktop: {
-    marginBottom: 14,
-  },
   portalHeading: {
     fontSize: 31,
     fontWeight: '800',
@@ -921,10 +1236,6 @@ const styles = StyleSheet.create({
     letterSpacing: -0.4,
     marginTop: 4,
   },
-  choicesHeadingDesktop: {
-    fontSize: 27,
-    marginTop: 2,
-  },
   portalSubheading: {
     fontSize: 15,
     color: '#4e627a',
@@ -932,24 +1243,10 @@ const styles = StyleSheet.create({
     marginTop: 6,
     lineHeight: 21,
   },
-  choicesSubheadingDesktop: {
-    fontSize: 14.5,
-    marginTop: 3,
-    lineHeight: 20,
-  },
   portalCardsWrap: {
     width: '100%',
     maxWidth: 540,
     gap: 16,
-  },
-  adminCardsWide: {
-    maxWidth: 1080,
-    flexDirection: 'row',
-    alignItems: 'stretch',
-    gap: 18,
-  },
-  portalCardCol: {
-    flex: 1,
   },
   screenBg: {
     flex: 1,

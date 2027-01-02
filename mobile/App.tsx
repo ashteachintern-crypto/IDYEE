@@ -33,7 +33,8 @@ import { IndividualAppScreen } from './src/screens/IndividualAppScreen';
 function Router() {
   const { booting, screen, toastMessage } = useApp();
   const { width } = useWindowDimensions();
-  const isDesktopWelcome = screen === 'welcome' && width >= 760;
+  const isDesktopPortal =
+    (screen === 'welcome' && width >= 760) || (screen === 'adminChoices' && width >= 920);
 
   if (booting) {
     return (
@@ -113,8 +114,8 @@ function Router() {
   }
 
   return (
-    <SafeAreaView style={[styles.safe, isDesktopWelcome && styles.welcomeSafe]} edges={['top', 'left', 'right']}>
-      <StatusBar style={isDesktopWelcome ? 'light' : 'dark'} />
+    <SafeAreaView style={[styles.safe, isDesktopPortal && styles.welcomeSafe]} edges={['top', 'left', 'right']}>
+      <StatusBar style={isDesktopPortal ? 'light' : 'dark'} />
       <View style={styles.flex}>{view}</View>
       <ToastBanner message={toastMessage} />
     </SafeAreaView>

@@ -429,10 +429,18 @@ export function AdminCardIllustration() {
   );
 }
 
-export function AdminAccessHeroIllustration({ compact = false }: { compact?: boolean }) {
+export function AdminAccessHeroIllustration({
+  compact = false,
+  width,
+  height,
+}: {
+  compact?: boolean;
+  width?: number;
+  height?: number;
+}) {
   return (
     <View style={[styles.heroHalo, compact ? styles.heroHaloCompact : null]}>
-      <Svg width={compact ? 94 : 116} height={compact ? 74 : 92} viewBox="0 0 132 104">
+      <Svg width={width ?? (compact ? 94 : 116)} height={height ?? (compact ? 74 : 92)} viewBox="0 0 132 104">
         <Ellipse cx="66" cy="54" rx="58" ry="44" fill="#dbe9fb" />
         <Path d="M22 76 Q10 62 18 46 Q28 58 26 76 Z" fill="#c7dcf8" />
         <Path d="M110 76 Q122 62 114 46 Q104 58 106 76 Z" fill="#c7dcf8" />
