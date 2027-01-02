@@ -44,7 +44,7 @@ export function WelcomeScreen() {
       }}
     >
       <View style={[styles.portalHero, isWide ? styles.portalHeroDesktop : null]}>
-        <GateHeroIllustration size={isWide ? 110 : 94} />
+        <GateHeroIllustration size={isWide ? 114 : 94} />
         {language === 'en' ? (
           <Text style={[styles.portalHeading, isWide ? styles.portalHeadingDesktop : null]}>
             {t('Welcome to')}{' '}
@@ -66,7 +66,7 @@ export function WelcomeScreen() {
           <PortalRoleCard
             title={t('Individual')}
             subtitle={t('Visitors, Students, Delivery & Courier Services.')}
-            illustration={<IndividualCardIllustration size={isWide ? 102 : 80} />}
+            illustration={<IndividualCardIllustration size={isWide ? 114 : 80} />}
             desktopCentered={isWide}
             fullHeight={isWide}
           >
@@ -78,7 +78,7 @@ export function WelcomeScreen() {
           <PortalRoleCard
             title={t('Admin')}
             subtitle={t('Residential, Commercial & College/Institute.')}
-            illustration={<AdminCardIllustration size={isWide ? 102 : 80} />}
+            illustration={<AdminCardIllustration size={isWide ? 114 : 80} />}
             desktopCentered={isWide}
             fullHeight={isWide}
           >
@@ -1018,10 +1018,10 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   portalCardsWide: {
-    maxWidth: 820,
+    maxWidth: 856,
     flexDirection: 'row',
     alignItems: 'stretch',
-    gap: 26,
+    gap: 28,
   },
   adminCardsWide: {
     maxWidth: 1080,

@@ -1,7 +1,7 @@
-import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import React, { useId } from 'react';
+import { Platform, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import Svg, { Circle, Ellipse, Line, Path, Polygon, Rect } from 'react-native-svg';
+import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, Path, Polygon, Rect } from 'react-native-svg';
 import { useApp } from '../context/AppContext';
 import { cardShadow, colors } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -16,16 +16,18 @@ interface PortalPageShellProps {
 
 function GateTopBarLogo() {
   return (
-    <Svg width={32} height={28} viewBox="0 0 36 32">
-      <Rect x="2.5" y="7" width="4" height="21" rx="1" fill="#ffffff" />
-      <Rect x="1.5" y="5" width="6" height="2.4" rx="1" fill="#cfe2fb" />
-      <Rect x="29.5" y="7" width="4" height="21" rx="1" fill="#ffffff" />
-      <Rect x="28.5" y="5" width="6" height="2.4" rx="1" fill="#cfe2fb" />
-      <Path d="M6.5 27.5 V13.5 Q18 4.5 29.5 13.5 V27.5 Z" fill="none" stroke="#ffffff" strokeWidth="2.1" />
-      <Line x1="18" y1="9" x2="18" y2="27.5" stroke="#ffffff" strokeWidth="1.9" />
-      <Line x1="12" y1="11.5" x2="12" y2="27.5" stroke="#ffffff" strokeWidth="1.5" />
-      <Line x1="24" y1="11.5" x2="24" y2="27.5" stroke="#ffffff" strokeWidth="1.5" />
-      <Line x1="6.5" y1="19" x2="29.5" y2="19" stroke="#ffffff" strokeWidth="1.6" />
+    <Svg width={36} height={32} viewBox="0 0 40 34">
+      {/* Stepped outer piers & doorway portal */}
+      <Rect x="3" y="8" width="5" height="22" rx="1" fill="none" stroke="#ffffff" strokeWidth="1.9" />
+      <Rect x="2" y="5.5" width="7" height="2.5" rx="1" fill="#ffffff" />
+      <Rect x="32" y="8" width="5" height="22" rx="1" fill="none" stroke="#ffffff" strokeWidth="1.9" />
+      <Rect x="31" y="5.5" width="7" height="2.5" rx="1" fill="#ffffff" />
+      <Line x1="8" y1="6.8" x2="32" y2="6.8" stroke="#ffffff" strokeWidth="1.9" />
+      <Path d="M10 30 V13.5 Q20 7.5 30 13.5 V30" fill="none" stroke="#ffffff" strokeWidth="1.9" />
+      <Line x1="20" y1="10.5" x2="20" y2="30" stroke="#ffffff" strokeWidth="1.8" />
+      <Line x1="15" y1="12" x2="15" y2="30" stroke="#ffffff" strokeWidth="1.4" />
+      <Line x1="25" y1="12" x2="25" y2="30" stroke="#ffffff" strokeWidth="1.4" />
+      <Line x1="10" y1="21" x2="30" y2="21" stroke="#ffffff" strokeWidth="1.5" />
     </Svg>
   );
 }
@@ -112,60 +114,59 @@ export function PortalPageShell({
 
 function DesktopCityTreesLeft({ opacity }: { opacity: number }) {
   return (
-    <Svg width={300} height={340} viewBox="0 0 300 340" style={{ opacity }}>
-      {/* Soft pale-blue skyline towers */}
-      <Rect x="0" y="64" width="118" height="276" rx="5" fill="#e9f1fb" />
-      <Rect x="94" y="138" width="66" height="202" rx="5" fill="#f0f5fd" />
-      {/* Subtle windows */}
-      {[92, 118, 144, 170, 196, 222].map((y) => (
+    <Svg width={340} height={400} viewBox="0 0 340 400" style={{ opacity }}>
+      {/* Soft distant skyline & main left apartment tower */}
+      <Rect x="0" y="52" width="142" height="348" rx="6" fill="#ebf2fb" />
+      <Rect x="116" y="152" width="84" height="248" rx="6" fill="#f2f7fd" />
+      {[80, 110, 140, 170, 200, 230, 260].map((y) => (
         <React.Fragment key={`lw-${y}`}>
-          <Rect x="16" y={y} width="16" height="16" rx="2" fill="#f7fafe" />
-          <Rect x="44" y={y} width="16" height="16" rx="2" fill="#f7fafe" />
-          <Rect x="72" y={y} width="16" height="16" rx="2" fill="#f7fafe" />
+          <Rect x="18" y={y} width="18" height="18" rx="2.5" fill="#f8fbff" />
+          <Rect x="50" y={y} width="18" height="18" rx="2.5" fill="#f8fbff" />
+          <Rect x="82" y={y} width="18" height="18" rx="2.5" fill="#f8fbff" />
         </React.Fragment>
       ))}
-      {[158, 184, 210, 236].map((y) => (
+      {[174, 204, 234, 264].map((y) => (
         <React.Fragment key={`lmw-${y}`}>
-          <Rect x="108" y={y} width="12" height="13" rx="2" fill="#f8fbff" />
-          <Rect x="128" y={y} width="12" height="13" rx="2" fill="#f8fbff" />
+          <Rect x="132" y={y} width="14" height="15" rx="2" fill="#fafcff" />
+          <Rect x="156" y={y} width="14" height="15" rx="2" fill="#fafcff" />
         </React.Fragment>
       ))}
       {/* Soft sage-green tree & bushes */}
-      <Rect x="38" y="276" width="8" height="64" rx="4" fill="#c9d5cd" />
-      <Circle cx="42" cy="240" r="44" fill="#cfe4d4" />
-      <Circle cx="52" cy="246" r="34" fill="#c2dcc9" opacity={0.75} />
-      <Circle cx="106" cy="316" r="24" fill="#d9eadc" />
-      <Circle cx="136" cy="324" r="16" fill="#e0efe3" />
+      <Rect x="42" y="318" width="9" height="82" rx="4.5" fill="#c2cfc9" />
+      <Circle cx="46" cy="276" r="50" fill="#cee3d4" />
+      <Circle cx="58" cy="284" r="38" fill="#c0dac7" opacity={0.75} />
+      <Circle cx="122" cy="368" r="28" fill="#d9eadc" />
+      <Circle cx="158" cy="378" r="18" fill="#e2efe5" />
     </Svg>
   );
 }
 
 function DesktopCityTreesRight({ opacity }: { opacity: number }) {
   return (
-    <Svg width={300} height={340} viewBox="0 0 300 340" style={{ opacity }}>
-      {/* Tall stepped skyline on right */}
-      <Path d="M168 38 L300 12 V340 H168 Z" fill="#e9f1fb" />
-      <Rect x="118" y="114" width="68" height="226" rx="5" fill="#f0f5fd" />
-      {/* Subtle windows */}
-      {[58, 86, 114, 142, 170, 198, 226].map((y) => (
+    <Svg width={340} height={400} viewBox="0 0 340 400" style={{ opacity }}>
+      {/* Tall modern stepped tower on right */}
+      <Path d="M180 38 L340 8 V400 H180 Z" fill="#ebf2fb" />
+      <Rect x="116" y="132" width="84" height="268" rx="6" fill="#f2f7fd" />
+      {[62, 92, 122, 152, 182, 212, 242, 272].map((y) => (
         <React.Fragment key={`rw-${y}`}>
-          <Rect x="188" y={y} width="18" height="18" rx="2" fill="#f7fafe" />
-          <Rect x="220" y={y} width="18" height="18" rx="2" fill="#f7fafe" />
-          <Rect x="252" y={y} width="18" height="18" rx="2" fill="#f7fafe" />
+          <Rect x="202" y={y} width="20" height="19" rx="2.5" fill="#f8fbff" />
+          <Rect x="236" y={y} width="20" height="19" rx="2.5" fill="#f8fbff" />
+          <Rect x="270" y={y} width="20" height="19" rx="2.5" fill="#f8fbff" />
+          <Rect x="304" y={y} width="20" height="19" rx="2.5" fill="#f8fbff" />
         </React.Fragment>
       ))}
-      {[138, 166, 194, 222].map((y) => (
+      {[156, 186, 216, 246].map((y) => (
         <React.Fragment key={`rmw-${y}`}>
-          <Rect x="132" y={y} width="12" height="13" rx="2" fill="#f8fbff" />
-          <Rect x="152" y={y} width="12" height="13" rx="2" fill="#f8fbff" />
+          <Rect x="132" y={y} width="14" height="15" rx="2" fill="#fafcff" />
+          <Rect x="156" y={y} width="14" height="15" rx="2" fill="#fafcff" />
         </React.Fragment>
       ))}
       {/* Soft sage-green tree & bushes */}
-      <Rect x="248" y="274" width="8" height="66" rx="4" fill="#c9d5cd" />
-      <Circle cx="252" cy="238" r="46" fill="#cfe4d4" />
-      <Circle cx="242" cy="244" r="35" fill="#c2dcc9" opacity={0.75} />
-      <Circle cx="192" cy="316" r="24" fill="#d9eadc" />
-      <Circle cx="162" cy="325" r="15" fill="#e0efe3" />
+      <Rect x="282" y="316" width="9" height="84" rx="4.5" fill="#c2cfc9" />
+      <Circle cx="286" cy="274" r="52" fill="#cee3d4" />
+      <Circle cx="274" cy="282" r="39" fill="#c0dac7" opacity={0.75} />
+      <Circle cx="212" cy="368" r="28" fill="#d9eadc" />
+      <Circle cx="176" cy="379" r="17" fill="#e2efe5" />
     </Svg>
   );
 }
@@ -350,25 +351,31 @@ export function GateHeroIllustration({ size = 94 }: { size?: number }) {
   return (
     <View style={styles.heroHalo}>
       <Svg width={size} height={size} viewBox="0 0 110 110">
-        <Circle cx="55" cy="55" r="50" fill="#e1ecfb" />
-        <Rect x="16" y="34" width="12" height="52" rx="2" fill="#072b59" />
-        <Rect x="14" y="31" width="16" height="5" rx="2" fill="#17519c" />
-        <Circle cx="22" cy="26" r="4.5" fill="#072b59" />
+        <Circle cx="55" cy="55" r="50" fill="#e4eefb" />
+        {/* Outer stone/iron gate piers */}
+        <Rect x="17" y="34" width="10.5" height="50" rx="2" fill="#072b59" />
+        <Rect x="15" y="31" width="14.5" height="4.8" rx="2" fill="#17519c" />
+        <Circle cx="22.2" cy="26" r="4.2" fill="#072b59" />
 
-        <Rect x="82" y="34" width="12" height="52" rx="2" fill="#072b59" />
-        <Rect x="80" y="31" width="16" height="5" rx="2" fill="#17519c" />
-        <Circle cx="88" cy="26" r="4.5" fill="#072b59" />
+        <Rect x="82.5" y="34" width="10.5" height="50" rx="2" fill="#072b59" />
+        <Rect x="80.5" y="31" width="14.5" height="4.8" rx="2" fill="#17519c" />
+        <Circle cx="87.8" cy="26" r="4.2" fill="#072b59" />
 
-        <Path d="M28 84 V44 Q55 24 82 44 V84 Z" fill="none" stroke="#072b59" strokeWidth="3.5" />
-        <Line x1="55" y1="34" x2="55" y2="84" stroke="#072b59" strokeWidth="3" />
-        <Line x1="36" y1="42" x2="36" y2="84" stroke="#072b59" strokeWidth="2.4" />
-        <Line x1="45" y1="37" x2="45" y2="84" stroke="#072b59" strokeWidth="2.4" />
-        <Line x1="65" y1="37" x2="65" y2="84" stroke="#072b59" strokeWidth="2.4" />
-        <Line x1="74" y1="42" x2="74" y2="84" stroke="#072b59" strokeWidth="2.4" />
-        <Line x1="28" y1="62" x2="82" y2="62" stroke="#072b59" strokeWidth="2.6" />
-        <Rect x="12" y="83" width="86" height="5" rx="2.5" fill="#072748" />
+        {/* Graceful double-arch wrought-iron gate */}
+        <Path d="M27.5 82 V44 Q41 25 55 34 Q69 25 82.5 44 V82 Z" fill="none" stroke="#072b59" strokeWidth="3.2" />
+        <Line x1="55" y1="34" x2="55" y2="82" stroke="#072b59" strokeWidth="3" />
+        <Line x1="34" y1="39" x2="34" y2="82" stroke="#072b59" strokeWidth="2.2" />
+        <Line x1="41" y1="34" x2="41" y2="82" stroke="#072b59" strokeWidth="2.2" />
+        <Line x1="48" y1="33" x2="48" y2="82" stroke="#072b59" strokeWidth="2.2" />
+        <Line x1="62" y1="33" x2="62" y2="82" stroke="#072b59" strokeWidth="2.2" />
+        <Line x1="69" y1="34" x2="69" y2="82" stroke="#072b59" strokeWidth="2.2" />
+        <Line x1="76" y1="39" x2="76" y2="82" stroke="#072b59" strokeWidth="2.2" />
+        <Line x1="27.5" y1="60" x2="82.5" y2="60" stroke="#072b59" strokeWidth="2.5" />
+        <Line x1="27.5" y1="73" x2="82.5" y2="73" stroke="#072b59" strokeWidth="1.9" />
+        <Rect x="12" y="82" width="86" height="4.8" rx="2.4" fill="#072748" />
 
-        <Path d="M77 56 L93 62 V74 C93 84 85 90 77 94 C69 90 61 84 61 74 V62 Z" fill="#072748" stroke="#ffffff" strokeWidth="2.5" />
+        {/* Verified emerald shield badge */}
+        <Path d="M77 56 L93 62 V74 C93 84 85 90 77 94 C69 90 61 84 61 74 V62 Z" fill="#072748" stroke="#ffffff" strokeWidth="2.6" />
         <Path d="M77 60 L89 65 V74 C89 81 83 86 77 89 C71 86 65 81 65 74 V65 Z" fill="#10b981" />
         <Path d="M71 74 L75.5 78.5 L83.5 70" fill="none" stroke="#ffffff" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" />
       </Svg>
@@ -410,42 +417,80 @@ export function AdminAccessHeroIllustration() {
 }
 
 export function IndividualCardIllustration({ size = 80 }: { size?: number }) {
+  const clipId = `indiv-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
-    <Svg width={size} height={size} viewBox="0 0 90 90">
-      <Circle cx="45" cy="45" r="42" fill="#e6effb" />
-      <Path d="M20 80 C20 62 31 56 45 56 C59 56 70 62 70 80 Z" fill="#17519c" />
-      <Rect x="40" y="47" width="10" height="11" rx="4" fill="#e8b892" />
-      <Circle cx="45" cy="36" r="13" fill="#f1c6a3" />
-      <Path d="M31 33 C31 21 59 21 59 33 Z" fill="#0b366d" />
-      <Path d="M31 33 H62 C64 33 64 36 59 36 H31 Z" fill="#17519c" />
-      <Rect x="44" y="53" width="33" height="25" rx="3" fill="#c9935f" stroke="#a67242" strokeWidth="1.5" />
-      <Rect x="57" y="53" width="7" height="9" fill="#e6be8a" />
-      <Rect x="62" y="64" width="10" height="7" rx="1.5" fill="#ffffff" />
-      <Line x1="64" y1="67" x2="70" y2="67" stroke="#9db2cb" strokeWidth="1.4" />
-      <Circle cx="44" cy="67" r="4" fill="#f1c6a3" />
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Defs>
+        <ClipPath id={clipId}>
+          <Circle cx="50" cy="50" r="46" />
+        </ClipPath>
+      </Defs>
+      <Circle cx="50" cy="50" r="46" fill="#e6effb" />
+      <G clipPath={`url(#${clipId})`}>
+        {/* Polo shoulders & collar clipped flush inside circle */}
+        <Path d="M13 100 C14 70 28 60 47 60 C66 60 79 70 81 100 Z" fill="#19529d" />
+        <Path d="M37 60 L47 72 L57 60 Z" fill="#103972" />
+        <Rect x="45.2" y="69" width="3.6" height="12" rx="1.8" fill="#0d2f5e" />
+
+        {/* Neck, ears & face */}
+        <Rect x="41.5" y="48" width="11" height="14" rx="5" fill="#e6b48c" />
+        <Circle cx="34" cy="39" r="3.4" fill="#eab890" />
+        <Circle cx="60" cy="39" r="3.4" fill="#eab890" />
+        <Path d="M34.5 34 C34.5 22 59.5 22 59.5 34 V41 C59.5 49 53.5 53 47 53 C40.5 53 34.5 49 34.5 41 Z" fill="#f3c6a0" />
+
+        {/* Courier baseball cap */}
+        <Path d="M33.5 33 C33.5 18 60.5 18 60.5 33 Z" fill="#124180" />
+        <Path d="M34 31.5 Q47 26 60 31.5" fill="none" stroke="#1e5cb0" strokeWidth="2.2" />
+        <Path d="M34 32.5 H64 C66.5 32.5 66.5 35.8 60.5 35.8 H34 Z" fill="#0b2e5e" />
+
+        {/* Parcel cardboard box & hand */}
+        <Rect x="48" y="55" width="34" height="34" rx="3" fill="#c89460" stroke="#ae7947" strokeWidth="1.4" />
+        <Rect x="77" y="56" width="5" height="32" rx="1" fill="#b78350" />
+        <Rect x="62" y="55" width="7.5" height="10" fill="#e8c395" />
+        <Rect x="64.5" y="69" width="11.5" height="8" rx="1.5" fill="#ffffff" />
+        <Line x1="66.5" y1="72" x2="73.5" y2="72" stroke="#9db2cb" strokeWidth="1.4" />
+        <Line x1="66.5" y1="74.8" x2="71.5" y2="74.8" stroke="#c3d1e3" strokeWidth="1.3" />
+        <Circle cx="47.5" cy="72" r="4.8" fill="#f1c39c" />
+      </G>
     </Svg>
   );
 }
 
 export function AdminCardIllustration({ size = 80 }: { size?: number }) {
+  const clipId = `admin-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
-    <Svg width={size} height={size} viewBox="0 0 90 90">
-      <Circle cx="45" cy="45" r="42" fill="#e6effb" />
-      <Rect x="46" y="20" width="30" height="58" rx="3" fill="#2e6dc0" />
-      <Rect x="51" y="26" width="6" height="6" rx="1" fill="#cfe2fb" />
-      <Rect x="62" y="26" width="6" height="6" rx="1" fill="#cfe2fb" />
-      <Rect x="51" y="36" width="6" height="6" rx="1" fill="#cfe2fb" />
-      <Rect x="62" y="36" width="6" height="6" rx="1" fill="#cfe2fb" />
-      <Rect x="51" y="46" width="6" height="6" rx="1" fill="#cfe2fb" />
-      <Rect x="62" y="46" width="6" height="6" rx="1" fill="#cfe2fb" />
-      <Rect x="51" y="56" width="6" height="6" rx="1" fill="#cfe2fb" />
-      <Rect x="62" y="56" width="6" height="6" rx="1" fill="#cfe2fb" />
+    <Svg width={size} height={size} viewBox="0 0 100 100">
+      <Defs>
+        <ClipPath id={clipId}>
+          <Circle cx="50" cy="50" r="46" />
+        </ClipPath>
+      </Defs>
+      <Circle cx="50" cy="50" r="46" fill="#e6effb" />
+      <G clipPath={`url(#${clipId})`}>
+        {/* Multi-story blue corporate building */}
+        <Rect x="50" y="18" width="29" height="80" rx="3" fill="#3a74c8" />
+        <Rect x="71" y="21" width="8" height="77" rx="2" fill="#2c60ad" />
+        {[26, 36.5, 47, 57.5, 68].map((y) => (
+          <React.Fragment key={`aw-${y}`}>
+            <Rect x="54" y={y} width="5.8" height="6" rx="1.2" fill="#d7e8fc" />
+            <Rect x="62.5" y={y} width="5.8" height="6" rx="1.2" fill="#d7e8fc" />
+          </React.Fragment>
+        ))}
 
-      <Path d="M14 82 C14 62 24 56 36 56 C48 56 58 62 58 82 Z" fill="#072748" />
-      <Polygon points="31,56 41,56 36,72" fill="#ffffff" />
-      <Polygon points="34.5,58 37.5,58 38.5,73 36,76 33.5,73" fill="#1b5eb5" />
-      <Circle cx="36" cy="40" r="12" fill="#f1c6a3" />
-      <Path d="M24 38 C24 26 48 26 48 38 C45 31 27 31 24 38 Z" fill="#1c2738" />
+        {/* Suited Administrator */}
+        <Path d="M12 100 C13 71 24 62 39 62 C54 62 65 71 66 100 Z" fill="#092447" />
+        <Polygon points="32,62 46,62 39,82" fill="#ffffff" />
+        <Polygon points="34,62 39,79 29,75" fill="#133868" />
+        <Polygon points="44,62 39,79 49,75" fill="#133868" />
+        <Polygon points="37.2,63 40.8,63 42,81 39,85 36,81" fill="#1b59ab" />
+
+        {/* Neck, ears, head & sleek hair */}
+        <Rect x="34" y="50" width="10" height="13" rx="4.5" fill="#e6b48c" />
+        <Circle cx="27" cy="41" r="3.2" fill="#eab890" />
+        <Circle cx="51" cy="41" r="3.2" fill="#eab890" />
+        <Path d="M27.5 36 C27.5 23 50.5 23 50.5 36 V43 C50.5 51 45 55 39 55 C33 55 27.5 51 27.5 43 Z" fill="#f3c6a0" />
+        <Path d="M26.5 38 C26.5 22 51.5 22 51.5 38 C49 29 31 28 26.5 38 Z" fill="#172336" />
+      </G>
     </Svg>
   );
 }
@@ -613,7 +658,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: 360,
+    height: 410,
     overflow: 'hidden',
   },
   sideArtwork: {
@@ -631,7 +676,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    height: 92,
+    height: 112,
   },
   scrollContent: {
     flexGrow: 1,
@@ -684,14 +729,17 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     borderWidth: 1,
     borderColor: '#e3ecf7',
-    paddingHorizontal: 28,
-    paddingTop: 28,
-    paddingBottom: 28,
+    paddingHorizontal: 32,
+    paddingTop: 30,
+    paddingBottom: 30,
     shadowColor: '#0a2540',
     shadowOpacity: 0.08,
-    shadowRadius: 22,
-    shadowOffset: { width: 0, height: 10 },
+    shadowRadius: 26,
+    shadowOffset: { width: 0, height: 12 },
     elevation: 5,
+    ...(Platform.OS === 'web'
+      ? ({ boxShadow: '0 14px 36px rgba(10, 37, 64, 0.08), 0 2px 8px rgba(10, 37, 64, 0.04)' } as Record<string, unknown>)
+      : null),
   },
   cardFill: {
     flex: 1,
@@ -772,25 +820,25 @@ const styles = StyleSheet.create({
   desktopIllusWrap: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 14,
+    marginBottom: 16,
   },
   desktopCardTitle: {
-    fontSize: 21.5,
+    fontSize: 22.5,
     fontWeight: '800',
     color: '#0a2540',
     textAlign: 'center',
   },
   desktopCardSub: {
-    fontSize: 14.5,
+    fontSize: 15,
     color: '#4e627a',
-    lineHeight: 21,
+    lineHeight: 22,
     marginTop: 8,
     textAlign: 'center',
-    maxWidth: 265,
+    maxWidth: 270,
   },
   desktopCardActions: {
     marginTop: 'auto',
-    paddingTop: 22,
+    paddingTop: 24,
     gap: 10,
   },
   portalBtn: {
@@ -804,8 +852,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   portalBtnDesktop: {
-    minHeight: 48,
-    borderRadius: 10,
+    minHeight: 50,
+    borderRadius: 11,
   },
   portalBtnNavy: {
     backgroundColor: '#072b59',
