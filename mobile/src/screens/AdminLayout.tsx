@@ -17,7 +17,7 @@ import { BrandLockup, Icon, type IconName } from '../components/Icon';
 import { LanguageSwitcher } from '../components/LanguageSwitcher';
 import { Button } from '../components/UI';
 
-const ADMIN_NAV: Array<{ screen: AppScreen; icon: IconName; label: string }> = [
+export const ADMIN_NAV: Array<{ screen: AppScreen; icon: IconName; label: string }> = [
   { screen: 'dashboard', icon: 'grid', label: 'Dashboard' },
   { screen: 'profile', icon: 'user', label: 'Profile' },
   { screen: 'subscription', icon: 'crown', label: 'Subscription' },

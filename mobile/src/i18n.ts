@@ -234,6 +234,22 @@ const DICT: Record<string, TranslationPair> = {
     mr: 'एका दृष्टीक्षेपात तुमचा प्रवेश आढावा',
   },
 
+  // Desktop admin dashboard
+  'Manage your gates, view entries and more': {
+    hi: 'अपने गेट प्रबंधित करें, प्रविष्टियाँ देखें और बहुत कुछ करें',
+    mr: 'गेट्स व्यवस्थापित करा, नोंदी पहा आणि बरेच काही करा',
+  },
+  'QR Code': { hi: 'QR कोड', mr: 'QR कोड' },
+  'Live Update': { hi: 'लाइव अपडेट', mr: 'थेट अद्यतने' },
+  'Last updated': { hi: 'अंतिम अपडेट', mr: 'शेवटचे अद्यतन' },
+  'Mobile No.': { hi: 'मोबाइल नं.', mr: 'मोबाईल क्र.' },
+  'Exit time': { hi: 'निकास समय', mr: 'निर्गमन वेळ' },
+  'Status': { hi: 'स्थिति', mr: 'स्थिती' },
+  'Exited': { hi: 'बाहर गए', mr: 'बाहेर गेले' },
+  'Show all columns': { hi: 'सभी कॉलम दिखाएँ', mr: 'सर्व स्तंभ दाखवा' },
+  'Show summary': { hi: 'सारांश दिखाएँ', mr: 'सारांश दाखवा' },
+  'Toggle sidebar': { hi: 'साइडबार दिखाएँ या छिपाएँ', mr: 'साइडबार दाखवा किंवा लपवा' },
+
   // QR Showcase & Admin Dashboard
   'GATE ACCESS': { hi: 'गेट एक्सेस', mr: 'गेट प्रवेश' },
   'EVENT ACCESS': { hi: 'इवेंट एक्सेस', mr: 'इव्हेंट प्रवेश' },

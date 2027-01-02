@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Platform,
   Pressable,
   Share,
   StyleSheet,
@@ -32,6 +33,7 @@ import {
   ToggleSwitch,
 } from '../components/UI';
 import { AdminLayout } from './AdminLayout';
+import { DesktopDashboard } from './DesktopDashboard';
 import { EntriesTable, FIXED_GATE_DETAIL_COLUMNS } from '../components/EntriesTable';
 import { downloadQrPosterPng, QrShowcaseCard, useQrDownloadRef } from '../components/QrDownload';
 import { TEST_ENTRY, TEST_PREFILL_ENABLED } from '../testPrefill';
@@ -528,7 +530,7 @@ export function AdminDashboardScreen() {
 
   const activeGate = gates.find((g) => g.id === selectedGateId) ?? gates[0] ?? null;
   const filteredGates = gates.filter((g) => g.name.toLowerCase().includes(gateSearch.trim().toLowerCase()));
-  const gateEntries = activeGate ? entries.filter((e) => e.gateId === activeGate.id) : entries;
+  const gateEntries = (activeGate ? entries.filter((e) => e.gateId === activeGate.id) : entries).slice(0, 10);
   const appQrPayload = activeGate ? getGateQrPayload(activeGate, 'app') : 'idyee://no-gate';
   const browserQrPayload = activeGate ? getGateQrPayload(activeGate, 'browser') : 'https://idyee.app';
   const qrPayload = qrType === 'app' ? appQrPayload : browserQrPayload;
@@ -605,6 +607,49 @@ export function AdminDashboardScreen() {
       toast(e instanceof Error ? e.message : 'Unable to download QR');
     }
   };
+
+  const entriesTable = (
+    <EntriesTable
+      entries={gateEntries}
+      maxVisibleRows={5}
+      extraColumns={activeGate?.fields ?? []}
+      enabledFixedDetails={activeGate
+        ? FIXED_GATE_DETAIL_COLUMNS.filter((field) => isGateFieldEnabled(activeGate, field))
+        : []}
+      showExit={Boolean(activeGate?.exitEnabled)}
+      onView={setViewEntry}
+      emptyText="No entries for this gate yet."
+    />
+  );
+
+  if (Platform.OS === 'web' && isWide) {
+    return (
+      <>
+        <DesktopDashboard
+          activeGate={activeGate}
+          filteredGates={filteredGates}
+          gateSearch={gateSearch}
+          onSearch={setGateSearch}
+          onAddGate={() => setAddGateOpen(true)}
+          onDeleteGate={setConfirmDeleteGate}
+          onCreateEvent={() => setCreateEventOpen(true)}
+          onDeleteEvent={setConfirmDeleteEvent}
+          qrRef={qrRef}
+          appQr={appQrPayload}
+          browserQr={browserQrPayload}
+          onDownload={downloadQr}
+          onShare={shareQr}
+          entries={gateEntries}
+          detailedTable={entriesTable}
+          onView={setViewEntry}
+          onFilter={() => setFilterOpen(true)}
+          onEditTable={() => setTableOpen(true)}
+          onManualEntry={() => setManualOpen(true)}
+        />
+        {renderModals()}
+      </>
+    );
+  }
 
   return (
     <AdminLayout
@@ -742,17 +787,7 @@ export function AdminDashboardScreen() {
           </View>
         </View>
 
-        <EntriesTable
-          entries={gateEntries.slice(0, 10)}
-          maxVisibleRows={5}
-          extraColumns={activeGate?.fields ?? []}
-          enabledFixedDetails={activeGate
-            ? FIXED_GATE_DETAIL_COLUMNS.filter((field) => isGateFieldEnabled(activeGate, field))
-            : []}
-          showExit={Boolean(activeGate?.exitEnabled)}
-          onView={setViewEntry}
-          emptyText="No entries for this gate yet."
-        />
+        {entriesTable}
 
         <View style={styles.tableFooter}>
           <Text style={styles.rowSub}>{t('Refreshes every 5 seconds. Scroll right for more fields.')}</Text>
@@ -760,7 +795,12 @@ export function AdminDashboardScreen() {
         </View>
       </Card>
 
-      {/* Modals */}
+      {renderModals()}
+    </AdminLayout>
+  );
+
+  function renderModals() {
+    return <>
       <ModalSheet visible={addGateOpen} title={t('Add Gate')} onClose={() => setAddGateOpen(false)}>
         <Field label={t('Gate Name')} value={newGateName} onChangeText={setNewGateName} placeholder={t('e.g. Gate 3 — Main Lobby')} />
         <Button title={t('Create Gate')} fullWidth onPress={handleAddGate} style={{ marginTop: 10 }} />
@@ -924,8 +964,8 @@ export function AdminDashboardScreen() {
           </View>
         ) : null}
       </ModalSheet>
-    </AdminLayout>
-  );
+    </>;
+  }
 }
 
 const styles = StyleSheet.create({
