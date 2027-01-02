@@ -37,14 +37,14 @@ export function WelcomeScreen() {
       title: t('Individual Registration'),
       description: t('For Delivery Boys, Couriers, Parcel Services etc.'),
       illustration: <IndividualCardIllustration height={artHeight} />,
-      textWidth: size(350, 218),
+      textWidth: size(330, 204),
     },
     {
       screen: 'adminChoices',
       title: t('Admin Registration'),
       description: t('For Building, College, Office etc.'),
       illustration: <AdminCardIllustration height={artHeight} />,
-      textWidth: size(290, 166),
+      textWidth: size(266, 158),
     },
   ] as const;
 
@@ -56,7 +56,7 @@ export function WelcomeScreen() {
       <View style={styles.header}>
         <EntryLogo width={size(68, width < 350 ? 34 : 40)} />
         <View style={styles.brand}>
-          <Text style={styles.brandName}>{t('Gate Entry System')}</Text>
+          <Text style={styles.brandName}>{t('IDYEE')}</Text>
           {!wide && tagline}
         </View>
         <Pressable
@@ -80,7 +80,7 @@ export function WelcomeScreen() {
         showsVerticalScrollIndicator={false}
       >
         <GateHeroIllustration width={size(200, artHeight + 8)} />
-        <Text accessibilityRole="header" style={styles.heading}>{t('Welcome to Gate Entry System')}</Text>
+        <Text accessibilityRole="header" style={styles.heading}>{t('Welcome to IDYEE')}</Text>
         <Text style={styles.prompt}>{t('Please select your registration type to continue')}</Text>
         <View style={styles.cards}>
           {roles.map(({ screen, title, description, illustration, textWidth }) => (
@@ -163,13 +163,14 @@ function welcomeLayout(width: number, height: number, useBrandFont: boolean) {
       paddingVertical: 6,
       paddingLeft: size(48, 18),
       paddingRight: size(38, 12),
-      gap: size(40, 13),
+      gap: size(28, 12),
     },
     brand: { flex: 1 },
     brandName: {
       ...bold,
       color: colors.white,
-      fontSize: size(38, narrow ? 18 : 20),
+      fontSize: size(35, 18),
+      letterSpacing: 0.8,
     },
     security: {
       flexDirection: 'row',
@@ -183,7 +184,7 @@ function welcomeLayout(width: number, height: number, useBrandFont: boolean) {
     tagline: {
       ...medium,
       color: colors.white,
-      fontSize: size(22, 12),
+      fontSize: size(20, 12),
     },
     content: {
       flexGrow: 1,
@@ -196,8 +197,8 @@ function welcomeLayout(width: number, height: number, useBrandFont: boolean) {
     heading: {
       ...bold,
       textAlign: 'center',
-      fontSize: size(47, compact ? 24 : 26),
-      lineHeight: size(58, compact ? 29 : 31),
+      fontSize: size(43, compact ? 22 : 24),
+      lineHeight: size(53, compact ? 27 : 29),
       letterSpacing: -0.5,
       color: '#0b2241',
       maxWidth: width >= 480 ? '100%' : 252,
@@ -206,10 +207,10 @@ function welcomeLayout(width: number, height: number, useBrandFont: boolean) {
     prompt: {
       ...medium,
       textAlign: 'center',
-      fontSize: size(31, compact ? 15 : 16),
-      lineHeight: size(42, 20),
+      fontSize: size(28, compact ? 14 : 15),
+      lineHeight: size(38, 19),
       color: '#405168',
-      maxWidth: width >= 480 ? '100%' : 246,
+      maxWidth: width >= 480 ? '100%' : 226,
       marginTop: size(6, 4),
       marginBottom: size(39, 14),
     },
@@ -248,14 +249,14 @@ function welcomeLayout(width: number, height: number, useBrandFont: boolean) {
       ...bold,
       color: '#0b203f',
       textAlign: compact ? 'left' : 'center',
-      fontSize: size(35, compact ? (narrow ? 16 : 18) : 21),
-      lineHeight: size(46, compact ? 23 : 27),
+      fontSize: size(32, compact ? (narrow ? 15 : 17) : 19),
+      lineHeight: size(42, compact ? 22 : 25),
     },
     description: {
       ...medium,
       textAlign: compact ? 'left' : 'center',
-      fontSize: size(25, compact ? (narrow ? 13 : 14) : 15),
-      lineHeight: size(32, 19),
+      fontSize: size(23, compact ? 13 : 14),
+      lineHeight: size(30, 18),
       color: '#23334a',
       marginTop: size(12, 4),
     },
@@ -272,7 +273,7 @@ function welcomeLayout(width: number, height: number, useBrandFont: boolean) {
     },
     buttonLabel: {
       ...medium,
-      fontSize: size(27, 17),
+      fontSize: size(25, 16),
       color: colors.white,
     },
     pressed: { opacity: 0.82 },

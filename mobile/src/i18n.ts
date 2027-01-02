@@ -40,10 +40,9 @@ const DICT: Record<string, TranslationPair> = {
   'Remove': { hi: 'हटाएं', mr: 'काढा' },
 
   // Welcome & Access Selection
-  'Gate Entry System': { hi: 'गेट प्रवेश प्रणाली', mr: 'गेट प्रवेश प्रणाली' },
-  'Welcome to Gate Entry System': {
-    hi: 'गेट प्रवेश प्रणाली में आपका स्वागत है',
-    mr: 'गेट प्रवेश प्रणालीमध्ये आपले स्वागत आहे',
+  'Welcome to IDYEE': {
+    hi: 'IDYEE में आपका स्वागत है',
+    mr: 'IDYEE मध्ये आपले स्वागत आहे',
   },
   'Please select your registration type to continue': {
     hi: 'आगे बढ़ने के लिए कृपया पंजीकरण का प्रकार चुनें',
