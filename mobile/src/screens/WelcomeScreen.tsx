@@ -16,9 +16,6 @@ import {
   IndividualCardIllustration,
 } from '../components/WelcomeArtwork';
 import {
-  AdminCardIllustration as MobileAdminCardIllustration,
-  GateHeroIllustration as MobileGateHeroIllustration,
-  IndividualCardIllustration as MobileIndividualCardIllustration,
   PortalButton,
   PortalPageShell,
   PortalRoleCard,
@@ -72,7 +69,9 @@ export function WelcomeScreen() {
       <>
         <PortalPageShell onSecurityPress={openApiSettings}>
           <View style={mobileStyles.hero}>
-            <MobileGateHeroIllustration />
+            <View style={{ marginBottom: 8 }}>
+              <GateHeroIllustration width={96} />
+            </View>
             {language === 'en' ? (
               <Text style={mobileStyles.heading}>
                 {t('Welcome to')} <Text style={mobileStyles.headingAccent}>IDYEE</Text>
@@ -90,7 +89,7 @@ export function WelcomeScreen() {
             <PortalRoleCard
               title={t('Individual')}
               subtitle={t('Visitors, Students, Delivery & Courier Services.')}
-              illustration={<MobileIndividualCardIllustration />}
+              illustration={<IndividualCardIllustration height={76} />}
             >
               <PortalButton title={t('Continue')} onPress={() => go('individualLogin')} />
             </PortalRoleCard>
@@ -98,7 +97,7 @@ export function WelcomeScreen() {
             <PortalRoleCard
               title={t('Admin')}
               subtitle={t('Residential, Commercial & College/Institute.')}
-              illustration={<MobileAdminCardIllustration />}
+              illustration={<AdminCardIllustration height={58} />}
             >
               <PortalButton title={t('Continue')} onPress={() => go('adminChoices')} />
             </PortalRoleCard>
